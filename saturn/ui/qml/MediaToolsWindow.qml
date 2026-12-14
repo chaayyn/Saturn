@@ -17,9 +17,12 @@ Window {
     readonly property var recorder: Saturn.state("recorder", Saturn.statesRevision)
 
     width: 620
-    height: 440
+    // The height follows what the tab shows: no empty space under the last card.
+    readonly property real fit: Math.ceil(content.implicitHeight) + 32
+    height: fit
     minimumWidth: 480
-    minimumHeight: 400
+    minimumHeight: fit
+    maximumHeight: fit
     title: qsTr("Saturn — Media tools")
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.Window
@@ -70,7 +73,10 @@ Window {
         }
 
         ColumnLayout {
-            anchors.fill: parent
+            id: content
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
             anchors.margins: 16
             spacing: 14
 
@@ -92,6 +98,7 @@ Window {
                 Layout.fillWidth: true
                 spacing: 12
                 Card {
+                    padding: 12; spacing: 8
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 8
@@ -101,6 +108,7 @@ Window {
                     }
                 }
                 Card {
+                    padding: 12; spacing: 8
                     Label { text: qsTr("Trim (in seconds, empty = to the end)") }
                     RowLayout {
                         spacing: 8
@@ -114,6 +122,7 @@ Window {
                     }
                 }
                 Card {
+                    padding: 12; spacing: 8
                     Label { text: qsTr("Compress") }
                     RowLayout {
                         spacing: 6
@@ -133,6 +142,7 @@ Window {
                 Layout.fillWidth: true
                 spacing: 12
                 Card {
+                    padding: 12; spacing: 8
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 8
@@ -142,6 +152,7 @@ Window {
                     }
                 }
                 Card {
+                    padding: 12; spacing: 8
                     Label { text: qsTr("Convert") }
                     RowLayout {
                         spacing: 6
@@ -156,6 +167,7 @@ Window {
                     }
                 }
                 Card {
+                    padding: 12; spacing: 8
                     Label { text: qsTr("Watermark") }
                     RowLayout {
                         Layout.fillWidth: true
@@ -170,10 +182,9 @@ Window {
                 }
             }
 
-            Item { Layout.fillHeight: true }
-
             // -- résultat --------------------------------------------------------------------
             Card {
+                padding: 12
                 visible: !!(win.info.busy || win.info.error || win.results.length)
                 RowLayout {
                     Layout.fillWidth: true
