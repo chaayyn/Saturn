@@ -31,6 +31,14 @@ export const SHORTCUT_SETTINGS = {
     ...Object.fromEntries(WINDOW.map(id => [`window-${id}`, ['windows', `shortcut_${id.replace('-', '_')}`]])),
 };
 
+/**
+ * Raccourci pour une tuile étroite : « Super + Maj + R » devient « Super+Maj+R », et ne peut
+ * passer à la ligne qu'après un « + » (espace sans largeur), jamais au milieu d'un nom de touche.
+ */
+export function compactShortcut(text) {
+    return (text ?? '').trim().split(' + ').filter(part => part).join('+\u200B');
+}
+
 const MODULES = [...new Set(Object.values(SHORTCUT_SETTINGS).map(([module]) => module))];
 /** Pendant qu'on tape une nouvelle combinaison dans les Réglages, au plus ce délai. */
 const SUSPEND_MAX_S = 30;

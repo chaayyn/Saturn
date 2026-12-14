@@ -747,7 +747,8 @@
 }
 
 .saturn-panel-tile {
-  height: 82px;
+  /* Minimum seulement : en grand texte, la tuile grandit au lieu de couper son nom. */
+  min-height: 82px;
   border-radius: 17px;
   padding: 7px 5px 6px;
   background-color: #151517;

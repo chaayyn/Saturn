@@ -5,7 +5,9 @@
 // ou un clic ailleurs le ferme.
 
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
@@ -21,6 +23,7 @@ import {NetworkCard, SensorsCard} from './system.js';
 import {WindowsCard} from './windows.js';
 import {QuitAppsCard} from './quitapps.js';
 import {TimerCard} from './timer.js';
+import {compactShortcut} from './shortcuts.js';
 import {COLORS, EASE, KeyedChildren, button, column, icon, label, row} from './ui.js';
 
 const DWELL_MS = 140;
@@ -36,6 +39,11 @@ const BELOW = 12;
 const WIDTHS = {home: 408, media: 408, clipboard: 440, system: 532, tools: 532, panel: 532, mixer: 440, timer: 408, calendar: 440, agents: 560, camera: 532, network: 440,
     sensors: 408, windows: 408, quit: 408};
 const PANEL_COLUMNS = 5;
+/** Texte agrandi (facteur de GNOME) au-delà duquel le panneau rapide perd une colonne, puis deux :
+ * les noms et les raccourcis tiennent dans les tuiles. */
+const PANEL_LARGE_TEXT = [1.2, 1.4];
+/** Place gardée à droite des tuiles pour la barre de défilement (8 px) quand elles défilent. */
+const SCROLLBAR_ROOM = 12;
 const TOOL_COLUMNS = 5;
 
 /** Répartit des acteurs en rangées d'au plus `size`. */
@@ -52,6 +60,19 @@ function rowsOf(actors, size, styleClass, homogeneous) {
     }
     return box;
 }
+
+/**
+ * Contenu d'une vue défilante. Celle-ci (StViewport) ne donne à son contenu que sa hauteur
+ * minimale, et un texte qui passe à la ligne n'en demande qu'une ligne : les tuiles seraient
+ * écrasées. Ici, le minimum est la hauteur naturelle.
+ */
+const NaturalBin = GObject.registerClass(
+class NaturalBin extends St.Bin {
+    vfunc_get_preferred_height(forWidth) {
+        const [, natural] = super.vfunc_get_preferred_height(forWidth);
+        return [natural, natural];
+    }
+});
 
 // -- pages --------------------------------------------------------------------------------
 
@@ -260,7 +281,8 @@ class PanelPage {
             button({iconName: 'search', size: 15, color: COLORS.muted, styleClass: 'saturn-island-corner',
                 accessible: 'Rechercher'}, () => this.search()),
             this._entry);
-        this._holder = new St.Bin({x_expand: true});
+        this._holder = new NaturalBin({x_expand: true});
+        this._interface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         // Beaucoup de tuiles : elles défilent plutôt que de dépasser l'écran.
         this._scroll = new St.ScrollView({hscrollbar_policy: St.PolicyType.NEVER, overlay_scrollbars: true, x_expand: true,
             child: column('', this._holder)});
@@ -282,33 +304,46 @@ class PanelPage {
 
     update() {
         const items = this._items();
-        const key = items.map(item => item.id).join();
+        const scale = this._interface.get_double('text-scaling-factor');
+        const columns = PANEL_COLUMNS - PANEL_LARGE_TEXT.filter(limit => scale > limit).length;
+        const key = `${columns} ${items.map(item => item.id).join()}`;
         if (key === this._key) {
             items.forEach((item, k) => this._tiles[k].setState(item));
             return;
         }
         this._key = key;
         this._tiles = items.map(item => this._tile(item));
-        const grid = items.length ? rowsOf(this._tiles, PANEL_COLUMNS, 'saturn-panel-row', true)
+        const grid = items.length ? rowsOf(this._tiles, columns, 'saturn-panel-row', true)
             : label('Aucun résultat', 'saturn-hint');
         const previous = this._holder.get_child();
         this._holder.set_child(grid);
         previous?.destroy();
-        const [, natural] = grid.get_preferred_height(WIDTHS.panel - 30);
-        this._scroll.height = Math.min(natural + 2, Math.round(Main.layoutManager.primaryMonitor.height * 0.56));
+        const most = Math.round(Main.layoutManager.primaryMonitor.height * 0.56);
+        let [, natural] = grid.get_preferred_height(WIDTHS.panel - 30);
+        // Si la grille défile, une marge à droite pour la barre : sinon elle recouvre la dernière colonne.
+        const scrolls = natural + 2 > most;
+        this._holder.style = scrolls ? `padding-right: ${SCROLLBAR_ROOM}px;` : null;
+        if (scrolls)
+            [, natural] = grid.get_preferred_height(WIDTHS.panel - 30 - SCROLLBAR_ROOM);
+        this._scroll.height = Math.min(natural + 2, most);
         this._island.relayout();
     }
 
     _tile(item) {
         const caption = label(item.label, 'saturn-panel-label', {x_align: Clutter.ActorAlign.CENTER});
+        // Passe à la ligne et la tuile grandit (NaturalBin) ; un mot plus large qu'elle se coupe
+        // plutôt que de finir en « … ».
         caption.clutter_text.line_wrap = true;
+        caption.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
         caption.clutter_text.line_alignment = 1;
-        caption.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         const image = icon(this._island.iconOf(item), 22, '#d4d5d9');
         image.x_align = Clutter.ActorAlign.CENTER;
         const middle = new St.Bin({child: caption, y_expand: true, x_expand: true});
-        const shortcut = label(item.shortcut || ' ', 'saturn-panel-shortcut', {x_align: Clutter.ActorAlign.CENTER});
-        shortcut.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+        // Raccourci entier, quitte à tenir sur deux lignes en grand texte : coupé, il ne servirait à rien.
+        const shortcut = label(compactShortcut(item.shortcut) || ' ', 'saturn-panel-shortcut',
+            {x_align: Clutter.ActorAlign.CENTER});
+        shortcut.clutter_text.line_wrap = true;
+        shortcut.clutter_text.line_alignment = 1;
         const tile = new St.Button({style_class: 'saturn-panel-tile', can_focus: true, track_hover: true, x_expand: true,
             accessible_name: item.label,
             child: column('', image, middle, shortcut)});
