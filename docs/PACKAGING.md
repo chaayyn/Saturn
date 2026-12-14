@@ -16,7 +16,7 @@ It needs `dpkg-deb`, `glib-compile-schemas`, `gzip` and `git`, and no `sudo`. It
 | `saturn_<version>_all.deb` | Saturn for every user of the machine. |
 | `saturn-default-on_<version>_all.deb` | Optional. Turns Saturn on, GNOME extension included, for accounts created after it is installed. |
 
-The version is the one in `pyproject.toml` plus the commit date and hash, for example `0.1.0+git20261210.ee29a3b`. Only files tracked by git go in. The build is reproducible: the same commit gives the same bytes, since all dates come from the commit (`SOURCE_DATE_EPOCH`). Uncommitted changes to tracked files are included and add `+dirty` to the version. `dist/` is ignored by git: the packages are neither committed nor published.
+The version is the one in `pyproject.toml` plus the commit date and hash, for example `0.1.0+git20261210.ee29a3b`. Only files tracked by git go in, without hidden files or folders (a link to another folder of the checkout brings only the files tracked there). The build is reproducible: the same commit gives the same bytes, since all dates come from the commit (`SOURCE_DATE_EPOCH`). Uncommitted changes to tracked files are included and add `+dirty` to the version. `dist/` is ignored by git: the packages are neither committed nor published.
 
 ## What `saturn` installs
 

@@ -3,6 +3,7 @@ pour les nouveaux comptes et coexistence avec scripts/install.sh. Rien n'est ins
 
 from __future__ import annotations
 
+import fnmatch
 import os
 import shutil
 import subprocess
@@ -183,3 +184,38 @@ def test_install_script_reports_the_system_package(home) -> None:
     # Même identifiant d'extension : la désactiver couperait aussi celle du paquet.
     assert "disable" not in calls.read_text() and "prend le relais" in done.stdout
     assert not (folder / ".local/share/gnome-shell/extensions" / UUID).exists()
+
+
+def listing(deb: Path) -> list[str]:
+    files = subprocess.run(["dpkg-deb", "-c", str(deb)], capture_output=True, text=True, check=True).stdout
+    return [line.split()[5].removeprefix("./").rstrip("/") for line in files.splitlines()]
+
+
+@needs_tools
+def test_no_hidden_files(packages) -> None:
+    # Les seuls chemins cachés voulus : la marque copiée dans les nouveaux comptes.
+    for deb in packages.values():
+        hidden = [path for path in listing(deb) if "/." in f"/{path}" and not path.startswith("etc/skel/")]
+        assert hidden == [], f"{deb.name} : {hidden}"
+
+
+@needs_tools
+def test_copyright_covers_where_files_are(packages, unpacked: Path) -> None:
+    text = (unpacked / "usr/share/doc/saturn/copyright").read_text()
+    patterns, current = [], None
+    for line in text.splitlines():
+        if line.startswith("Files: "):
+            current = line.removeprefix("Files: ").split()
+            patterns += current
+        elif current is not None and line.startswith(" ") and "/" in line and " " not in line.strip():
+            patterns.append(line.strip())
+        else:
+            current = None
+    shipped = listing(packages["saturn"])
+    for pattern in patterns:
+        if pattern != "*":
+            assert any(fnmatch.fnmatch(path, pattern) for path in shipped), pattern
+    # Les icônes Lucide sont à deux endroits ; leur licence les accompagne dans chacun.
+    for folder in ("usr/share/saturn/assets/icons/ui", f"usr/share/gnome-shell/extensions/{UUID}/icons/ui"):
+        assert any(fnmatch.fnmatch(f"{folder}/x.svg", pattern) for pattern in patterns), folder
+        assert (unpacked / folder / "LICENSE").is_file()

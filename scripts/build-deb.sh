@@ -30,16 +30,21 @@ trap 'rm -rf "${WORK}"' EXIT
 umask 022
 
 # Copies tracked files under a path of the checkout ($1) to a folder of the package ($2).
+# Hidden files and folders are left out; a tracked link to another folder of the checkout
+# is followed, and only the files tracked there are copied (never what lies around them).
 copy_tracked() {
-    local src="$1" dest="$2" file
+    local src="$1" dest="$2" file rel target
     while IFS= read -r -d '' file; do
-        [[ -e "${file}" ]] || continue  # deleted in the working tree
-        if [[ -L "${file}" && -d "${file}" ]]; then  # link to a folder of the checkout: copy what it holds
-            install -d "${dest}/${file#"${src}"/}"
-            cp -RL --no-preserve=all "${file}/." "${dest}/${file#"${src}"/}/"
+        [[ -e "${file}" || -L "${file}" ]] || continue  # deleted in the working tree
+        rel="${file#"${src}"/}"
+        [[ "/${rel}" == */.* ]] && continue
+        if [[ -L "${file}" && -d "${file}" ]]; then
+            target="$(realpath --relative-to="${REPO}" "${file}")"
+            [[ "${target}" == ..* ]] && { echo "Link out of the checkout: ${file}" >&2; exit 1; }
+            copy_tracked "${target}" "${dest}/${rel}"
             continue
         fi
-        install -D -m "$([[ -x "${file}" ]] && echo 755 || echo 644)" "${file}" "${dest}/${file#"${src}"/}"
+        install -D -m "$([[ -x "${file}" ]] && echo 755 || echo 644)" "${file}" "${dest}/${rel}"
     done < <(git ls-files -z -- "${src}")
 }
 
