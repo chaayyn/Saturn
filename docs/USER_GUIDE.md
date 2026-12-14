@@ -1,6 +1,6 @@
 # Saturn user guide
 
-This guide walks through every screen of Saturn and how to use it. Screenshots come from an isolated GNOME session with made-up demo data. The interface is in French, so labels are given in French with their meaning in English.
+This guide walks through every screen of Saturn and how to use it. Screenshots come from an isolated GNOME session with made-up demo data. Labels are given as they appear in the English interface, Saturn's default language.
 
 Back to the [README](../README.md) · Technical details: [modules](MODULES.md), [architecture](ARCHITECTURE.md)
 
@@ -34,13 +34,13 @@ After `./scripts/install.sh`:
 - **GNOME**: log out and back in once. The Saturn planet appears in the top bar and the daemon starts on its own the first time it is needed. Saturn also appears in the application list, where it opens the settings.
 - **Other desktops**: Saturn starts with your session and shows a tray icon. On Sway and Hyprland, add `exec saturn --background` to the compositor configuration.
 
-Every feature is a module. Open **Réglages** (Settings) › **Fonctions** (Features) to turn modules on or off: a disabled module is not loaded at all and its buttons disappear everywhere.
+Every feature is a module. Open **Settings** › **Features** to turn modules on or off: a disabled module is not loaded at all and its buttons disappear everywhere.
 
 When GNOME still runs an older copy of the extension after an update, Saturn says so (notification, settings banner and a line in the menu) and asks you to log in again.
 
 ## Top bar menu
 
-Click the planet in the top bar (or the tray icon on other desktops). The row of icons under the logo switches between sections; a tab exists only if one of its modules is running. **Réglages** opens the settings, **Quitter** stops Saturn.
+Click the planet in the top bar (or the tray icon on other desktops). The row of icons under the logo switches between sections; a tab exists only if one of its modules is running. **Settings** opens the settings, **Quit** stops Saturn.
 
 <p>
   <img src="screenshots/menu-quick-toggles.png" width="260" alt="Quick toggles tab">
@@ -67,7 +67,7 @@ Click the planet in the top bar (or the tray icon on other desktops). The row of
   <img src="screenshots/menu-tools.png" width="260" alt="Tools tab">
 </p>
 
-The top bar can also show live values next to the planet (CPU, memory, network, battery, running timer, busy agents). Choose them in **Réglages › Barre des menus**.
+The top bar can also show live values next to the planet (CPU, memory, network, battery, running timer, busy agents). Choose them in **Settings › Menu bar**.
 
 ## The island
 
@@ -77,7 +77,7 @@ The island drops down from the top centre of the screen. On GNOME, hover or clic
 
 The home page has volume and brightness sliders, the track that is playing, and tiles. Round buttons around the island open pages or run tools. Move the pointer away or click elsewhere to close it.
 
-You choose what goes where in **Réglages › Îlot**: add an item with **+**, drag the round buttons around the island, and resize tiles with the handle. An item whose module is off disappears, and comes back in its place when the module returns.
+You choose what goes where in **Settings › Island**: add an item with **+**, drag the round buttons around the island, and resize tiles with the handle. An item whose module is off disappears, and comes back in its place when the module returns.
 
 ### Quick panel and tools
 
@@ -115,21 +115,23 @@ Press `Super+Shift+K` (or `saturn --command`) and type.
 
 It searches applications, open windows (GNOME), files by name, clipboard history, snippets and Saturn's own commands, and it understands:
 
-- maths: `20% de 150`, `sqrt(2)`
-- conversions: `10 km en miles`, `255 en hex`
-- timers: `minuteur 10 thé` starts a 10-minute timer named “thé”
+- maths: `20% of 150`, `sqrt(2)`
+- conversions: `10 km in miles`, `255 in hex`
+- timers: `timer 10 tea` starts a 10-minute timer named “tea”
 
-`Enter` opens or copies the selected result, `Ctrl+Enter` opens its folder (or copies a snippet), `Escape` closes. The file index lives in memory only while you use the bar. **Réglages › Barre de commande** sets the folders to search.
+French words work too, whatever the interface language (`20% de 150`, `10 km en miles`, `minuteur 10 thé`).
+
+`Enter` opens or copies the selected result, `Ctrl+Enter` opens its folder (or copies a snippet), `Escape` closes. The file index lives in memory only while you use the bar. **Settings › Command bar** sets the folders to search.
 
 ## Clipboard
 
 <img src="screenshots/clipboard-history.png" width="600" alt="Clipboard history window">
 
-- **History** (off by default, turn on **Presse-papiers**): `Super+Shift+V` opens the window. Type to search, `↑` `↓` to move, `Enter` to copy back, `Ctrl+P` to pin, `Ctrl+Delete` to delete. Pinned items are never pruned.
+- **History** (off by default, turn on **Clipboard**): `Super+Shift+V` opens the window. Type to search, `↑` `↓` to move, `Enter` to copy back, `Ctrl+P` to pin, `Ctrl+Delete` to delete. Pinned items are never pruned.
 - **Never stored**: anything a password manager marks as secret, private keys, GitHub/GitLab/Slack tokens, AWS, Google and Stripe keys, `sk-…` API keys and JWTs.
 - **Paste as plain text**: `Super+Alt+V` pastes without formatting, then puts the original clipboard back.
 - **Auto clear**: empties the system clipboard after a delay, on lock and before sleep. The history is kept.
-- **Copied image to PNG**: `Super+Alt+I` saves the image in the clipboard as a PNG file in **Images › Images collées** (folder in **Réglages › Coller en texte brut**).
+- **Copied image to PNG**: `Super+Alt+I` saves the image in the clipboard as a PNG file in **Pictures › Pasted images** (folder in **Settings › Paste as plain text**).
 - **Clean URL**: removes tracking parameters (`utm_*`, `fbclid`, `gclid`, `si`…) from copied links, with your own lists of parameters to remove or keep.
 - **Snippets**: texts with an abbreviation and `{date}`, `{heure}` (time) and `{jour}` (day) placeholders. Insert them from the command bar or the clipboard tab; Saturn pastes them and restores your clipboard.
 
@@ -143,7 +145,7 @@ The shelf holds files, text and links between two drag-and-drops. Open it with `
 
 <img src="screenshots/scratchpad.png" width="640" alt="Scratchpad with editor and Markdown preview">
 
-`Super+Shift+N` opens quick notes in tabs, saved as you type. The first line is the tab title. **Éditer** (edit), **Les deux** (both) and **Aperçu** (preview) switch views; the preview renders Markdown. `Ctrl+N` new note, `Ctrl+E` toggle preview, `Ctrl+Tab` next note. **Exporter .md** writes the note to `~/Documents/Saturn` without overwriting existing files.
+`Super+Shift+N` opens quick notes in tabs, saved as you type. The first line is the tab title. **Edit**, **Both** and **Preview** switch views; the preview renders Markdown. `Ctrl+N` new note, `Ctrl+E` toggle preview, `Ctrl+Tab` next note. **Export .md** writes the note to `~/Documents/Saturn` without overwriting existing files.
 
 ## AI agents
 
@@ -153,11 +155,11 @@ The AI agents page of the island is a dashboard for Claude Code, Codex and Gemin
 
 - **Period** at the top: today (`Aujourd'hui`), 7 days, 30 days.
 - **One card per tool**, with the icon of the installed application. When the tool writes its limits to disk (Codex), the card shows the weekly window, the time until reset and how much is left. Otherwise it shows tokens and replies for the period, and says that the limit is not available locally.
-- **Dépenses** (spending): what these tokens would cost through the API, how many tokens there were and the share served from the cache. It is an estimate from a dated public price table (in `saturn/modules/agents/pricing.py`), not a bill: subscriptions are not billed per token. Models missing from the table are not priced, and the card says which tools are left out.
-- **En cours** (activity): each tool with its running tasks or last activity.
-- **Tendance** (trend): a bar chart by hour today, by day over 7 or 30 days.
+- **Spending**: what these tokens would cost through the API, how many tokens there were and the share served from the cache. It is an estimate from a dated public price table (in `saturn/modules/agents/pricing.py`), not a bill: subscriptions are not billed per token. Models missing from the table are not priced, and the card says which tools are left out.
+- **Running**: each tool with its running tasks or last activity.
+- **Trend**: a bar chart by hour today, by day over 7 or 30 days.
 
-The menu tab lists running sessions with their elapsed time. Saturn can notify you when a long task finishes (**Réglages › Agents IA**). It never opens credential files and never keeps conversation text.
+The menu tab lists running sessions with their elapsed time. Saturn can notify you when a long task finishes (**Settings › AI agents**). It never opens credential files and never keeps conversation text.
 
 ## System monitor, network and alerts
 
@@ -172,9 +174,9 @@ The menu tab lists running sessions with their elapsed time. Saturn can notify y
 <img src="screenshots/settings-sound.png" width="600" alt="Sound settings with outputs, mixer and microphone">
 
 - Master volume and output choice; `Super+Shift+O` switches to the next output.
-- **Mixer**: each app's volume, boosted up to 200 % (the bar turns orange past 100 %), and its own output (**Par défaut** = default output).
+- **Mixer**: each app's volume, boosted up to 200 % (the bar turns orange past 100 %), and its own output (**Default** = default output).
 - **Microphone**: level, default input, and a preferred microphone taken back as soon as it is plugged in.
-- **Media**: controls and artwork for any MPRIS player. Online artwork (Spotify and others) is off until you allow it in **Réglages › Média**; without artwork, the player's icon is shown.
+- **Media**: controls and artwork for any MPRIS player. Online artwork (Spotify and others) is off until you allow it in **Settings › Media**; without artwork, the player's icon is shown.
 
 Works with PipeWire (`wpctl`, `pw-dump`) or PulseAudio (`pactl`).
 
@@ -193,7 +195,7 @@ Works with PipeWire (`wpctl`, `pw-dump`) or PulseAudio (`pactl`).
 
 <img src="screenshots/capture-editor.png" width="620" alt="Capture editor with a frame, an arrow, text and a blurred area">
 
-Turn on **Ouvrir l'éditeur après une capture** in **Réglages › Capture d'écran**, or use **Annoter la capture** in the island to reopen the last one. Pick a tool and drag on the image: **Flèche** (arrow), **Cadre** (frame), **Texte** (click, type, `Enter`), **Flou** (pixelates an area so text can no longer be read), **Masque** (black box) and **Recadrer** (crop). Four colours, `Ctrl+Z` to undo. Then **Copier** (`Ctrl+C`), **Enregistrer** (`Ctrl+S`, saved as “… annotée.png” next to the original, never over it) or **Épingler** (`Ctrl+P`).
+Turn on **Open the editor after a screenshot** in **Settings › Screenshot**, or use **Annotate the capture** in the island to reopen the last one. Pick a tool and drag on the image: **Arrow**, **Box**, **Text** (click, type, `Enter`), **Blur** (pixelates an area so text can no longer be read), **Mask** (black box) and **Crop**. Four colours, `Ctrl+Z` to undo. Then **Copy** (`Ctrl+C`), **Save** (`Ctrl+S`, saved as “… annotated.png” next to the original, never over it) or **Pin** (`Ctrl+P`).
 
 A pinned image floats above every window and on every workspace: drag it around, scroll to change its opacity, double-click or press `Escape` to remove it.
 
@@ -201,7 +203,7 @@ A pinned image floats above every window and on every workspace: drag it around,
 
 <img src="screenshots/recording-indicator.png" width="500" alt="Red recording indicator with the elapsed time in the top bar">
 
-`Super+Shift+R` records the whole screen; **Enregistrer une zone** in the island lets you draw an area first. A red pill with the elapsed time appears in the top bar: click it, or press `Super+Shift+R` again, to stop. The image comes from GNOME's own screen recorder; the system sound and the microphone (each can be turned off) are recorded separately and end up on **separate tracks** of an MKV file, so you can mute or adjust one in any video editor. Optionally, a GIF of the first 30 seconds is made too. Files go to **Vidéos › Enregistrements d'écran** by default.
+`Super+Shift+R` records the whole screen; **Record an area** in the island lets you draw an area first. A red pill with the elapsed time appears in the top bar: click it, or press `Super+Shift+R` again, to stop. The image comes from GNOME's own screen recorder; the system sound and the microphone (each can be turned off) are recorded separately and end up on **separate tracks** of an MKV file, so you can mute or adjust one in any video editor. Optionally, a GIF of the first 30 seconds is made too. Files go to **Videos › Screen recordings** by default.
 
 Other desktops: not yet; Saturn says so instead of failing silently.
 
@@ -209,12 +211,12 @@ Other desktops: not yet; Saturn says so instead of failing silently.
 
 <img src="screenshots/media-tools.png" width="520" alt="Media tools window, video tab">
 
-**Outils médias** (island or quick panel, or `saturn --open media`) works on your computer only:
+**Media tools** (island or quick panel, or `saturn --open media`) works on your computer only:
 
-- **Video**: trim between two times, compress (**Légère** 1080p, **Moyenne** 720p, **Forte** 480p) or make a GIF. **Dernier enregistrement** picks your last screen recording.
+- **Video**: trim between two times, compress (**Light** 1080p, **Medium** 720p, **Strong** 480p) or make a GIF. **Latest recording** picks your last screen recording.
 - **Images**: convert a batch to JPEG, PNG or WebP with an optional maximum width, or add a text **watermark** in a corner or the centre.
 
-Drop files on the window or use **Choisir**. Results are saved next to the originals with a suffix (“coupée”, “compressée”, “réduite”, “filigrane”); originals are never replaced. One job runs at a time.
+Drop files on the window or use **Choose**. Results are saved next to the originals with a suffix (“trimmed”, “compressed”, “resized”, “watermark”, in the interface language); originals are never replaced. One job runs at a time.
 
 ## Windows (GNOME)
 
@@ -228,19 +230,19 @@ It works with any dock built on GNOME's dash: Dash to Dock, Dash2Dock and others
 
 ### Clicking the active app
 
-**Réglages › Fenêtres › Clic sur l'appli active dans le dock** (off by default) changes what a click on the icon of the app you are using does: **minimise its window**, **minimise all its windows** here, or **switch to its next window**. Clicks on other apps, middle clicks and clicks with Shift or Ctrl keep the dock's own behaviour.
+**Settings › Windows › Click on the active app in the dock** (off by default) changes what a click on the icon of the app you are using does: **minimise its window**, **minimise all its windows** here, or **switch to its next window**. Clicks on other apps, middle clicks and clicks with Shift or Ctrl keep the dock's own behaviour.
 
 ### Protection against Ctrl+Q and Ctrl+W
 
-Off by default. Choose **Appuyer deux fois** (press twice) or **Maintenir enfoncé** (hold) and add apps to the protected list (from the dock preview, or by their ID such as `firefox-esr`). While a protected app has the focus, Saturn holds back its Ctrl+Q (and Ctrl+W if you tick it) and shows a hint; press again within 1.5 s, or keep holding Ctrl+Q, to go ahead. Other apps never see a difference: the shortcuts are only taken while a protected app is focused. Ctrl+W always uses the double press, since holding it would close several tabs. A “use an extra key” mode is not offered: on Wayland a held modifier reaches the app with the key, so Saturn cannot turn Ctrl+Shift+Q into a clean Ctrl+Q.
+Off by default. Choose **Press twice** or **Hold down** and add apps to the protected list (from the dock preview, or by their ID such as `firefox-esr`). While a protected app has the focus, Saturn holds back its Ctrl+Q (and Ctrl+W if you tick it) and shows a hint; press again within 1.5 s, or keep holding Ctrl+Q, to go ahead. Other apps never see a difference: the shortcuts are only taken while a protected app is focused. Ctrl+W always uses the double press, since holding it would close several tabs. A “use an extra key” mode is not offered: on Wayland a held modifier reaches the app with the key, so Saturn cannot turn Ctrl+Shift+Q into a clean Ctrl+Q.
 
 ### Quit when the last window closes
 
-For apps that otherwise keep running in the background (chat apps, music players…), add them to **Quitter à la fermeture de la dernière fenêtre**. When their last window closes, Saturn waits 1.5 s, then asks the app to quit through its own quit action, or sends it a normal termination signal. It never force-kills.
+For apps that otherwise keep running in the background (chat apps, music players…), add them to **Quit when the last window closes**. When their last window closes, Saturn waits 1.5 s, then asks the app to quit through its own quit action, or sends it a normal termination signal. It never force-kills.
 
 ### Workspaces and maximise
 
-- **Espaces de travail fixes** (off by default) keeps a fixed number of workspaces in a fixed order, instead of GNOME removing empty ones. Your previous GNOME setting comes back when you turn it off or quit Saturn.
+- **Fixed workspaces** (off by default) keeps a fixed number of workspaces in a fixed order, instead of GNOME removing empty ones. Your previous GNOME setting comes back when you turn it off or quit Saturn.
 - Maximise already fills the screen without creating a new workspace on GNOME, and GNOME never reorders workspaces by recent use, so Saturn adds nothing there.
 
 ### Layouts and switcher
@@ -260,16 +262,16 @@ For apps that otherwise keep running in the background (chat apps, music players
 
 An item can be an app, a file or folder, a link (`http`, `https`, `mailto`), a keyboard shortcut typed into the app in front (for example `<Control><Shift>t`), or a Saturn tool (area capture, colour picker, scratchpad, shelf, dark theme…).
 
-**Réglages › Menu radial** edits the wheels. The first profile is the default one; each other profile can be tied to apps, and opens when one of them is in front (a “Writing” wheel for your text editor, for instance). Items can be renamed, moved and removed, and **Revenir à la roue d'origine** brings back the default wheel after a confirmation. The radial menu needs GNOME Shell: on other desktops its page says so.
+**Settings › Radial menu** edits the wheels. The first profile is the default one; each other profile can be tied to apps, and opens when one of them is in front (a “Writing” wheel for your text editor, for instance). Items can be renamed, moved and removed, and **Restore the original wheel** brings back the default wheel after a confirmation. The radial menu needs GNOME Shell: on other desktops its page says so.
 
 ## Displays
 
 <img src="screenshots/settings-displays.png" width="560" alt="Displays settings with three screens, each with its own brightness method">
 
-**Réglages › Écrans** (Displays) lists every connected display with a brightness slider and a name field. The **Écran** section of the menu and of the island gets one slider per external display, under the name you gave it. Saturn picks, per display:
+**Settings › Displays** lists every connected display with a brightness slider and a name field. The **Display** section of the menu and of the island gets one slider per external display, under the name you gave it. Saturn picks, per display:
 
 - the **built-in backlight** for a laptop screen;
-- **DDC/CI** for an external monitor that accepts it: the monitor's own backlight changes, as with its buttons. It needs `ddcutil` and access to the I²C bus (`sudo apt install ddcutil`, then add yourself to the `i2c` group and log in again). It can be turned off with **Utiliser DDC/CI**;
+- **DDC/CI** for an external monitor that accepts it: the monitor's own backlight changes, as with its buttons. It needs `ddcutil` and access to the I²C bus (`sudo apt install ddcutil`, then add yourself to the `i2c` group and log in again). It can be turned off with **Use DDC/CI**;
 - otherwise **software dimming**: on GNOME, a dark veil over that display (clicks go through it; it also appears in screenshots); on X11, a gamma change with `xrandr`. The panel's own light stays the same, so this saves no power. Software dimming never goes below 30 %, and it is removed when you turn the feature off or quit Saturn.
 
 ## Keyboard and mouse
@@ -279,22 +281,22 @@ An item can be an app, a file or folder, a link (`http`, `https`, `mailto`), a k
   <img src="screenshots/settings-keyboard.png" width="420" alt="Keyboard settings: 100 ms debounce, Caps Lock as Super, a lone Super press opens the command bar">
 </p>
 
-Both features are off by default, and once on, every setting starts at **Système** (leave the system's choice). Saturn writes down the original value before changing anything; it comes back when you pick **Système** again, turn the feature off or quit Saturn, and even at the next start after a crash. If you changed the same setting elsewhere in the meantime (GNOME Settings, Tweaks), your newer choice is kept.
+Both features are off by default, and once on, every setting starts at **System** (leave the system's choice). Saturn writes down the original value before changing anything; it comes back when you pick **System** again, turn the feature off or quit Saturn, and even at the next start after a crash. If you changed the same setting elsewhere in the meantime (GNOME Settings, Tweaks), your newer choice is kept.
 
-**Souris** (Mouse), category **Clavier et souris**:
+**Mouse**, category **Keyboard and mouse**:
 
-- **Sens du défilement**: natural or classic scrolling for the mouse; the touchpad keeps its own.
-- **Accélération du pointeur**: off (the pointer always travels the same distance for the same movement) or adaptive. **Vitesse du pointeur**: from very slow to very fast.
-- **Clic du milieu avec gauche + droit**: pressing both buttons together makes a middle click. **Coller la sélection au clic du milieu**: turns the Linux primary paste on or off (GNOME only).
-- **Défiler en maintenant un bouton**: hold a side button (or the middle button) and move the mouse to scroll; a short press stays a normal click.
+- **Mouse scroll direction**: natural or classic scrolling for the mouse; the touchpad keeps its own.
+- **Pointer acceleration**: off (the pointer always travels the same distance for the same movement) or adaptive. **Pointer speed**: from very slow to very fast.
+- **Middle click with left + right**: pressing both buttons together makes a middle click. **Paste the selection with middle click**: turns the Linux primary paste on or off (GNOME only).
+- **Scroll while holding a button**: hold a side button (or the middle button) and move the mouse to scroll; a short press stays a normal click.
 
 These go through GNOME's settings, or `swaymsg` / `hyprctl` on Sway and Hyprland (until the compositor reloads its configuration). On KDE and other desktops, use the desktop's own mouse settings.
 
-**Clavier** (Keyboard), GNOME only:
+**Keyboard**, GNOME only:
 
-- **Anti-rebond des touches**: a second press of the same key within 50 to 500 ms is ignored, for a keyboard that doubles letters. It is GNOME's bounce keys accessibility feature, so its icon shows in the top bar while it is on.
-- **Autre touche Super**: Caps Lock, Menu, right Ctrl or right Alt becomes an extra Super key, through a keyboard (xkb) option added next to yours. Right Alt is AltGr on many layouts: with it, characters such as @, # or € can no longer be typed. If one of your options already uses that key (for example Caps Lock as Escape), nothing is changed and the page says so; turn on **Remplacer une option clavier en conflit** to set yours aside while the feature is on.
-- **Appui seul sur Super**: what a lone Super press does: GNOME's overview (unchanged), the app grid, Saturn's command bar, the island, the radial menu, or nothing. It applies to every Super key, since GNOME does not say which one was pressed. If another extension also reacts to a lone Super press, Saturn leaves both alone and says so.
+- **Key debounce**: a second press of the same key within 50 to 500 ms is ignored, for a keyboard that doubles letters. It is GNOME's bounce keys accessibility feature, so its icon shows in the top bar while it is on.
+- **Extra Super key**: Caps Lock, Menu, right Ctrl or right Alt becomes an extra Super key, through a keyboard (xkb) option added next to yours. Right Alt is AltGr on many layouts: with it, characters such as @, # or € can no longer be typed. If one of your options already uses that key (for example Caps Lock as Escape), nothing is changed and the page says so; turn on **Replace a conflicting keyboard option** to set yours aside while the feature is on.
+- **Pressing Super alone**: what a lone Super press does: GNOME's overview (unchanged), the app grid, Saturn's command bar, the island, the radial menu, or nothing. It applies to every Super key, since GNOME does not say which one was pressed. If another extension also reacts to a lone Super press, Saturn leaves both alone and says so.
 
 What Saturn does not do, and why:
 
@@ -304,7 +306,7 @@ What Saturn does not do, and why:
 ## Quick toggles, keep awake, cleaning mode, colour picker
 
 - **Quick toggles**: dark theme, do not disturb, night light, mute microphone, lock, empty the trash (asks twice), eject removable disks. Only the toggles your desktop supports are shown.
-- **Keep awake** (`Rester éveillé`): blocks sleep for 15 min to 5 h or until you stop it, optionally keeps the screen on, ignores the lid, stops below a battery threshold. The planet turns gold while active.
+- **Keep awake** (**Stay awake** on the island tile): blocks sleep for 15 min to 5 h or until you stop it, optionally keeps the screen on, ignores the lid, stops below a battery threshold. The planet turns gold while active.
 
   <img src="screenshots/settings-keep-awake.png" width="560" alt="Keep awake settings">
 - **Cleaning mode** (`Mode nettoyage`): a black veil that blocks the keyboard (and optionally the mouse) while you wipe the screen and keys. Hold the button for 1.5 s or wait for the timer to exit.
@@ -325,10 +327,11 @@ Nothing happens without confirmation, and anything that needs `sudo` opens in a 
   <img src="screenshots/settings-island-editor.png" width="420" alt="Island editor">
 </p>
 
-- The sidebar groups pages (**Essentiel**, **Utilitaires**, **Son**…) and can be collapsed. The search box finds pages and individual settings, ignoring accents.
-- **Fonctions** (Features) turns modules on and off, grouped by category, with a search field. A module that misses a dependency says which package to install, and **Commande** copies the matching `sudo apt install` command (Saturn never runs it).
-- **Îlot** (Island) is a visual editor for the island layout.
-- **Raccourcis clavier** (Keyboard shortcuts) lists all of Saturn's keyboard shortcuts in one place, with a search field (see below).
+- The sidebar groups pages (**Essentials**, **Utilities**, **Sound**…) and can be collapsed. The search box finds pages and individual settings, ignoring accents.
+- **Features** turns modules on and off, grouped by category, with a search field. A module that misses a dependency says which package to install, and **Command** copies the matching `sudo apt install` command (Saturn never runs it).
+- **Island** is a visual editor for the island layout.
+- **Keyboard shortcuts** lists all of Saturn's keyboard shortcuts in one place, with a search field (see below).
+- **General › Language** chooses the language of the whole interface: menu, island, settings, windows, notifications. English is the default, also on a system in another language; each language is listed in its own language. The change applies at once, without restarting Saturn or logging out, and is saved with your settings. Numbers, sizes, dates and times follow the language (“1.5 MB” and “2 days ago” in English, “1,5 Mo” and “il y a 2 jours” in French).
 - Each feature has its own page, like the AI agents page below.
 
 <img src="screenshots/settings-ai-agents.png" width="560" alt="AI agents settings">
@@ -336,27 +339,27 @@ Nothing happens without confirmation, and anything that needs `sudo` opens in a 
 ### Keyboard shortcuts
 
 <p>
-  <img src="screenshots/settings-shortcuts.png" width="420" alt="Keyboard shortcuts page filtered on capture: Super+Maj+W for capture a window is flagged as already used by the window switcher">
+  <img src="screenshots/settings-shortcuts.png" width="420" alt="Keyboard shortcuts page filtered on capture: Super+Shift+W for capture a window is flagged as already used by the window switcher">
   <img src="screenshots/settings-shortcut-conflict.png" width="420" alt="Keep awake page with its shortcut row: Super+L is flagged as already used by GNOME to lock the screen">
 </p>
 
-Every feature that has a shortcut shows a **Raccourci** row on its page; **Raccourcis clavier** gathers them all, grouped by feature, with a search field (by name, feature, key or command).
+Every feature that has a shortcut shows a **Shortcut** row on its page; **Keyboard shortcuts** gathers them all, grouped by feature, with a search field (by name, feature, key or command).
 
 - **Click the combination**, then press the new one. `Esc` cancels, `Backspace` leaves no shortcut. A combination needs Super, Ctrl or Alt, so a plain letter never stops working in your apps. While you type it, Saturn's own shortcuts step aside so the keys reach the field.
-- **Effacer** (clear) removes the shortcut, **Par défaut** puts the default back.
+- **Clear** removes the shortcut, **Default** puts the default back.
 - **Conflicts**: Saturn checks the combination against its other shortcuts, GNOME's (window manager, shell, media keys, your custom shortcuts) and those of your other enabled extensions, and shows who already uses it in red. Nothing is changed for you: pick another combination or change the other one.
 - On GNOME the change applies at once, without logging out (it is copied to the extension's GSettings key, which GNOME follows). Changed shortcuts are saved with Saturn's settings and included in exported profiles.
 - Capture a window, capture the whole screen, record an area, keep awake and cleaning mode have a shortcut too, **empty at first** so they never take a combination you already use.
-- **Other desktops**: Saturn cannot register a global shortcut there. Each row shows the command to bind in the desktop's keyboard settings, with a **Copier** button.
+- **Other desktops**: Saturn cannot register a global shortcut there. Each row shows the command to bind in the desktop's keyboard settings, with a **Copy** button.
 
 ### Starter profiles and backup
 
 <img src="screenshots/settings-features-preset.png" width="560" alt="Creative profile previewed: the list of features it would turn off, with Apply and Cancel">
 
-At the top of **Fonctions**:
+At the top of **Features**:
 
-- **Profils de départ** (starter profiles): **Essentiel** (menu, island, sound, display, command bar), **Développement** (adds AI agents, ports, scratchpad, snippets, windows, capture…), **Création** (adds capture and its editor, screen recording, media tools, colour picker, camera mirror, shelf) and **Tout** (everything on by default). Clicking one shows what would change; nothing happens until you press **Appliquer**. A profile only touches features that are on by default: those that change a usual behaviour (clipboard clearing, Bluetooth during sleep…) stay as you left them.
-- **Sauvegarde des réglages** (backup): **Exporter…** writes a readable JSON file with the state of each feature and only the settings you changed, to keep with your dotfiles. It holds no history, notes or other data. **Importer…** checks the file, shows what would change and what is skipped (unknown feature, refused value, missing package), and applies it only after you confirm.
+- **Starting profiles**: **Essentials** (menu, island, sound, display, command bar), **Development** (adds AI agents, ports, scratchpad, snippets, windows, capture…), **Creative** (adds capture and its editor, screen recording, media tools, colour picker, camera mirror, shelf) and **Everything** (everything on by default). Clicking one shows what would change; nothing happens until you press **Apply**. A profile only touches features that are on by default: those that change a usual behaviour (clipboard clearing, Bluetooth during sleep…) stay as you left them.
+- **Settings backup**: **Export…** writes a readable JSON file with the state of each feature and only the settings you changed, to keep with your dotfiles. It holds no history, notes or other data. **Import…** checks the file, shows what would change and what is skipped (unknown feature, refused value, missing package), and applies it only after you confirm.
 
 ## Command line
 
@@ -385,6 +388,6 @@ At the top of **Fonctions**:
 ## Troubleshooting
 
 - **Nothing in the top bar on GNOME**: log out and back in after installing or updating. If the planet is still missing, run `gnome-extensions enable saturn@chaayyn.github.com`.
-- **“Le démon est arrêté”** (daemon stopped): use the button to start it, or run `saturnd`. Its log is in `~/.local/state/saturn/saturnd.log`.
+- **“The daemon isn't running”**: use the button to start it, or run `saturnd`. Its log is in `~/.local/state/saturn/saturnd.log`.
 - **A feature is greyed out**: its page lists the missing package or the desktop limitation.
 - **Animations**: they follow GNOME's animation setting; `SATURN_REDUCED_MOTION=1` turns them off elsewhere.

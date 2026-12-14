@@ -25,7 +25,7 @@ Data lives in `~/.config/saturn/` (settings) and `~/.local/share/saturn/modules/
 
 - **Timer** (`timer`): timer and stopwatch (laps), notification at the end. The state survives a daemon restart and follows the wall clock, sleep included. Actions `status`, `start`, `pause`, `resume`, `add`, `stop`, `sw_toggle`, `sw_lap`, `sw_reset`.
 - **Calendar** (`calendar`): current and upcoming events, read only. evolution-data-server calendars (GNOME online accounts included), otherwise `.ics` files (KOrganizer, Orage, vdirsyncer, or files you list). Repeats, exceptions and time zones handled (`python3-dateutil`). Actions `upcoming`, `refresh`.
-- **Command bar** (`command_bar`, `Super+Shift+K` or `saturn --command`): applications, windows (GNOME), files by name, clipboard history, snippets, Saturn functions, maths (`20% de 150`, `sqrt(2)`), conversions (`10 km en miles`, `255 en hex`) and `minuteur 10 thé`. `Ctrl+Enter` opens the folder or copies a snippet. The file index stays in memory only while in use. Actions `search`, `prepare`, `run`, `used`, `forget`.
+- **Command bar** (`command_bar`, `Super+Shift+K` or `saturn --command`): applications, windows (GNOME), files by name, clipboard history, snippets, Saturn functions, maths (`20% of 150`, `sqrt(2)`), conversions (`10 km in miles`, `255 in hex`) and `timer 10 tea` (French words work too). `Ctrl+Enter` opens the folder or copies a snippet. The file index stays in memory only while in use. Actions `search`, `prepare`, `run`, `used`, `forget`.
 - **Snippets** (`snippets`): texts with an abbreviation and `{date}`, `{heure}`, `{jour}`. Inserted in the active app through plain paste, which then restores the clipboard. Actions `list`, `save`, `delete`, `copy`, `insert`.
 - **Scratchpad** (`scratchpad`): notes in tabs, saved as you type, Markdown preview, `.md` export to `~/Documents/Saturn` (configurable) without overwriting. Several windows stay in sync (`notes-changed`). Actions `list`, `get`, `create`, `save`, `delete`, `move`, `export`.
 - **Quick toggles** (`quick_actions`): chips in the GNOME menu and the panel, or `saturn --action ID`. Only those possible on the desktop are shown.
@@ -106,3 +106,30 @@ Actions `status`, `environment` (conflicts reported by the extension, shown as t
 - **Ports** (`ports`): listening programs and addresses, and which ones the network can reach; `stop_process` closes one of your own programs. Actions `status`, `stop_process`.
 
 For these three, nothing happens without confirmation (`confirm` in the call), and anything that needs `sudo` opens in a terminal where the command is visible: Saturn never raises its privileges.
+
+## Languages
+
+Texts are written in English in the code and translated when they are shown, from one JSON catalog per language in `saturn/locales/` (`en.json` is the source and has no strings; `fr.json` is the French translation). The daemon translates what it sends (module names and descriptions, setting labels and choices, notices, errors, notifications), the Qt interface answers `qsTr` from the same catalogs, and the GNOME extension gets the catalog from the daemon (`GetTranslations`). The chosen language is the `language` key of `~/.config/saturn/config.json`; without it, English is used.
+
+D-Bus: `GetLanguage()` returns the current code and the available languages, `SetLanguage(code)` changes it, `GetTranslations(code)` returns a catalog as JSON, and `LanguageChanged(code)` tells the interfaces to follow. A switch needs no restart and no logout: the daemon sends every module state again, the Qt windows retranslate, and the extension rebuilds its menu, island, command bar, radial menu and switcher.
+
+To add a language, copy `fr.json` to `saturn/locales/<code>.json` (for example `de.json`) and translate it:
+
+```json
+{
+  "name": "Deutsch",
+  "locale": "de_DE",
+  "plural_one": [1],
+  "decimal": ",",
+  "group": ".",
+  "strings": {"Settings": "Einstellungen", "{n} file|{n} files": "{n} Datei|{n} Dateien"}
+}
+```
+
+- `name` is shown in **Settings › General › Language**, so write it in the language itself.
+- `locale` gives month and day names; `decimal` and `group` format numbers; `plural_one` lists the counts that take the first form of a `singular|plural` text (`[1]` in English, `[0, 1]` in French).
+- Keep the placeholders as they are: `{name}` in daemon and extension texts, `%1` and `%n` in Qt texts.
+- No build step and no code change: the `.deb` and `scripts/install.sh` ship the folder as it is. While you work, a text you have not translated yet shows in English.
+
+`python3 -m pytest tests/test_i18n.py` checks that each catalog translates every text of the code and has no unused texts, that placeholders and plural forms match, and that no French text is left in the sources.
+

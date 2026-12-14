@@ -32,7 +32,7 @@
   <img src="docs/screenshots/settings-features.png" width="560" alt="Settings window, Features page">
 </p>
 
-> **Interface language.** Saturn's interface is in French for now, so the screenshots show French labels. This documentation is in English.
+> **Interface language.** Saturn speaks English by default and French as a second language. Switch in **Settings › General › Language**: the change applies at once, everywhere, without restarting or logging out. Adding a language is one translation file, see [Languages](docs/MODULES.md#languages).
 
 ## Why Saturn
 
@@ -100,7 +100,7 @@ Saturn tells you in its settings when a feature is missing something, and never 
 
 ## Keyboard shortcuts
 
-Defaults on GNOME. Change any of them in **Réglages › Raccourcis clavier**, or on the page of the feature: click the combination and press a new one. The change applies at once, without logging out, and Saturn warns you when the combination is already taken by another Saturn shortcut, by GNOME or by another extension. Changed shortcuts are saved with your settings and go with exported profiles. Capture a window or the whole screen, record an area, keep awake and cleaning mode also have a shortcut, empty at first. Other desktops: Saturn cannot set a global shortcut there, so each page gives the `saturn` command to bind in the desktop's keyboard settings (see the [user guide](docs/USER_GUIDE.md#keyboard-shortcuts)).
+Defaults on GNOME. Change any of them in **Settings › Keyboard shortcuts**, or on the page of the feature: click the combination and press a new one. The change applies at once, without logging out, and Saturn warns you when the combination is already taken by another Saturn shortcut, by GNOME or by another extension. Changed shortcuts are saved with your settings and go with exported profiles. Capture a window or the whole screen, record an area, keep awake and cleaning mode also have a shortcut, empty at first. Other desktops: Saturn cannot set a global shortcut there, so each page gives the `saturn` command to bind in the desktop's keyboard settings (see the [user guide](docs/USER_GUIDE.md#keyboard-shortcuts)).
 
 | Shortcut | Action |
 |---|---|
