@@ -306,7 +306,7 @@ What Saturn does not do, and why:
 ## Quick toggles, keep awake, cleaning mode, colour picker
 
 - **Quick toggles**: dark theme, do not disturb, night light, mute microphone, lock, empty the trash (asks twice), eject removable disks. Only the toggles your desktop supports are shown.
-- **Keep awake** (**Stay awake** on the island tile): blocks sleep for 15 min to 5 h or until you stop it, optionally keeps the screen on, ignores the lid, stops below a battery threshold. The planet turns gold while active.
+- **Keep awake**: blocks sleep for 15 min to 5 h or until you stop it, optionally keeps the screen on, ignores the lid, stops below a battery threshold. The planet turns gold while active.
 
   <img src="screenshots/settings-keep-awake.png" width="560" alt="Keep awake settings">
 - **Cleaning mode** (`Mode nettoyage`): a black veil that blocks the keyboard (and optionally the mouse) while you wipe the screen and keys. Hold the button for 1.5 s or wait for the timer to exit.

@@ -93,8 +93,8 @@ CLEANING_SAFETY_MS = 5000
 #: Pourquoi le mode « Rester éveillé » s'est arrêté sans qu'on le demande.
 AWAKE_STOP_MESSAGES = {
     "timer": N_("Time is up: the computer may sleep again."),
-    "battery": N_("Low battery: “Stay awake” has stopped."),
-    "error": N_("“Stay awake” has stopped: no service blocks sleep anymore."),
+    "battery": N_("Low battery: “Keep awake” has stopped."),
+    "error": N_("“Keep awake” has stopped: no service blocks sleep anymore."),
 }
 
 

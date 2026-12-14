@@ -18,8 +18,8 @@ import {gicon, swatchIcon} from './ui.js';
 
 const STOP_MESSAGES = {
     timer: N_('Time is up: the computer may sleep again.'),
-    battery: N_('Low battery: “Stay awake” has stopped.'),
-    error: N_('“Stay awake” has stopped: no service blocks sleep anymore.'),
+    battery: N_('Low battery: “Keep awake” has stopped.'),
+    error: N_('“Keep awake” has stopped: no service blocks sleep anymore.'),
 };
 
 /** Modules dont l'état est gardé ici : [action de lecture, évènement qui le change]. */

@@ -61,7 +61,7 @@ SHORTCUTS: tuple[Shortcut, ...] = (
     Shortcut("record-area", "recorder", "shortcut_area", N_("Record an area"), "", "saturn --call recorder.area"),
     Shortcut("next-output", "audio", "shortcut_next_output", N_("Next audio output"), "<Super><Shift>o",
              "saturn --call audio.next_output"),
-    Shortcut("keep-awake", "keep_awake", "shortcut", N_("Stay awake, or stop"), "", "saturn --call keep_awake.toggle"),
+    Shortcut("keep-awake", "keep_awake", "shortcut", N_("Keep awake, or stop"), "", "saturn --call keep_awake.toggle"),
     Shortcut("cleaning", "cleaning", "shortcut", N_("Start cleaning mode"), "", "saturn --clean"),
     Shortcut("radial", "radial", "shortcut", N_("Open the radial menu"), "<Super><Shift>a"),
     Shortcut("window-switcher", "windows", "shortcut_switcher", N_("Window switcher"), "<Super><Shift>w"),

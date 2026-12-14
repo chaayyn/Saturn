@@ -47,7 +47,7 @@ CATALOG: tuple[Item, ...] = (
           key="clipboard-history"),
     _item("system", N_("System"), "gauge", "page", "system", "button tile panel", "monitor"),
     _item("tools", N_("Tools"), "wand", "page", "tools", "button tile panel"),
-    _item("awake", N_("Stay awake"), "coffee", "awake", "", "button tile panel tool", "keep_awake"),
+    _item("awake", N_("Keep awake"), "coffee", "awake", "", "button tile panel tool", "keep_awake"),
     _item("volume", N_("Mute sound"), "volume", "mute", "", "button tile panel tool", "audio"),
     _item("mixer", N_("Mixer"), "mixer", "page", "mixer", "button tile panel", "audio"),
     _item("next_output", N_("Next output"), "speaker", "call", "audio.next_output", "button tile panel tool", "audio",

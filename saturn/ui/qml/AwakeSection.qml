@@ -38,7 +38,7 @@ ColumnLayout {
             font.pixelSize: 13
             elide: Text.ElideRight
         }
-        Toggle { implicitWidth: 50; implicitHeight: 24; label: qsTr("Stay awake"); checked: section.active; busy: Saturn.awakeBusy; onToggled: Saturn.toggleAwake() }
+        Toggle { implicitWidth: 50; implicitHeight: 24; label: qsTr("Keep awake"); checked: section.active; busy: Saturn.awakeBusy; onToggled: Saturn.toggleAwake() }
     }
     Repeater {
         model: 2
@@ -105,7 +105,7 @@ ColumnLayout {
     Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.border }
     SwitchRow {
         title: qsTr("Keep running with lid closed")
-        subtitle: qsTr("Applies while “Stay awake” is on")
+        subtitle: qsTr("Applies while “Keep awake” is on")
         checked: Saturn.awakeSettings.prevent_lid_sleep === true
         onToggled: (value) => Saturn.setModuleSetting("keep_awake", "prevent_lid_sleep", value)
     }

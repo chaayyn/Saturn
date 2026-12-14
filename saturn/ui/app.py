@@ -236,7 +236,7 @@ def awake_label(minutes: int) -> str:
 
 def build_awake_menu(parent: QMenu, backend: Backend) -> QMenu:
     """Sous-menu « Rester éveillé » : durées cochables et arrêt."""
-    menu = parent.addMenu(tr("Stay awake"))
+    menu = parent.addMenu(tr("Keep awake"))
     group = QActionGroup(menu)
     group.setExclusive(True)
     durations: list[tuple[int, QAction]] = []
@@ -252,7 +252,7 @@ def build_awake_menu(parent: QMenu, backend: Backend) -> QMenu:
     def sync() -> None:
         menu.menuAction().setVisible(backend.awakeAvailable)
         active = backend.awakeActive
-        menu.setTitle(tr("Stay awake · on") if active else tr("Stay awake"))
+        menu.setTitle(tr("Keep awake · on") if active else tr("Keep awake"))
         stop.setEnabled(active)
         group.setExclusive(False)  # pour pouvoir tout décocher
         for minutes, action_ in durations:

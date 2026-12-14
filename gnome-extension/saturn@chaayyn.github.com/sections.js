@@ -62,7 +62,7 @@ class AwakeSection {
         this._core = core;
         this._until = 0;
         this._status = label('', 'saturn-status-text', {x_expand: true});
-        this._switch = new Toggle(on => on ? this._start(-1) : this._stop(), {accessible: tr('Stay awake')});
+        this._switch = new Toggle(on => on ? this._start(-1) : this._stop(), {accessible: tr('Keep awake')});
         this._chips = [];
         const rows = [row('saturn-chips'), row('saturn-chips')];
         DURATIONS.forEach((minutes, index) => {
@@ -92,7 +92,7 @@ class AwakeSection {
 
         this.actor = column('saturn-card',
             row('saturn-row', this._status, this._switch), ...rows, this._picker, this._hint, header, this._options,
-            separator(), settingRow(tr('Keep running with lid closed'), tr('Applies while “Stay awake” is on'), this._lid));
+            separator(), settingRow(tr('Keep running with lid closed'), tr('Applies while “Keep awake” is on'), this._lid));
         this.update();
     }
 
@@ -459,7 +459,7 @@ class DisplaySection {
  * `title` est un accesseur : traduit au moment où le menu l'affiche, dans la langue du moment.
  */
 export const SECTIONS = [
-    {id: 'awake', icon: 'moon', get title() { return tr('Stay awake'); }, modules: ['keep_awake'], Section: AwakeSection},
+    {id: 'awake', icon: 'moon', get title() { return tr('Keep awake'); }, modules: ['keep_awake'], Section: AwakeSection},
     {id: 'display', icon: 'sun', get title() { return tr('Display'); }, modules: ['brightness', 'displays'],
         shown: core => ['display', 'keyboard'].some(kind => LevelSlider.available(core, kind)) ||
             MonitorLevels.externals(core).length > 0, Section: DisplaySection},

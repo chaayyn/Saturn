@@ -11,7 +11,7 @@ Window {
     property real lastAutoHide: 0
     property string tab: ""
     readonly property var allTabs: [
-        { id: "awake", icon: "moon", title: qsTr("Stay awake"), modules: ["keep_awake"], source: "AwakeSection.qml" },
+        { id: "awake", icon: "moon", title: qsTr("Keep awake"), modules: ["keep_awake"], source: "AwakeSection.qml" },
         { id: "display", icon: "sun", title: qsTr("Display"), modules: ["brightness"], source: "DisplaySection.qml", state: "brightness" },
         { id: "sound", icon: "volume", title: qsTr("Sound"), modules: ["audio", "media"], source: "SoundSection.qml" },
         { id: "system", icon: "cpu", title: qsTr("System"), modules: ["monitor", "network", "sensors"], source: "SystemSection.qml", bare: true },
