@@ -1175,7 +1175,7 @@ class Backend(QObject):
         target = grabber.capture_target(str(data.get("path", "")))
         mode = str(data.get("mode", "area"))
         if target is None or mode not in {"area", "window", "screen"}:
-            log.warning("Demande de capture refusée : %s", data.get("path"))
+            log.warning("Capture request refused: %s", data.get("path"))
             return
         reply = functools.partial(self.client.call_action, "capture", "taken")
 
@@ -1304,7 +1304,7 @@ class Backend(QObject):
         except OSError as exc:
             self.notify.emit(tr("Could not start saturnd: {error}", error=exc), "error")
             return
-        log.info("saturnd lancé, journal : %s", log_path)
+        log.info("saturnd started, log: %s", log_path)
         self._set_starting(True)
         self._start_timer.start()
 

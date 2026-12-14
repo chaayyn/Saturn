@@ -180,17 +180,17 @@ def test_install_script_reports_the_system_package(home) -> None:
     folder, env, calls = home
     done = subprocess.run(["bash", str(ROOT / "scripts/install.sh"), "--no-autostart"], env=env, check=True,
                           capture_output=True, text=True, timeout=60)
-    assert "paquet système saturn est aussi installé" in done.stdout and "Attention" not in done.stdout
+    assert "saturn system package is also installed" in done.stdout and "Warning" not in done.stdout
     env["PATH"] = env["PATH"].replace(f"{folder}/.local/bin:/usr/bin", f"/usr/bin:{folder}/.local/bin")
     done = subprocess.run(["bash", str(ROOT / "scripts/install.sh"), "--no-autostart"], env=env, check=True,
                           capture_output=True, text=True, timeout=60)
-    assert "ne vient pas avant /usr/bin" in done.stdout
+    assert "does not come before /usr/bin" in done.stdout
 
     calls.write_text("")
     done = subprocess.run(["bash", str(ROOT / "scripts/uninstall.sh")], env=env, check=True, capture_output=True,
                           text=True, timeout=60)
     # Même identifiant d'extension : la désactiver couperait aussi celle du paquet.
-    assert "disable" not in calls.read_text() and "prend le relais" in done.stdout
+    assert "disable" not in calls.read_text() and "takes over at the next login" in done.stdout
     assert not (folder / ".local/share/gnome-shell/extensions" / UUID).exists()
 
 

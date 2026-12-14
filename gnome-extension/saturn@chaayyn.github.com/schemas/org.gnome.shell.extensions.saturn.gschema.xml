@@ -3,173 +3,173 @@
   <schema id="org.gnome.shell.extensions.saturn" path="/org/gnome/shell/extensions/saturn/">
     <key name="clipboard-history" type="as">
       <default><![CDATA[['<Super><Shift>v']]]></default>
-      <summary>Raccourci de l'historique du presse-papiers</summary>
-      <description>Ouvre la fenêtre d'historique de Saturn.</description>
+      <summary>Clipboard history shortcut</summary>
+      <description>Opens Saturn's clipboard history window.</description>
     </key>
     <key name="scratchpad" type="as">
       <default><![CDATA[['<Super><Shift>n']]]></default>
-      <summary>Raccourci du bloc-notes</summary>
-      <description>Ouvre le bloc-notes de Saturn.</description>
+      <summary>Scratchpad shortcut</summary>
+      <description>Opens Saturn's scratchpad.</description>
     </key>
     <key name="color-picker" type="as">
       <default><![CDATA[['<Super><Shift>c']]]></default>
-      <summary>Raccourci de la pipette</summary>
-      <description>Prélève une couleur à l'écran et la copie.</description>
+      <summary>Colour picker shortcut</summary>
+      <description>Picks a colour on the screen and copies it.</description>
     </key>
     <key name="paste-plain" type="as">
       <default><![CDATA[['<Super><Alt>v']]]></default>
-      <summary>Raccourci « coller en texte brut »</summary>
-      <description>Colle le presse-papiers sans mise en forme, puis remet l'original.</description>
+      <summary>Paste as plain text shortcut</summary>
+      <description>Pastes the clipboard without formatting, then puts the original back.</description>
     </key>
     <key name="island" type="as">
       <default><![CDATA[['<Super><Shift>i']]]></default>
-      <summary>Raccourci de l'îlot</summary>
-      <description>Ouvre ou ferme l'îlot.</description>
+      <summary>Island shortcut</summary>
+      <description>Opens or closes the island.</description>
     </key>
     <key name="next-output" type="as">
       <default><![CDATA[['<Super><Shift>o']]]></default>
-      <summary>Sortie audio suivante</summary>
-      <description>Passe à la sortie audio suivante.</description>
+      <summary>Next audio output</summary>
+      <description>Switches to the next audio output.</description>
     </key>
     <key name="command-bar" type="as">
       <default><![CDATA[['<Super><Shift>k']]]></default>
-      <summary>Barre de commande</summary>
-      <description>Ouvre ou ferme la barre de commande.</description>
+      <summary>Command bar</summary>
+      <description>Opens or closes the command bar.</description>
     </key>
     <key name="capture-area" type="as">
       <default><![CDATA[['<Super><Shift>s']]]></default>
-      <summary>Capturer une zone</summary>
-      <description>Choisit une zone de l'écran, la copie et l'enregistre.</description>
+      <summary>Capture an area</summary>
+      <description>Chooses an area of the screen, copies it and saves it.</description>
     </key>
     <key name="capture-text" type="as">
       <default><![CDATA[['<Super><Shift>t']]]></default>
-      <summary>Copier le texte à l'écran</summary>
-      <description>Lit le texte d'une zone de l'écran et le copie.</description>
+      <summary>Copy text on screen</summary>
+      <description>Reads the text in an area of the screen and copies it.</description>
     </key>
     <key name="window-left" type="as">
       <default><![CDATA[['<Control><Super>Left']]]></default>
-      <summary>Moitié gauche</summary>
-      <description>Place la fenêtre active.</description>
+      <summary>Left half</summary>
+      <description>Places the active window.</description>
     </key>
     <key name="window-right" type="as">
       <default><![CDATA[['<Control><Super>Right']]]></default>
-      <summary>Moitié droite</summary>
-      <description>Place la fenêtre active.</description>
+      <summary>Right half</summary>
+      <description>Places the active window.</description>
     </key>
     <key name="window-maximize" type="as">
       <default><![CDATA[['<Control><Super>Up']]]></default>
-      <summary>Agrandir</summary>
-      <description>Place la fenêtre active.</description>
+      <summary>Maximise</summary>
+      <description>Places the active window.</description>
     </key>
     <key name="window-center" type="as">
       <default><![CDATA[['<Control><Super>Down']]]></default>
-      <summary>Centrer</summary>
-      <description>Place la fenêtre active.</description>
+      <summary>Centre</summary>
+      <description>Places the active window.</description>
     </key>
     <key name="window-top-left" type="as">
       <default><![CDATA[['<Control><Super>u']]]></default>
-      <summary>Quart haut gauche</summary>
-      <description>Place la fenêtre active.</description>
+      <summary>Top left quarter</summary>
+      <description>Places the active window.</description>
     </key>
     <key name="window-top-right" type="as">
       <default><![CDATA[['<Control><Super>i']]]></default>
-      <summary>Quart haut droit</summary>
-      <description>Place la fenêtre active.</description>
+      <summary>Top right quarter</summary>
+      <description>Places the active window.</description>
     </key>
     <key name="window-bottom-left" type="as">
       <default><![CDATA[['<Control><Super>j']]]></default>
-      <summary>Quart bas gauche</summary>
-      <description>Place la fenêtre active.</description>
+      <summary>Bottom left quarter</summary>
+      <description>Places the active window.</description>
     </key>
     <key name="window-bottom-right" type="as">
       <default><![CDATA[['<Control><Super>k']]]></default>
-      <summary>Quart bas droit</summary>
-      <description>Place la fenêtre active.</description>
+      <summary>Bottom right quarter</summary>
+      <description>Places the active window.</description>
     </key>
     <key name="window-third-left" type="as">
       <default><![CDATA[['<Control><Super>e']]]></default>
-      <summary>Tiers gauche</summary>
-      <description>Place la fenêtre active.</description>
+      <summary>Left third</summary>
+      <description>Places the active window.</description>
     </key>
     <key name="window-third-center" type="as">
       <default><![CDATA[['<Control><Super>r']]]></default>
-      <summary>Tiers central</summary>
-      <description>Place la fenêtre active.</description>
+      <summary>Centre third</summary>
+      <description>Places the active window.</description>
     </key>
     <key name="window-third-right" type="as">
       <default><![CDATA[['<Control><Super>t']]]></default>
-      <summary>Tiers droit</summary>
-      <description>Place la fenêtre active.</description>
+      <summary>Right third</summary>
+      <description>Places the active window.</description>
     </key>
     <key name="window-restore" type="as">
       <default><![CDATA[['<Control><Super>BackSpace']]]></default>
-      <summary>Remettre en place</summary>
-      <description>Rend à la fenêtre sa place d'avant.</description>
+      <summary>Restore</summary>
+      <description>Puts the window back where it was.</description>
     </key>
     <key name="window-next-monitor" type="as">
       <default><![CDATA[['<Control><Super>n']]]></default>
-      <summary>Écran suivant</summary>
-      <description>Envoie la fenêtre active sur l'écran suivant.</description>
+      <summary>Next display</summary>
+      <description>Moves the active window to the next display.</description>
     </key>
     <key name="window-switcher" type="as">
       <default><![CDATA[['<Super><Shift>w']]]></default>
-      <summary>Sélecteur de fenêtres</summary>
-      <description>Ouvre ou ferme le sélecteur de fenêtres.</description>
+      <summary>Window switcher</summary>
+      <description>Opens or closes the window switcher.</description>
     </key>
     <key name="shelf" type="as">
       <default><![CDATA[['<Super><Shift>f']]]></default>
-      <summary>Étagère</summary>
-      <description>Ouvre l'étagère, où l'on dépose fichiers, textes et liens.</description>
+      <summary>Shelf</summary>
+      <description>Opens the shelf, which holds files, text and links.</description>
     </key>
     <key name="record-screen" type="as">
       <default><![CDATA[['<Super><Shift>r']]]></default>
-      <summary>Enregistrer l'écran</summary>
-      <description>Lance un enregistrement de tout l'écran, ou l'arrête.</description>
+      <summary>Record the screen</summary>
+      <description>Starts or stops a recording of the whole screen.</description>
     </key>
     <key name="radial" type="as">
       <default><![CDATA[['<Super><Shift>a']]]></default>
-      <summary>Menu radial</summary>
-      <description>Ouvre la roue d'applis, de fichiers et d'outils autour du pointeur.</description>
+      <summary>Radial menu</summary>
+      <description>Opens the wheel of apps, files and tools around the pointer.</description>
     </key>
     <key name="paste-image" type="as">
       <default><![CDATA[['<Super><Alt>i']]]></default>
-      <summary>Enregistrer l'image copiée</summary>
-      <description>Enregistre l'image du presse-papiers en fichier PNG.</description>
+      <summary>Save the copied image</summary>
+      <description>Saves the clipboard image as a PNG file.</description>
     </key>
     <key name="capture-window" type="as">
       <default><![CDATA[[]]]></default>
-      <summary>Capturer une fenêtre</summary>
-      <description>Capture la fenêtre choisie. Aucun raccourci au départ. Réglé dans les Réglages de Saturn.</description>
+      <summary>Capture a window</summary>
+      <description>Captures the chosen window. No shortcut at first. Set in Saturn's settings.</description>
     </key>
     <key name="capture-screen" type="as">
       <default><![CDATA[[]]]></default>
-      <summary>Capturer tout l'écran</summary>
-      <description>Capture l'écran entier. Aucun raccourci au départ. Réglé dans les Réglages de Saturn.</description>
+      <summary>Capture the whole screen</summary>
+      <description>Captures the whole screen. No shortcut at first. Set in Saturn's settings.</description>
     </key>
     <key name="record-area" type="as">
       <default><![CDATA[[]]]></default>
-      <summary>Enregistrer une zone</summary>
-      <description>Choisit une zone puis l'enregistre. Aucun raccourci au départ. Réglé dans les Réglages de Saturn.</description>
+      <summary>Record an area</summary>
+      <description>Chooses an area, then records it. No shortcut at first. Set in Saturn's settings.</description>
     </key>
     <key name="keep-awake" type="as">
       <default><![CDATA[[]]]></default>
-      <summary>Rester éveillé</summary>
-      <description>Empêche la mise en veille, ou arrête. Aucun raccourci au départ. Réglé dans les Réglages de Saturn.</description>
+      <summary>Keep awake</summary>
+      <description>Prevents sleep, or stops. No shortcut at first. Set in Saturn's settings.</description>
     </key>
     <key name="cleaning" type="as">
       <default><![CDATA[[]]]></default>
-      <summary>Mode nettoyage</summary>
-      <description>Bloque clavier et souris le temps de les nettoyer. Aucun raccourci au départ. Réglé dans les Réglages de Saturn.</description>
+      <summary>Cleaning mode</summary>
+      <description>Blocks the keyboard and mouse while you clean them. No shortcut at first. Set in Saturn's settings.</description>
     </key>
     <key name="guard-quit" type="as">
       <default><![CDATA[['<Control>q']]]></default>
-      <summary>Raccourci protégé : quitter</summary>
-      <description>Pris seulement pendant qu'une appli protégée a le focus (réglage « Applis protégées »).</description>
+      <summary>Protected shortcut: quit</summary>
+      <description>Taken only while a protected app has the focus (“Protected apps” setting).</description>
     </key>
     <key name="guard-close" type="as">
       <default><![CDATA[['<Control>w']]]></default>
-      <summary>Raccourci protégé : fermer</summary>
-      <description>Pris seulement pendant qu'une appli protégée a le focus, si « Protéger aussi Ctrl+W » est coché.</description>
+      <summary>Protected shortcut: close</summary>
+      <description>Taken only while a protected app has the focus, if “Also protect Ctrl+W” is checked.</description>
     </key>
   </schema>
 </schemalist>

@@ -273,7 +273,7 @@ def system_bindings(extension_dirs: Iterable[Path] | None = None) -> list[Bindin
                     found.append(Binding(accel, tr("Custom shortcut: {name}", name=settings.get_string("name"))))
         found += _extension_bindings(source, extension_dirs)
     except Exception:  # noqa: BLE001 - un schéma mal formé ne doit pas casser les Réglages
-        log.exception("Lecture des raccourcis du système")
+        log.exception("Reading the system shortcuts")
     return found
 
 

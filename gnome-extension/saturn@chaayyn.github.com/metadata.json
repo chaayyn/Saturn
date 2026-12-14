@@ -1,7 +1,7 @@
 {
   "uuid": "saturn@chaayyn.github.com",
   "name": "Saturn",
-  "description": "Saturn dans la barre du haut : modules, état du démon et accès aux réglages.",
+  "description": "Saturn in the top bar: modules, daemon status and access to the settings.",
   "shell-version": ["50", "51"],
   "url": "https://github.com/chaayyn/Saturn",
   "settings-schema": "org.gnome.shell.extensions.saturn",

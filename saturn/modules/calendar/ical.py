@@ -112,7 +112,7 @@ def parse_events(text: str) -> list[Event]:
                 try:
                     event = _event(lines)
                 except (ValueError, KeyError, OverflowError) as exc:
-                    log.debug("Évènement illisible : %s", exc)
+                    log.debug("Unreadable event: %s", exc)
                     event = None
                 if event:
                     events.append(event)
@@ -243,7 +243,7 @@ def occurrences(events: list[Event], since: datetime, until: datetime) -> list[d
         try:
             found = starts(event, since, until)
         except (ValueError, OverflowError, TypeError) as exc:
-            log.debug("Répétition illisible : %s", exc)
+            log.debug("Unreadable recurrence: %s", exc)
             continue
         for start in found:
             if event.replaces is None and (event.uid, _key(start)) in replaced:

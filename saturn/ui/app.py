@@ -94,7 +94,7 @@ def ensure_glib_dispatch(app: QApplication) -> QTimer | None:
     name = dispatcher.metaObject().className() if dispatcher else ""
     if "Glib" in name:
         return None
-    log.debug("Boucle Qt sans GLib (%s) : pompage manuel du contexte GLib", name)
+    log.debug("Qt loop without GLib (%s): pumping the GLib context by hand", name)
     context = GLib.MainContext.default()
     timer = QTimer(app, interval=15)
     timer.timeout.connect(lambda: [context.iteration(False) for _ in range(50) if context.pending()])
@@ -164,8 +164,8 @@ class SingleInstance:
 def build_tray(app: QApplication, backend: Backend, icon: QIcon) -> QSystemTrayIcon | None:
     if not QSystemTrayIcon.isSystemTrayAvailable():
         log.warning(
-            "Aucune zone de notification détectée. Sous GNOME, activez l'extension "
-            "AppIndicator (gnome-shell-extension-appindicator)."
+            "No system tray found. On GNOME, turn on the AppIndicator extension "
+            "(gnome-shell-extension-appindicator)."
         )
         return None
     tray = QSystemTrayIcon(icon, app)
@@ -282,7 +282,7 @@ def daemon_action(
             None, Gio.DBusCallFlags.NONE, 20000, None,
         )
     except GLib.Error as exc:
-        log.error("%s.%s impossible : %s", module_id, action_name,
+        log.error("%s.%s failed: %s", module_id, action_name,
                   Gio.DBusError.strip_remote_error(exc) or exc.message)
         return False
     return True
@@ -304,7 +304,7 @@ def follow_shell_extension(connection: Gio.DBusConnection, tray: QSystemTrayIcon
     """Masque l'icône Qt tant que l'extension GNOME de Saturn tient la barre du haut."""
 
     def appeared(*_args) -> None:
-        log.info("Extension GNOME de Saturn active : icône de notification masquée")
+        log.info("Saturn's GNOME extension is active: tray icon hidden")
         tray.hide()
 
     def vanished(*_args) -> None:
@@ -403,7 +403,7 @@ def main(argv: list[str] | None = None) -> int:
             instance.forward("OpenSettings", GLib.Variant("(s)", (args.settings,)))
         else:
             instance.forward("ShowPanel" if args.panel else "TogglePanel")
-        log.info("Saturn est déjà ouvert : demande transmise.")
+        log.info("Saturn is already open: request passed on.")
         return 0
 
     bundled = load_bundled_fonts(FONTS_DIR)
@@ -411,10 +411,10 @@ def main(argv: list[str] | None = None) -> int:
     apply_palette(app)
     if theme.missing_fonts:
         log.warning(
-            "Polices absentes : %s (repli sur %s / %s)",
+            "Missing fonts: %s (falling back to %s / %s)",
             ", ".join(theme.missing_fonts), theme.displayFont, theme.monoFont,
         )
-    log.debug("Polices livrées chargées : %s", bundled)
+    log.debug("Bundled fonts loaded: %s", bundled)
 
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("Saturn", backend)
@@ -424,7 +424,7 @@ def main(argv: list[str] | None = None) -> int:
     engine.rootContext().setContextProperty("SaturnIcon", QUrl.fromLocalFile(str(ICONS_DIR / "saturn-symbolic.svg")))
     engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
     if not engine.rootObjects():
-        log.error("Interface QML introuvable ou modules QML manquants. Essayez : %s", QML_PACKAGES_HINT)
+        log.error("QML interface not found or QML modules missing. Try: %s", QML_PACKAGES_HINT)
         return 1
 
     tray = build_tray(app, backend, icon)

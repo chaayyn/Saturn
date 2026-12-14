@@ -207,9 +207,9 @@ class DBusService:
                 acquired.set_exception(BusNameTakenError(f"Could not own {name}: {reason}"))
                 return
             if connection is None or connection.is_closed():
-                log.warning("Connexion au bus de session perdue")
+                log.warning("Lost the connection to the session bus")
             else:
-                log.warning("Nom D-Bus %s perdu (remplacé par une autre instance)", name)
+                log.warning("Lost the D-Bus name %s (replaced by another instance)", name)
             if self.on_name_lost is not None:
                 self.on_name_lost()
 
@@ -395,7 +395,7 @@ class DBusService:
         if isinstance(exc, SaturnError):
             invocation.return_dbus_error(exc.dbus_name, str(exc))
         elif isinstance(exc, TypeError):
-            log.exception("Arguments invalides pour %s", method)
+            log.exception("Invalid arguments for %s", method)
             invocation.return_dbus_error("org.freedesktop.DBus.Error.InvalidArgs", str(exc))
         else:
             log.exception("Erreur interne pendant %s", method)

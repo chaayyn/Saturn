@@ -40,7 +40,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 async def run(args: argparse.Namespace) -> int:
     env = detect()
     log.info(
-        "Saturn %s — bureau %s (%s), session %s",
+        "Saturn %s — desktop %s (%s), session %s",
         __version__,
         env.desktop,
         env.family,
@@ -69,10 +69,10 @@ async def run(args: argparse.Namespace) -> int:
         await manager.start()
         if str(env.family) == "gnome" and service.connection is not None:
             notice = UpdateNotice(service.connection, paths.state_dir() / "shell-outdated")
-        log.info("Prêt sur %s", BUS_NAME)
+        log.info("Ready on %s", BUS_NAME)
         await stop.wait()
     finally:
-        log.info("Arrêt…")
+        log.info("Stopping…")
         if notice is not None:
             notice.close()
         service.stop()

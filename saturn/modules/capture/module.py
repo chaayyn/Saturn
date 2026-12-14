@@ -306,7 +306,7 @@ class CaptureModule(Module):
                 await _feed("xclip", "-selection", "clipboard", "-target", "image/png", "-in", data=data)
                 return True
         except (OSError, TimeoutError) as exc:
-            self.ctx.log.warning("Copie de l'image impossible : %s", exc)
+            self.ctx.log.warning("Could not copy the image: %s", exc)
         return False
 
     async def _read_text(self, image: Path) -> None:

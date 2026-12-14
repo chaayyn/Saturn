@@ -94,7 +94,7 @@ class CleaningModule(Module):
                         timeout_ms=15000,
                     )
                 except GLib.Error as exc:
-                    self.ctx.log.debug("Activation de l'interface : %s", exc.message)
+                    self.ctx.log.debug("Activating the interface: %s", exc.message)
                 if not await _has_owner(bus, UI_BUS_NAME):
                     raise ActionError(tr("Interface not found: run \"saturn\" (or install the GNOME extension)"))
         except GLib.Error as exc:

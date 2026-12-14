@@ -203,11 +203,11 @@ class WlClipboardBackend(ClipboardBackend):
                 try:
                     await self._capture()
                 except Exception:
-                    log.exception("Lecture du presse-papiers impossible")
+                    log.exception("Could not read the clipboard")
         if not self._stopping:
             assert self._process.stderr is not None
             error = (await self._process.stderr.read()).decode(errors="replace").strip()
-            log.error("wl-paste s'est arrêté : %s", error or self._process.returncode)
+            log.error("wl-paste stopped: %s", error or self._process.returncode)
             self._failure = error
             self.show_notice()
 

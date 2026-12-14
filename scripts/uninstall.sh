@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Retire ce que scripts/install.sh a installé. Les réglages (~/.config/saturn)
-# et les données (~/.local/share/saturn) sont conservés.
+# Removes what scripts/install.sh installed. Settings (~/.config/saturn)
+# and data (~/.local/share/saturn) are kept.
 set -euo pipefail
 
 UUID="saturn@chaayyn.github.com"
 DATA_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}"
-SYSTEM_SHARE="${SATURN_SYSTEM_SHARE:-/usr/share}"  # où le paquet saturn s'installe
-# Le paquet système fournit la même extension (même identifiant) : la désactiver le couperait aussi.
+SYSTEM_SHARE="${SATURN_SYSTEM_SHARE:-/usr/share}"  # where the saturn package installs
+# The system package ships the same extension (same UUID): disabling it would turn that one off too.
 PACKAGED=""
 [[ -d "${SYSTEM_SHARE}/saturn" ]] && PACKAGED=1
 
@@ -27,8 +27,8 @@ for name in saturnd saturn; do
     fi
 done
 if [[ -n "${PACKAGED}" ]]; then
-    echo "L'installation de développement est retirée (réglages conservés dans ~/.config/saturn)."
-    echo "Le paquet système saturn reste installé : il prend le relais à la prochaine connexion."
+    echo "The development installation is removed (settings kept in ~/.config/saturn)."
+    echo "The saturn system package stays installed: it takes over at the next login."
 else
-    echo "Saturn est désinstallé (réglages conservés dans ~/.config/saturn)."
+    echo "Saturn is uninstalled (settings kept in ~/.config/saturn)."
 fi

@@ -182,7 +182,7 @@ class ModuleManager:
                     values[setting.key] = setting.validate(stored[setting.key])
                     continue
                 except InvalidSettingError as exc:
-                    log.warning("Réglage enregistré ignoré (%s), valeur par défaut utilisée", exc)
+                    log.warning("Saved setting ignored (%s), default value used", exc)
             values[setting.key] = setting.default_value()
         return values
 
@@ -224,7 +224,7 @@ class ModuleManager:
             self._errors[module_id] = i18n.tr(
                 "Missing dependencies: {missing}", missing=", ".join(req.describe() for req in missing)
             )
-            log.warning("%s non démarré : %s", module_id, self._errors[module_id])
+            log.warning("%s not started: %s", module_id, self._errors[module_id])
             return False
 
         context = ModuleContext(
@@ -238,14 +238,14 @@ class ModuleManager:
             instance = self.registry.load_class(module_id)(context)
             await instance.start()
         except Exception as exc:
-            log.exception("Échec du démarrage du module %s", module_id)
+            log.exception("Module %s failed to start", module_id)
             self._errors[module_id] = str(exc) or type(exc).__name__
             context.close()
             return False
 
         self._running[module_id] = (instance, context)
         self._errors.pop(module_id, None)
-        log.info("Module démarré : %s", module_id)
+        log.info("Module started: %s", module_id)
         return True
 
     def set_notice(self, module_id: str, text: str) -> None:
@@ -265,10 +265,10 @@ class ModuleManager:
         try:
             await instance.stop()
         except Exception:
-            log.exception("Erreur à l'arrêt du module %s", module_id)
+            log.exception("Error while stopping module %s", module_id)
         finally:
             context.close()
-        log.info("Module arrêté : %s", module_id)
+        log.info("Module stopped: %s", module_id)
 
     def _apply_setting(self, module_id: str, setting: Setting, value: Any) -> None:
         running = self._running.get(module_id)
@@ -276,7 +276,7 @@ class ModuleManager:
             try:
                 running[0].on_setting_changed(setting.key, value)
             except Exception:
-                log.exception("Le module %s n'a pas pu appliquer %s", module_id, setting.key)
+                log.exception("Module %s could not apply %s", module_id, setting.key)
         self._notify(self.setting_listeners, module_id, setting, value)
 
     def _emit(self, module_id: str, event: str, data: dict[str, Any]) -> None:
@@ -288,4 +288,4 @@ class ModuleManager:
             try:
                 listener(*args)
             except Exception:
-                log.exception("Erreur dans un abonné")
+                log.exception("Error in a subscriber")

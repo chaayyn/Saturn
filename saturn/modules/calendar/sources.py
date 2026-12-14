@@ -50,7 +50,7 @@ def read_files(paths: list[Path]) -> list[dict[str, Any]]:
         for file in files:
             count += 1
             if count > MAX_FILES:
-                log.warning("Plus de %d fichiers .ics : les suivants sont ignorés", MAX_FILES)
+                log.warning("More than %d .ics files: the rest are skipped", MAX_FILES)
                 break
             try:
                 if file.stat().st_size <= MAX_FILE:

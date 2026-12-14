@@ -225,7 +225,7 @@ class MediaModule(Module):
             reply = await dbus_async.call(bus, "org.freedesktop.DBus", "/org/freedesktop/DBus",
                                           "org.freedesktop.DBus", "ListNames", None, "(as)")
         except GLib.Error as exc:
-            self.ctx.log.warning("Bus de session indisponible : %s", exc.message)
+            self.ctx.log.warning("Session bus unavailable: %s", exc.message)
             return
         for name in reply.unpack()[0]:
             if name.startswith(PREFIX):

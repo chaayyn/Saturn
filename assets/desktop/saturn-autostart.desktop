@@ -2,11 +2,12 @@
 Type=Application
 Version=1.5
 Name=Saturn
-Comment=Démarre Saturn et son icône avec la session
+Comment=Starts Saturn and its icon with the session
+Comment[fr]=Démarre Saturn et son icône avec la session
 Exec=@BIN@/saturn --background
 TryExec=@BIN@/saturn
 Icon=saturn
 Terminal=false
-# Sous GNOME, l'extension démarre Saturn elle-même.
+# On GNOME, the extension starts Saturn itself.
 NotShowIn=GNOME;
 X-KDE-autostart-phase=2

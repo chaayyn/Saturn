@@ -99,7 +99,7 @@ class DaemonClient:
                 reply = connection.call_finish(result)
             except GLib.Error as exc:
                 error = _to_call_error(exc)
-                log.warning("%s a échoué : %s (%s)", method, error.message, error.name)
+                log.warning("%s failed: %s (%s)", method, error.message, error.name)
                 if on_error is not None:
                     on_error(error)
                 return

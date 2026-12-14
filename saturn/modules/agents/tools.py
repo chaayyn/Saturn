@@ -109,7 +109,7 @@ class LineReader:
                             try:
                                 parse(state, json.loads(line))
                             except (ValueError, KeyError, TypeError, AttributeError) as exc:
-                                log.debug("%s : ligne ignorée (%s)", path.name, exc)
+                                log.debug("%s: line skipped (%s)", path.name, exc)
             except OSError as exc:
                 log.debug("%s : %s", path, exc)
 

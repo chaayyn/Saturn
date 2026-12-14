@@ -30,7 +30,7 @@ LANGUAGES = [lang["id"] for lang in i18n.available() if lang["id"] != i18n.DEFAU
 ALLOW = "i18n: input"
 ACCENTS = re.compile(r"[àâäçéèêëîïôöûùüÿœæÀÂÄÇÉÈÊËÎÏÔÖÛÙÜŸŒÆ«»]")
 FRENCH_WORDS = re.compile(
-    r"(?<![\w/.-])(le|les|des|une|du|pour|avec|sans|aucun|aucune|dans|sur|est|sont|pas|ou|et|au|aux|"
+    r"(?<![\w/.-])(de|un|le|les|des|une|du|pour|avec|sans|aucun|aucune|dans|sur|est|sont|pas|ou|et|au|aux|"
     r"ce|cette|ces|votre|vos|ici|déjà|fichier|fichiers|dossier|réglage|réglages|fenêtre|fenêtres|"
     r"ouvrir|fermer|copier|coller|effacer|activer|désactiver|minuteur|bureau|écran|son)(?![\w/.-])",
     re.IGNORECASE,
@@ -149,7 +149,7 @@ def test_no_french_in_python_texts() -> None:
         source = path.read_text()
         lines = source.splitlines()
         tree = ast.parse(source)
-        skip = _docstrings(tree) | _logging_args(tree)
+        skip = _docstrings(tree)
         for node in ast.walk(tree):
             if (isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in skip
                     and looks_french(node.value) and ALLOW not in lines[node.lineno - 1]):
@@ -185,6 +185,34 @@ def test_no_french_in_interface_texts(paths: list[Path]) -> None:
             if looks_french(value) and ALLOW not in lines[line]:
                 found.append(f"{path.relative_to(ROOT)}:{line + 1}: {value[:70]!r}")
     assert not found, f"{len(found)} French texts:\n" + "\n".join(found[:80])
+
+
+def _launcher_texts():
+    """Text a user reads outside the windows: script output, launchers, extension metadata."""
+    for path in sorted((ROOT / "scripts").glob("*.sh")) + sorted(p for p in (ROOT / "packaging/deb").iterdir() if p.is_file() and not p.name.startswith(".")):
+        for number, line in enumerate(path.read_text().splitlines(), 1):
+            if not line.lstrip().startswith("#"):
+                # Commands inside $(…) are code (du, cut…), not text.
+                yield path, number, re.sub(r"\$\([^)]*\)", "", line)
+    for path in sorted((ROOT / "assets/desktop").glob("*.desktop")) + sorted((ROOT / "packaging/deb").glob("*.desktop")):
+        for number, line in enumerate(path.read_text().splitlines(), 1):
+            key = line.split("=", 1)[0]
+            # Name[fr]=… is the French translation the desktop picks itself.
+            if "=" in line and "[" not in key and not line.startswith("#"):
+                yield path, number, line.split("=", 1)[1]
+    schema = ROOT / "gnome-extension/saturn@chaayyn.github.com/schemas/org.gnome.shell.extensions.saturn.gschema.xml"
+    for number, line in enumerate(schema.read_text().splitlines(), 1):
+        for text in re.findall(r"<(?:summary|description)>([^<]*)<", line):
+            yield schema, number, text
+    metadata = json.loads((ROOT / "gnome-extension/saturn@chaayyn.github.com/metadata.json").read_text())
+    for key in ("name", "description"):
+        yield ROOT / "gnome-extension/saturn@chaayyn.github.com/metadata.json", key, metadata[key]
+
+
+def test_no_french_in_scripts_and_launchers() -> None:
+    found = [f"{path.relative_to(ROOT)}:{where}: {text.strip()[:70]!r}"
+             for path, where, text in _launcher_texts() if looks_french(text)]
+    assert not found, f"{len(found)} French texts:\n" + "\n".join(found)
 
 
 # -- formats ------------------------------------------------------------------------------

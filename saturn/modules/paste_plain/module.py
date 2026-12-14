@@ -183,7 +183,7 @@ class PastePlainModule(Module):
         except asyncio.CancelledError:
             raise
         except Exception as exc:
-            self.ctx.log.warning("Collage en texte brut impossible : %s", exc)
+            self.ctx.log.warning("Could not paste as plain text: %s", exc)
             self._emit_result("error", False, tr("Can't paste: {error}", error=exc))
 
     async def _paste_x11(self, text: str | None) -> None:

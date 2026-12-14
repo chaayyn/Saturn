@@ -33,14 +33,14 @@ class Registry:
             try:
                 info = _read_manifest(package_name)
             except Exception:
-                log.exception("Module ignoré : manifeste invalide dans %s", package_name)
+                log.exception("Module skipped: invalid manifest in %s", package_name)
                 continue
             if info.id in self._infos:
-                log.error("Module ignoré : identifiant %r déjà utilisé (%s)", info.id, package_name)
+                log.error("Module skipped: id %r already used (%s)", info.id, package_name)
                 continue
             self._infos[info.id] = info
             self._packages[info.id] = package_name
-        log.debug("Modules découverts : %s", ", ".join(self._infos) or "aucun")
+        log.debug("Modules found: %s", ", ".join(self._infos) or "none")
         return dict(self._infos)
 
     @property

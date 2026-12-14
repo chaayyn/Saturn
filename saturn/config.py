@@ -43,11 +43,11 @@ class Config:
                 raise ValueError("the root must be a JSON object")
         except (OSError, ValueError) as exc:
             backup = config.path.with_name(f"{config.path.name}.corrupt-{int(time.time())}")
-            log.warning("Configuration illisible (%s), copie conservée dans %s", exc, backup)
+            log.warning("Unreadable configuration (%s), copy kept in %s", exc, backup)
             try:
                 config.path.replace(backup)
             except OSError:
-                log.exception("Impossible de mettre de côté %s", config.path)
+                log.exception("Could not set %s aside", config.path)
             return config
 
         language = raw.get("language")

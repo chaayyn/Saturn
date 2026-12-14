@@ -119,7 +119,7 @@ class ManagedSettings:
                 if not _same(current, value):
                     await self.backend.write(name, value)
             except Exception:  # noqa: BLE001 - un réglage refusé n'empêche pas les autres
-                log.exception("Réglage %s non appliqué", name)
+                log.exception("Setting %s not applied", name)
         for name in [n for n in data["originals"] if wanted.get(n) is None]:
             await self._restore(data, name)
         self._store(data)
@@ -141,4 +141,4 @@ class ManagedSettings:
             if _same(current, written) and not _same(current, original):
                 await self.backend.write(name, original)
         except Exception:  # noqa: BLE001
-            log.exception("Réglage %s non restauré", name)
+            log.exception("Setting %s not restored", name)
