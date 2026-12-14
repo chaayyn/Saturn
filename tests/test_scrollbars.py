@@ -8,6 +8,7 @@ hors écran avec assez de contenu pour défiler ; on vérifie la gouttière, la 
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 from pathlib import Path
@@ -39,6 +40,9 @@ def test_gnome_scroll_views_have_a_gutter() -> None:
 
 
 pytest.importorskip("PySide6.QtQuick")
+# Off screen even when this file runs alone: never the real display.
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("QT_QPA_PLATFORMTHEME", "")
 
 from PySide6.QtCore import QEvent, QPointF, Qt, QUrl  # noqa: E402
 from PySide6.QtGui import QFont, QGuiApplication, QMouseEvent  # noqa: E402
