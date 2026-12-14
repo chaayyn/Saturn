@@ -14,6 +14,7 @@ from typing import Any
 
 from gi.repository import GLib
 
+from saturn import paths
 from saturn.desktop import Family
 from saturn.errors import ActionError
 from saturn.i18n import N_, tr
@@ -33,7 +34,7 @@ class RecorderModule(Module):
         self._audio: list[tuple[asyncio.subprocess.Process, Path]] = []
         self._last = ""
         self._answer: asyncio.Future[dict[str, Any]] | None = None
-        self._work = Path(GLib.get_user_cache_dir()) / "saturn" / "recordings"
+        self._work = paths.cache_dir() / "recordings"
 
     async def stop(self) -> None:
         if self._state in {"starting", "recording"}:

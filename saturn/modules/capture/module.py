@@ -285,10 +285,10 @@ class CaptureModule(Module):
 
     def _cache_copy(self, image: Path) -> Path:
         """Une capture seulement copiée reste annotable : une copie privée, la dernière seulement."""
-        folder = Path(GLib.get_user_cache_dir()) / "saturn" / "captures"
+        folder = paths.cache_dir() / "captures"
         folder.mkdir(parents=True, exist_ok=True)
         os.chmod(folder, 0o700)
-        target = folder / "derniere-capture.png"
+        target = folder / "last-capture.png"
         shutil.copyfile(image, target)
         os.chmod(target, 0o600)
         return target

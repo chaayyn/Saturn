@@ -35,9 +35,59 @@ def english_by_default():
     i18n.set_language("en")
 
 
+#: The real home folder, read before any test moves HOME.
+REAL_HOME = os.path.realpath(os.path.expanduser("~"))
+#: The checkout may live in the home folder: tests can write there (caches, fixtures).
+REPO = os.path.realpath(Path(__file__).resolve().parents[1])
+#: Writes into the real home folder seen during the current test.
+home_writes: list[str] = []
+_WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_TRUNC
+
+
+def _in_real_home(path: Any) -> bool:
+    if isinstance(path, int) or path is None:
+        return False
+    try:
+        name = os.path.realpath(os.fsdecode(path))
+    except (TypeError, ValueError):
+        return False
+    if name.endswith(".pyc") or name == REPO or name.startswith(REPO + os.sep):
+        return False
+    return name == REAL_HOME or name.startswith(REAL_HOME + os.sep)
+
+
+def _guard_home(event: str, args: tuple[Any, ...]) -> None:
+    """Any test that writes in the real home folder fails (audit hook, see the fixture below)."""
+    if event == "open":
+        path, mode, flags = args
+        writing = any(c in (mode or "") for c in "wax+") if isinstance(mode, str) else bool(flags & _WRITE_FLAGS)
+        targets = [path] if writing else []
+    elif event in {"os.mkdir", "os.remove", "os.rmdir", "os.truncate", "os.chmod", "os.utime"}:
+        targets = [args[0]]
+    elif event in {"os.rename", "os.link", "os.symlink", "shutil.copyfile", "shutil.move"}:
+        targets = [args[0], args[1]] if event in {"os.rename", "shutil.move"} else [args[1]]
+    else:
+        return
+    for target in targets:
+        if _in_real_home(target):
+            home_writes.append(f"{event} {os.fsdecode(target)}")
+            raise PermissionError(f"test wrote in the real home folder: {os.fsdecode(target)}")
+
+
+sys.addaudithook(_guard_home)
+
+
 @pytest.fixture(autouse=True)
 def isolated_xdg(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Chaque test écrit dans un dossier temporaire, jamais dans le vrai ~/.config."""
+    """Each test writes in a temporary folder, never in the real home folder.
+
+    HOME and the XDG folders point to ``tmp_path``. GLib reads the user folders once per
+    process, so its helpers are pointed there too. Any write into the real home folder fails
+    the test, even when the code under test catches the error.
+    """
+    home = tmp_path / "_home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
     for variable, name in (
         ("XDG_CONFIG_HOME", "config"),
         ("XDG_DATA_HOME", "data"),
@@ -45,7 +95,15 @@ def isolated_xdg(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         ("XDG_CACHE_HOME", "cache"),
     ):
         monkeypatch.setenv(variable, str(tmp_path / name))
-    return tmp_path
+    monkeypatch.setattr(GLib, "get_home_dir", lambda: str(home))
+    monkeypatch.setattr(GLib, "get_user_cache_dir", lambda: str(tmp_path / "cache"))
+    monkeypatch.setattr(GLib, "get_user_data_dir", lambda: str(tmp_path / "data"))
+    monkeypatch.setattr(GLib, "get_user_config_dir", lambda: str(tmp_path / "config"))
+    monkeypatch.setattr(GLib, "get_user_special_dir", lambda _kind: str(home))
+    home_writes.clear()
+    yield tmp_path
+    found, home_writes[:] = list(home_writes), []
+    assert not found, f"the test wrote in the real home folder: {found}"
 
 
 @pytest.fixture
