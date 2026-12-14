@@ -82,6 +82,19 @@ export function column(styleClass = '', ...children) {
     return box;
 }
 
+/** Largeur de la barre de défilement de scrollView() : 4 px d'écart et 10 px de poignée (feuille de style). */
+export const SCROLLBAR_WIDTH = 14;
+
+/**
+ * Zone qui défile verticalement. La barre a sa propre gouttière à droite (pas de barre « superposée ») :
+ * le contenu ne passe jamais dessous, et sa poignée, large et contrastée, s'attrape à la souris.
+ */
+export function scrollView(child, params = {}) {
+    const {style_class: styleClass = '', ...rest} = params;
+    return new St.ScrollView({style_class: `saturn-scroll ${styleClass}`.trim(), hscrollbar_policy: St.PolicyType.NEVER,
+        vscrollbar_policy: St.PolicyType.AUTOMATIC, overlay_scrollbars: false, x_expand: true, child, ...rest});
+}
+
 /** Bouton : icône et/ou texte. */
 export function button({text = '', iconName = '', styleClass = 'saturn-btn', size = 16, color = COLORS.text,
     accessible = '', expand = false}, onClicked) {

@@ -23,7 +23,7 @@ ColumnLayout {
     readonly property var bars: info.trend ? (info.trend[period] || []) : []
     readonly property string cardsText: JSON.stringify(used.map(t => t.id).concat(spend ? ["$spend"] : []))
     readonly property string activeText: JSON.stringify(active.map(t => t.id))
-    readonly property int cardWidth: Math.floor((content.width - 10) / 2)
+    readonly property int cardWidth: Math.max(0, Math.floor((content.width - 10) / 2))
     spacing: 10
 
     function tool(id) { return tools.find(t => t.id === id) || null }
@@ -137,10 +137,19 @@ ColumnLayout {
         contentWidth: availableWidth
         clip: true
         C.ScrollBar.horizontal.policy: C.ScrollBar.AlwaysOff
+        // Une barre fournie au ScrollView perd le placement que le style donne à la sienne.
+        C.ScrollBar.vertical: GutterScrollBar {
+            id: dashBar
+            parent: scroller
+            x: scroller.mirrored ? 0 : scroller.width - width
+            y: scroller.topPadding
+            height: scroller.availableHeight
+        }
 
+        // Le contenu s'arrête avant la gouttière de la barre.
         ColumnLayout {
             id: content
-            width: scroller.availableWidth - 10
+            width: Math.max(0, scroller.availableWidth - dashBar.gutter)
             spacing: 10
 
             Flow {

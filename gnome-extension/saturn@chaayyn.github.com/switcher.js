@@ -7,7 +7,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {COLORS, EASE, column, icon, label, row} from './ui.js';
+import {COLORS, EASE, column, icon, label, row, scrollView} from './ui.js';
 
 const CARD = 236;
 const PREVIEW_HEIGHT = 140;
@@ -50,8 +50,7 @@ export class WindowSwitcher {
         this._entry = new St.Entry({style_class: 'saturn-command-entry', hint_text: 'Fenêtre', can_focus: true, x_expand: true});
         this._entry.set_primary_icon(icon('search', 18, COLORS.muted));
         this._holder = new St.Bin({x_expand: true});
-        this._scroll = new St.ScrollView({hscrollbar_policy: St.PolicyType.NEVER, overlay_scrollbars: true, x_expand: true,
-            child: column('', this._holder)});
+        this._scroll = scrollView(column('', this._holder));
         this._hint = label('↵ ouvrir   ·   Suppr fermer la fenêtre   ·   Échap annuler', 'saturn-command-hint');
         this._box = column('saturn-command saturn-switcher', this._entry, this._scroll, this._hint);
         this._box.set({x_expand: true, y_expand: true, x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER, reactive: true});

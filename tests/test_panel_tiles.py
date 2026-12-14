@@ -48,7 +48,7 @@ def test_shortcut_fits_its_tile_at_every_text_size(tmp_path: Path) -> None:
     spacing = int(re.search(r"\.saturn-panel-row \{\s*spacing: (\d+)px", css).group(1))
     size = float(re.search(r"\.saturn-panel-shortcut \{.*?font-size: ([\d.]+)pt", css, re.S).group(1))
     panel = int(re.search(r"panel: (\d+)", _constant("WIDTHS")).group(1))
-    room = int(_constant("SCROLLBAR_ROOM"))
+    room = int(re.search(r"export const SCROLLBAR_WIDTH = (\d+);", (EXTENSION / "ui.js").read_text()).group(1))
     columns = int(_constant("PANEL_COLUMNS"))
     limits = json.loads(_constant("PANEL_LARGE_TEXT"))
     # Pour chaque nombre de colonnes, la plus grande taille de texte qui l'utilise.

@@ -7,7 +7,7 @@ import St from 'gi://St';
 import * as BarLevel from 'resource:///org/gnome/shell/ui/barLevel.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {COLORS, EASE, KeyedChildren, button, clockTime, column, icon, label, row} from './ui.js';
+import {COLORS, EASE, KeyedChildren, button, clockTime, column, icon, label, row, scrollView} from './ui.js';
 
 const MAX_SESSIONS = 5;
 const REFRESH_MS = 10000;
@@ -394,8 +394,7 @@ export class AgentsDashboard {
         this._trend = new TrendCard();
         this._empty = label('Aucun agent IA trouvé sur cet ordinateur', 'saturn-hint');
         const content = column('saturn-dash', this._grid, this._running.actor, this._trend.actor, this._empty);
-        this._scroll = new St.ScrollView({hscrollbar_policy: St.PolicyType.NEVER, overlay_scrollbars: true,
-            x_expand: true, child: content});
+        this._scroll = scrollView(content);
         this._content = content;
         [this._running.actor, this._trend.actor].forEach(actor => {
             actor.width = DASH_WIDTH;

@@ -10,7 +10,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {COLORS, EASE, column, icon, label, row} from './ui.js';
+import {COLORS, EASE, column, icon, label, row, scrollView} from './ui.js';
 
 const WIDTH = 640;
 const LIST_HEIGHT = 396;
@@ -77,9 +77,7 @@ export class CommandBar {
             can_focus: true, x_expand: true});
         this._entry.set_primary_icon(icon('search', 18, COLORS.muted));
         this._list = column('saturn-command-list');
-        this._scroll = new St.ScrollView({style_class: 'saturn-command-scroll', x_expand: true,
-            hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC, overlay_scrollbars: true,
-            child: this._list, visible: false});
+        this._scroll = scrollView(this._list, {style_class: 'saturn-command-scroll', visible: false});
         this._hint = label('↵ ouvrir   ·   Ctrl ↵ dossier ou copie   ·   Échap fermer', 'saturn-command-hint');
         const width = Math.min(WIDTH, monitor.width - 32);
         this._box = column('saturn-command', this._entry, this._scroll, this._hint);

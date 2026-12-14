@@ -14,7 +14,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {outdated} from './build.js';
 import {BarValues} from './bar.js';
 import {SECTIONS} from './sections.js';
-import {COLORS, EASE, button, column, label, row, wrapped} from './ui.js';
+import {COLORS, EASE, SCROLLBAR_WIDTH, button, column, label, row, scrollView, wrapped} from './ui.js';
 
 export const SaturnIndicator = GObject.registerClass(
 class SaturnIndicator extends PanelMenu.Button {
@@ -53,13 +53,16 @@ class SaturnIndicator extends PanelMenu.Button {
         // l'écran, elle défile.
         this._holder = new St.Bin({x_expand: true, min_width: 0});
         const content = column('', this._holder);
-        this._scroll = new St.ScrollView({hscrollbar_policy: St.PolicyType.NEVER, overlay_scrollbars: true,
-            x_expand: true, min_width: 0, clip_to_allocation: true, child: content});
-        // Le contenu défilant prend la largeur du menu, pas sa largeur naturelle.
-        this._scroll.connect('notify::width', () => {
-            if (this._scroll.width > 0 && content.width !== this._scroll.width)
-                content.width = this._scroll.width;
-        });
+        this._scroll = scrollView(content, {min_width: 0, clip_to_allocation: true});
+        // Le contenu défilant prend la largeur du menu, pas sa largeur naturelle ; moins la gouttière
+        // de la barre quand elle est là.
+        const fit = () => {
+            const width = this._scroll.width - (this._scroll.vscrollbar_visible ? SCROLLBAR_WIDTH : 0);
+            if (width > 0 && content.width !== width)
+                content.width = width;
+        };
+        this._scroll.connect('notify::width', fit);
+        this._scroll.connect('notify::vscrollbar-visible', fit);
         this._root.add_child(this._scroll);
         this.menu.connectObject('open-state-changed', (_menu, open) => open && this._fitHeight(), this);
         this._quit = button({text: 'Quitter', iconName: 'power', color: COLORS.muted,

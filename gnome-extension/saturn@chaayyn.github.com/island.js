@@ -24,7 +24,7 @@ import {WindowsCard} from './windows.js';
 import {QuitAppsCard} from './quitapps.js';
 import {TimerCard} from './timer.js';
 import {compactShortcut} from './shortcuts.js';
-import {COLORS, EASE, KeyedChildren, button, column, icon, label, row} from './ui.js';
+import {COLORS, EASE, KeyedChildren, SCROLLBAR_WIDTH, button, column, icon, label, row, scrollView} from './ui.js';
 
 const DWELL_MS = 140;
 const LEAVE_MS = 450;
@@ -36,14 +36,12 @@ const BUTTON = 44;
 const GAP = 10;
 const SIDE_TOP = 29;
 const BELOW = 12;
-const WIDTHS = {home: 408, media: 408, clipboard: 440, system: 532, tools: 532, panel: 532, mixer: 440, timer: 408, calendar: 440, agents: 560, camera: 532, network: 440,
+const WIDTHS = {home: 408, media: 408, clipboard: 440, system: 532, tools: 532, panel: 532, mixer: 440, timer: 408, calendar: 440, agents: 566, camera: 532, network: 440,
     sensors: 408, windows: 408, quit: 408};
 const PANEL_COLUMNS = 5;
 /** Texte agrandi (facteur de GNOME) au-delà duquel le panneau rapide perd une colonne, puis deux :
  * les noms et les raccourcis tiennent dans les tuiles. */
 const PANEL_LARGE_TEXT = [1.2, 1.4];
-/** Place gardée à droite des tuiles pour la barre de défilement (8 px) quand elles défilent. */
-const SCROLLBAR_ROOM = 12;
 const TOOL_COLUMNS = 5;
 
 /** Répartit des acteurs en rangées d'au plus `size`. */
@@ -284,8 +282,7 @@ class PanelPage {
         this._holder = new NaturalBin({x_expand: true});
         this._interface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         // Beaucoup de tuiles : elles défilent plutôt que de dépasser l'écran.
-        this._scroll = new St.ScrollView({hscrollbar_policy: St.PolicyType.NEVER, overlay_scrollbars: true, x_expand: true,
-            child: column('', this._holder)});
+        this._scroll = scrollView(column('', this._holder));
         this.actor = column('saturn-island-page saturn-island-page-top', header, this._scroll);
         this.update();
     }
@@ -320,11 +317,9 @@ class PanelPage {
         previous?.destroy();
         const most = Math.round(Main.layoutManager.primaryMonitor.height * 0.56);
         let [, natural] = grid.get_preferred_height(WIDTHS.panel - 30);
-        // Si la grille défile, une marge à droite pour la barre : sinon elle recouvre la dernière colonne.
-        const scrolls = natural + 2 > most;
-        this._holder.style = scrolls ? `padding-right: ${SCROLLBAR_ROOM}px;` : null;
-        if (scrolls)
-            [, natural] = grid.get_preferred_height(WIDTHS.panel - 30 - SCROLLBAR_ROOM);
+        // Si la grille défile, la barre prend sa gouttière à droite et les tuiles sont plus étroites.
+        if (natural + 2 > most)
+            [, natural] = grid.get_preferred_height(WIDTHS.panel - 30 - SCROLLBAR_WIDTH);
         this._scroll.height = Math.min(natural + 2, most);
         this._island.relayout();
     }

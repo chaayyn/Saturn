@@ -1584,3 +1584,33 @@
     font-size: 9px;
     color: rgba(255, 255, 255, 0.5);
 }
+
+/* Barre de défilement des zones de scrollView() (ui.js) : dans sa propre gouttière, à droite du
+   contenu, jamais par-dessus. Poignée de 10 px, claire, qui s'éclaircit au survol et à la prise.
+   Largeur totale (4 + 10) = SCROLLBAR_WIDTH. */
+.saturn-scroll StScrollBar {
+  min-width: 10px;
+  padding: 0 0 0 4px;
+}
+
+.saturn-scroll StScrollBar StBin#trough {
+  border-radius: 5px;
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.saturn-scroll StScrollBar > .vhandle {
+  min-width: 10px;
+  min-height: 32px;
+  border: 0;
+  border-radius: 5px;
+  background-color: rgba(255, 255, 255, 0.34);
+  transition-duration: 150ms;
+}
+
+.saturn-scroll StScrollBar > .vhandle:hover {
+  background-color: rgba(255, 255, 255, 0.55);
+}
+
+.saturn-scroll StScrollBar > .vhandle:active {
+  background-color: rgba(255, 255, 255, 0.7);
+}

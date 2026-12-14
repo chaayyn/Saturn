@@ -324,7 +324,9 @@ Item {
                 Item { Layout.fillWidth: true }
             }
             // Beaucoup de tuiles : elles défilent plutôt que de dépasser l'écran.
+            // La barre a sa gouttière à droite des tuiles (GutterScrollBar) : elle ne les recouvre pas.
             Flickable {
+                id: panelFlick
                 Layout.fillWidth: true
                 Layout.leftMargin: 14
                 Layout.rightMargin: 14
@@ -333,10 +335,10 @@ Item {
                 contentHeight: panelGrid.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                C.ScrollBar.vertical: C.ScrollBar { width: 6 }
+                C.ScrollBar.vertical: GutterScrollBar { id: panelBar }
                 GridLayout {
                     id: panelGrid
-                    width: parent.width
+                    width: panelFlick.width - (panelBar.size < 1 ? panelBar.gutter : 0)
                     columns: 5
                     rowSpacing: 9
                     columnSpacing: 9
@@ -346,7 +348,7 @@ Item {
                             id: tile
                             required property var modelData
                             readonly property bool on: view.active(modelData) || (modelData.kind === "page" && modelData.target === view.previousPage)
-                            Layout.preferredWidth: (532 - 28 - 36) / 5
+                            Layout.preferredWidth: (panelGrid.width - 36) / 5
                             implicitHeight: 92
                             activeFocusOnTab: true
                             Accessible.role: Accessible.Button
