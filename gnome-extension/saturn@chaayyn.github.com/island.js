@@ -25,6 +25,7 @@ import {QuitAppsCard} from './quitapps.js';
 import {TimerCard} from './timer.js';
 import {compactShortcut} from './shortcuts.js';
 import {COLORS, EASE, KeyedChildren, SCROLLBAR_WIDTH, button, column, icon, label, row, scrollView} from './ui.js';
+import {tr} from './i18n.js';
 
 const DWELL_MS = 140;
 const LEAVE_MS = 450;
@@ -188,7 +189,7 @@ class ToolsPage {
         this._island = island;
         this._holder = new St.Bin({x_expand: true});
         const edit = button({iconName: 'sliders', size: 15, color: COLORS.muted, styleClass: 'saturn-island-corner',
-            accessible: 'Réglages de l\'îlot'}, () => island.core.open('settings', 'island'));
+            accessible: tr('Island settings')}, () => island.core.open('settings', 'island'));
         edit.x_align = Clutter.ActorAlign.END;
         this.actor = column('saturn-island-page saturn-island-page-top', edit, this._holder);
         this.update();
@@ -225,7 +226,7 @@ class ClipboardPage {
         this._island = island;
         this._list = column('saturn-list');
         this.actor = column('saturn-island-page', this._list,
-            button({text: 'Tout l\'historique', expand: true}, () => island.core.open('clipboard')));
+            button({text: tr('All history'), expand: true}, () => island.core.open('clipboard')));
         this._load();
     }
 
@@ -241,7 +242,7 @@ class ClipboardPage {
             return;
         this._list.destroy_all_children();
         if (result.items.length === 0)
-            this._list.add_child(label('L\'historique est vide', 'saturn-hint'));
+            this._list.add_child(label(tr('History is empty'), 'saturn-hint'));
         for (const item of result.items) {
             const entry = new St.Button({style_class: 'saturn-entry', x_expand: true, can_focus: true,
                 accessible_name: item.preview || item.kind,
@@ -265,7 +266,7 @@ class ClipboardPage {
 class PanelPage {
     constructor(island) {
         this._island = island;
-        this._entry = new St.Entry({style_class: 'saturn-island-search', hint_text: 'Rechercher', can_focus: true,
+        this._entry = new St.Entry({style_class: 'saturn-island-search', hint_text: tr('Search'), can_focus: true,
             visible: false, y_align: Clutter.ActorAlign.CENTER});
         this._entry.clutter_text.connect('text-changed', () => this.update());
         this._entry.clutter_text.connect('activate', () => {
@@ -275,9 +276,9 @@ class PanelPage {
         });
         const header = row('saturn-island-header',
             button({iconName: 'chevron-left', size: 15, color: COLORS.muted, styleClass: 'saturn-island-corner',
-                accessible: 'Retour'}, () => island.show('home')),
+                accessible: tr('Back')}, () => island.show('home')),
             button({iconName: 'search', size: 15, color: COLORS.muted, styleClass: 'saturn-island-corner',
-                accessible: 'Rechercher'}, () => this.search()),
+                accessible: tr('Search')}, () => this.search()),
             this._entry);
         this._holder = new NaturalBin({x_expand: true});
         this._interface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
@@ -311,7 +312,7 @@ class PanelPage {
         this._key = key;
         this._tiles = items.map(item => this._tile(item));
         const grid = items.length ? rowsOf(this._tiles, columns, 'saturn-panel-row', true)
-            : label('Aucun résultat', 'saturn-hint');
+            : label(tr('No results'), 'saturn-hint');
         const previous = this._holder.get_child();
         this._holder.set_child(grid);
         previous?.destroy();
@@ -380,7 +381,7 @@ export class Island {
         this._timers = {};
 
         this._handle = new St.Button({style_class: 'saturn-island-handle', track_hover: true,
-            accessible_name: 'Ouvrir l\'îlot', child: new St.Widget({style_class: 'saturn-island-grip'})});
+            accessible_name: tr('Open the island'), child: new St.Widget({style_class: 'saturn-island-grip'})});
         this._handle.connect('notify::hover', () => this._onHandleHover());
         this._handle.connect('clicked', () => this.open({grab: true}));
         Main.layoutManager.addTopChrome(this._handle, {trackFullscreen: true});

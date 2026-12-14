@@ -13,6 +13,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {tr} from './i18n.js';
 import {COLORS, EASE, defaultSeat, icon} from './ui.js';
 
 const MODULE = 'radial';
@@ -73,7 +74,7 @@ export class RadialMenu {
         if (this.isOpen)
             this.close();
         else
-            this.open().catch(error => logError(error, 'Saturn : menu radial'));
+            this.open().catch(error => logError(error, 'Saturn: radial menu'));
     }
 
     async open(profile = '') {
@@ -139,7 +140,7 @@ export class RadialMenu {
             x: DISC - CENTER / 2, y: DISC - CENTER / 2, width: CENTER, height: CENTER});
         disc.add_child(middle);
         if (items.length === 0)
-            this._title.text = 'Roue vide';
+            this._title.text = tr('Empty wheel');
 
         root.connect('motion-event', (_actor, event) => {
             const [ex, ey] = event.get_coords();
@@ -236,7 +237,7 @@ export class RadialMenu {
         const at = profiles.findIndex(p => p.id === this._wheel.profile.id);
         const next = profiles[(at + step + profiles.length) % profiles.length];
         this.close(false);
-        this.open(next.id).catch(error => logError(error, 'Saturn : menu radial'));
+        this.open(next.id).catch(error => logError(error, 'Saturn: radial menu'));
     }
 
     _activate(index) {
@@ -246,7 +247,7 @@ export class RadialMenu {
         this.close();
         // La fenêtre d'avant reprend le clavier avant qu'on lui envoie quoi que ce soit.
         GLib.timeout_add(GLib.PRIORITY_DEFAULT, 120, () => {
-            this._run(item).catch(error => Main.notifyError('Saturn', `${item.label} : ${error.message}`));
+            this._run(item).catch(error => Main.notifyError('Saturn', tr('{name}: {error}', {name: item.label, error: error.message})));
             return GLib.SOURCE_REMOVE;
         });
     }
@@ -257,7 +258,7 @@ export class RadialMenu {
         case 'app': {
             const app = Shell.AppSystem.get_default().lookup_app(item.target);
             if (!app)
-                throw new Error('appli introuvable');
+                throw new Error(tr('app not found'));
             app.activate();
             break;
         }
@@ -277,7 +278,7 @@ export class RadialMenu {
     async _type(accel) {
         const keys = parseKeys(accel);
         if (!keys)
-            throw new Error('raccourci inconnu');
+            throw new Error(tr('unknown shortcut'));
         this._keyboard ??= defaultSeat().create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
         for (const key of keys) {
             this._keyboard.notify_keyval(GLib.get_monotonic_time(), key, Clutter.KeyState.PRESSED);

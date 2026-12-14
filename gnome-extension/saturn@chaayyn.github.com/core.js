@@ -12,13 +12,14 @@ import {CleaningOverlay, MODULE_ID as CLEANING} from './cleaning.js';
 import {ClipboardClearer, MODULE_ID as CLEAR} from './clear.js';
 import {ClipboardBridge, getContent} from './clipboard.js';
 import {DaemonClient, openClipboard, openScratchpad, openSettings, openWindow} from './daemon.js';
+import {N_, language, setCatalog, tr} from './i18n.js';
 import {MODULE_ID as PASTE, PlainPaster} from './paste.js';
 import {gicon, swatchIcon} from './ui.js';
 
 const STOP_MESSAGES = {
-    timer: 'Durée écoulée : la mise en veille est de nouveau permise.',
-    battery: 'Batterie faible : « Rester éveillé » s\'est arrêté.',
-    error: '« Rester éveillé » s\'est arrêté : plus aucun service ne bloque la veille.',
+    timer: N_('Time is up: the computer may sleep again.'),
+    battery: N_('Low battery: “Stay awake” has stopped.'),
+    error: N_('“Stay awake” has stopped: no service blocks sleep anymore.'),
 };
 
 /** Modules dont l'état est gardé ici : [action de lecture, évènement qui le change]. */
@@ -85,6 +86,7 @@ export class Core extends Signals.EventEmitter {
             onModuleChanged: (_id, module) => this._onModule(module),
             onModuleEvent: (id, event, data) => this._onEvent(id, event, data),
             onSettingChanged: (id, key, value) => this._onSetting(id, key, value),
+            onLanguageChanged: code => this._loadLanguage(code),
         });
 
         // À l'activation de l'extension, saturnd est démarré s'il est activable.
@@ -165,7 +167,7 @@ export class Core extends Signals.EventEmitter {
     async copied(result) {
         const done = await result;
         if (done?.text)
-            Main.osdWindowManager.showOne(Main.layoutManager.primaryIndex, gicon('copy', '#ffffff'), `${done.text} copié`, null);
+            Main.osdWindowManager.showOne(Main.layoutManager.primaryIndex, gicon('copy', '#ffffff'), tr('{text} copied', {text: done.text}), null);
     }
 
     pickColor() {
@@ -176,7 +178,7 @@ export class Core extends Signals.EventEmitter {
     async copyColor(hex) {
         const result = await this.call('color_picker', 'copy', {hex});
         if (result)
-            this._osd(hex, `${result.text} copié`);
+            this._osd(hex, tr('{text} copied', {text: result.text}));
     }
 
     pastePlain() {
@@ -234,7 +236,7 @@ export class Core extends Signals.EventEmitter {
             await this._client.start();
         } catch (error) {
             if (userAsked)
-                Main.notifyError('Saturn', `Impossible de lancer saturnd : ${error.message}`);
+                Main.notifyError('Saturn', tr('Could not start saturnd: {error}', {error: error.message}));
         } finally {
             this.starting = false;
             this._changed('');
@@ -245,6 +247,7 @@ export class Core extends Signals.EventEmitter {
 
     _onAvailable(available) {
         if (available) {
+            this._loadLanguage();
             this.refresh();
             return;
         }
@@ -254,6 +257,22 @@ export class Core extends Signals.EventEmitter {
         this._cleaning?.hide();
         this._syncBridges();
         this._changed('');
+    }
+
+    /** Loads the catalog of the daemon's language; surfaces are rebuilt if it changed. */
+    async _loadLanguage(code = null) {
+        try {
+            code ??= await this._client.getLanguage();
+            const data = code === 'en' ? {} : await this._client.getTranslations(code);
+            if (!this._client || code === language())
+                return;
+            setCatalog(code, data);
+            this.emit('language-changed', code);
+            // Names and descriptions sent by the daemon are now in the new language.
+            this.refresh();
+        } catch (error) {
+            logError(error, 'Saturn: language not loaded');
+        }
     }
 
     async refresh() {
@@ -271,7 +290,7 @@ export class Core extends Signals.EventEmitter {
             this.version = version;
             this.modules = new Map(modules.map(module => [module.id, module]));
         } catch (error) {
-            logError(error, 'Saturn : lecture des modules impossible');
+            logError(error, 'Saturn: modules not read');
             return;
         }
         this._syncBridges();
@@ -298,7 +317,7 @@ export class Core extends Signals.EventEmitter {
                 return GLib.SOURCE_REMOVE;
             }));
             if (this.running(id))
-                logError(error, `Saturn : état de ${id} illisible`);
+                logError(error, `Saturn: state of ${id} not read`);
             return;
         }
         // Rien de neuf : les interfaces n'ont pas à se redessiner.
@@ -338,22 +357,22 @@ export class Core extends Signals.EventEmitter {
         } else if (id === CLEAR && event === 'clear') {
             this._clearer?.clear();
         } else if (id === PASTE && event === 'paste-request') {
-            this._paster?.run(data).catch(error => logError(error, 'Saturn : collage en texte brut'));
+            this._paster?.run(data).catch(error => logError(error, 'Saturn: plain text paste'));
         } else if (id === PASTE && event === 'read-image') {
-            this._sendClipboardImage().catch(error => logError(error, 'Saturn : image copiée'));
+            this._sendClipboardImage().catch(error => logError(error, 'Saturn: copied image'));
         } else if (id === PASTE && event === 'pasted' && data.message) {
             Main.notify('Saturn', data.message);
         } else if (id === 'audio' && event === 'selected') {
             Main.osdWindowManager.showOne(Main.layoutManager.primaryIndex,
                 gicon(data.kind === 'input' ? 'mic' : 'speaker', '#ffffff'), data.label, null);
         } else if (id === 'capture' && event === 'capture-request' && data.by !== 'ui') {
-            this._capturer?.run(data).catch(error => logError(error, 'Saturn : capture'));
+            this._capturer?.run(data).catch(error => logError(error, 'Saturn: capture'));
         } else if (id === 'capture' && event === 'captured' && data.status === 'error') {
             Main.notifyError('Saturn', data.message);
         } else if (id === 'color_picker' && event === 'picked') {
             this._onPicked(data);
         } else if (id === 'keep_awake' && STOP_MESSAGES[data.reason]) {
-            Main.notify('Saturn', STOP_MESSAGES[data.reason]);
+            Main.notify('Saturn', tr(STOP_MESSAGES[data.reason]));
         }
         if (id === 'keep_awake' && event === 'state-changed') {
             this.states[id] = data;
@@ -366,7 +385,7 @@ export class Core extends Signals.EventEmitter {
 
     _onPicked(data) {
         if (data.status === 'ok')
-            this._osd(data.hex, data.copied ? `${data.text} copié` : data.hex);
+            this._osd(data.hex, data.copied ? tr('{text} copied', {text: data.text}) : data.hex);
         else if (data.status === 'error')
             Main.notifyError('Saturn', data.message);
     }
@@ -397,7 +416,7 @@ export class Core extends Signals.EventEmitter {
         try {
             await this._client?.callAction(CLEANING, 'stop', {reason: new GLib.Variant('s', 'user')});
         } catch (error) {
-            logError(error, 'Saturn : arrêt du mode nettoyage');
+            logError(error, 'Saturn: cleaning mode not stopped');
         } finally {
             this._cleaning?.hide();
         }

@@ -10,6 +10,8 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {tr} from './i18n.js';
+
 export const MODULE_ID = 'cleaning';
 
 /** Temps d'appui pour sortir, en millisecondes. */
@@ -54,9 +56,9 @@ export class CleaningOverlay {
         if (!this._actor)
             this._build();
         this._exit.visible = !this._blockPointer;
-        this._hint.text = this._blockPointer
-            ? 'CLAVIER ET SOURIS BLOQUÉS  ·  SORTIE À LA FIN DU DÉLAI'
-            : 'CLAVIER BLOQUÉ  ·  MAINTENEZ LE BOUTON POUR SORTIR';
+        this._hint.text = (this._blockPointer
+            ? tr('Keyboard and mouse locked  ·  exits when time is up')
+            : tr('Keyboard locked  ·  hold the button to exit')).toUpperCase();
         this._tick();
         this._armSafety();
     }
@@ -120,8 +122,8 @@ export class CleaningOverlay {
             x_expand: true,
             y_expand: true,
         });
-        center.add_child(text('SATURN  ·  MODE NETTOYAGE', 'saturn-cleaning-eyebrow'));
-        center.add_child(text('Nettoyez.', 'saturn-cleaning-title'));
+        center.add_child(text(`SATURN  ·  ${tr('Cleaning mode').toUpperCase()}`, 'saturn-cleaning-eyebrow'));
+        center.add_child(text(tr('Clean up.'), 'saturn-cleaning-title'));
         this._hint = text('', 'saturn-cleaning-hint');
         center.add_child(this._hint);
         this._clock = text('', 'saturn-cleaning-clock');
@@ -141,7 +143,7 @@ export class CleaningOverlay {
         this._fill.width = 0;
         track.add_child(this._fill);
         this._exit.add_child(track);
-        this._exitLabel = text('MAINTENIR POUR SORTIR', 'saturn-cleaning-exit-label');
+        this._exitLabel = text(tr('Hold to exit').toUpperCase(), 'saturn-cleaning-exit-label');
         this._exitLabel.x_align = Clutter.ActorAlign.CENTER;
         this._exitLabel.y_align = Clutter.ActorAlign.CENTER;
         this._exit.add_child(this._exitLabel);
@@ -208,7 +210,7 @@ export class CleaningOverlay {
             if (progress < 1)
                 return GLib.SOURCE_CONTINUE;
             this._holdId = 0;
-            this._exitLabel.text = 'À BIENTÔT';
+            this._exitLabel.text = tr('See you').toUpperCase();
             this._onExit?.();
             return GLib.SOURCE_REMOVE;
         });

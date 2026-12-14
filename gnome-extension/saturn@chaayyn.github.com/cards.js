@@ -8,6 +8,7 @@ import St from 'gi://St';
 import * as BarLevel from 'resource:///org/gnome/shell/ui/barLevel.js';
 
 import {COLORS, button, column, icon, label, row, slider} from './ui.js';
+import {N_, number, size, tr} from './i18n.js';
 
 const THROTTLE_MS = 60;
 
@@ -40,10 +41,10 @@ export class LevelSlider {
     constructor(core, kind) {
         this._core = core;
         this._kind = kind;
-        const names = {volume: 'Volume', display: 'Luminosité', keyboard: 'Éclairage du clavier'};
+        const names = {volume: tr('Volume'), display: tr('Brightness'), keyboard: tr('Keyboard backlight')};
         this._icon = icon({volume: 'volume', display: 'sun', keyboard: 'keyboard'}[kind], 16, COLORS.text);
         const image = kind === 'volume'
-            ? button({styleClass: 'saturn-slider-icon', accessible: 'Couper le son'},
+            ? button({styleClass: 'saturn-slider-icon', accessible: tr('Mute sound')},
                 () => core.update('audio', 'set', {muted: !core.state('audio').muted}))
             : new St.Bin({style_class: 'saturn-slider-icon'});
         image.set_child(this._icon);
@@ -115,10 +116,10 @@ export class MicLevel {
     constructor(core) {
         this._core = core;
         this._icon = icon('mic', 16, COLORS.text);
-        const mute = button({styleClass: 'saturn-slider-icon', accessible: 'Couper le micro'},
+        const mute = button({styleClass: 'saturn-slider-icon', accessible: tr('Mute mic')},
             () => core.update('audio', 'set', {kind: 'input', muted: !core.state('audio').mic_muted}));
         mute.set_child(this._icon);
-        this._slider = slider(throttle(volume => core.update('audio', 'set', {kind: 'input', volume})), 'Niveau du micro');
+        this._slider = slider(throttle(volume => core.update('audio', 'set', {kind: 'input', volume})), tr('Mic level'));
         this.actor = row('saturn-slider-row', mute, this._slider);
         this.update();
     }
@@ -158,9 +159,9 @@ export class Mixer {
             line.slider.setValue(Number(stream.volume));
             line.slider.opacity = stream.muted ? 110 : 255;
             line.mute.setIcon(stream.muted ? 'volume-off' : 'volume', stream.muted ? COLORS.muted : COLORS.text);
-            line.percent.text = `${Math.round(stream.volume * 100)}%`;
+            line.percent.text = tr('{value}%', {value: Math.round(stream.volume * 100)});
             const output = (state.outputs ?? []).find(each => each.id === stream.output);
-            line.output.caption.text = output ? output.label : 'Par défaut';
+            line.output.caption.text = output ? output.label : tr('Default');
         }
     }
 
@@ -168,7 +169,7 @@ export class Mixer {
         this.actor.destroy_all_children();
         this._rows.clear();
         if (streams.length === 0)
-            this.actor.add_child(label('Aucune application ne joue de son', 'saturn-hint'));
+            this.actor.add_child(label(tr('No app is playing sound'), 'saturn-hint'));
         for (const stream of streams) {
             const set = params => this._core.update('audio', 'set', {kind: 'stream', target: stream.id, ...params});
             const current = () => (this._core.state('audio').streams ?? []).find(each => each.id === stream.id) ?? stream;
@@ -176,12 +177,12 @@ export class Mixer {
                 mute: icon('volume', 16, COLORS.text),
                 slider: slider(throttle(volume => set({volume})), stream.app, Number(state.boost ?? 1)),
                 percent: label('', 'saturn-percent'),
-                output: button({text: 'Par défaut', styleClass: 'saturn-chip saturn-chip-small', accessible: 'Changer de sortie'},
+                output: button({text: tr('Default'), styleClass: 'saturn-chip saturn-chip-small', accessible: tr('Change output')},
                     () => this._cycle(current())),
             };
             line.output.visible = (state.outputs ?? []).length > 1;
             line.output.x_expand = false;
-            const mute = button({styleClass: 'saturn-slider-icon', accessible: `Couper ${stream.app}`},
+            const mute = button({styleClass: 'saturn-slider-icon', accessible: tr('Mute {app}', {app: stream.app})},
                 () => set({muted: !current().muted}));
             mute.set_child(line.mute);
             const title = stream.title ? `${stream.app}  ·  ${stream.title}` : stream.app;
@@ -212,16 +213,16 @@ export class MediaCard {
         this._artist = label('', 'saturn-media-artist', {x_expand: true});
         // L'image existe en ligne, mais rien n'est téléchargé sans accord.
         this._blocked = new St.Button({style_class: 'saturn-media-link', can_focus: true, x_expand: true,
-            accessible_name: 'Pochettes en ligne : ouvrir les réglages',
-            child: label('Voir la pochette ›', 'saturn-media-link-label', {x_expand: true})});
+            accessible_name: tr('Online covers: open settings'),
+            child: label(tr('Show cover  ›'), 'saturn-media-link-label', {x_expand: true})});
         this._blocked.connect('clicked', () => core.open('settings', 'media'));
         const texts = column('', this._title, this._artist, this._blocked);
         texts.y_align = Clutter.ActorAlign.CENTER;
         const control = (name, size, accessible, action) => button({iconName: name, size, accessible,
             styleClass: 'saturn-media-btn'}, () => core.call('media', action));
-        this._previous = control('previous', 19, 'Précédent', 'previous');
-        this._play = control('play', 22, 'Lecture', 'play_pause');
-        this._next = control('next', 19, 'Suivant', 'next');
+        this._previous = control('previous', 19, tr('Previous'), 'previous');
+        this._play = control('play', 22, tr('Play'), 'play_pause');
+        this._next = control('next', 19, tr('Next'), 'next');
         this._controls = row('saturn-media-controls', this._previous, this._play, this._next);
         this._controls.x_expand = false;
         this._controls.y_align = Clutter.ActorAlign.CENTER;
@@ -232,11 +233,11 @@ export class MediaCard {
     update() {
         const media = this._core.state('media');
         const on = Boolean(media.available);
-        this._title.text = on ? media.title : 'Aucune lecture';
-        this._artist.text = on ? media.artist || media.album || media.app || media.player : 'Votre musique et ses commandes apparaissent ici.';
+        this._title.text = on ? media.title : tr('Nothing playing');
+        this._artist.text = on ? media.artist || media.album || media.app || media.player : tr('Your music and its controls show up here.');
         this._controls.visible = on;
         this._play.image.setIcon(media.playing ? 'pause' : 'play');
-        this._play.accessible_name = media.playing ? 'Pause' : 'Lecture';
+        this._play.accessible_name = media.playing ? tr('Pause') : tr('Play');
         for (const [control, allowed] of [[this._previous, media.can_previous], [this._next, media.can_next]]) {
             control.reactive = allowed !== false;
             control.opacity = control.reactive ? 255 : 90;
@@ -268,30 +269,25 @@ export class MediaCard {
 
 // -- moniteur -----------------------------------------------------------------------------------
 
-const number = (value, digits) => value.toLocaleString('fr-FR', {maximumFractionDigits: digits, minimumFractionDigits: digits});
-
+/** « 12 Mo », « 1,4 Go/s » : unités et nombres dans la langue choisie. */
 export function bytes(value, suffix = '') {
-    const units = ['o', 'ko', 'Mo', 'Go', 'To'];
-    let index = 0;
-    let amount = Number(value) || 0;
-    while (amount >= 1000 && index < units.length - 1) {
-        amount /= 1000;
-        index++;
-    }
-    return `${number(amount, amount < 10 && index > 1 ? 1 : 0)} ${units[index]}${suffix}`;
+    return size(Number(value) || 0, suffix);
 }
 
-const percent = value => `${Math.round(value * 100)}%`;
+const percent = value => tr('{value}%', {value: Math.round(value * 100)});
 
-/** Tuiles : une mesure absente fait disparaître sa tuile. [icône, nom, valeur, barre, sous-valeur] */
+/**
+ * Tuiles : une mesure absente fait disparaître sa tuile. [icône, nom, valeur, barre, sous-valeur]
+ * CPU et GPU restent tels quels : les mêmes sigles dans toutes les langues.
+ */
 const TILES = [
     ['cpu', 'cpu', 'CPU', s => percent(s.cpu), s => s.cpu],
     ['gpu', 'gpu', 'GPU', s => percent(s.gpu), s => s.gpu],
-    ['memory', 'memory', 'Mémoire', s => percent(s.memory), s => s.memory],
-    ['battery', 'battery', 'Batterie', s => percent(s.battery), s => s.battery],
-    ['down', 'globe', 'Réseau', s => `↓ ${bytes(s.down, '/s')}`, null, s => `↑ ${bytes(s.up, '/s')}`],
-    ['disk_free', 'disk', 'Disponible', s => bytes(s.disk_free), s => 1 - s.disk_free / s.disk_total],
-    ['power', 'plug', 'Énergie', s => `${number(s.power, 1)} W`, null, s => s.charging ? 'En charge' : 'Sur batterie'],
+    ['memory', 'memory', N_('Memory'), s => percent(s.memory), s => s.memory],
+    ['battery', 'battery', N_('Battery'), s => percent(s.battery), s => s.battery],
+    ['down', 'globe', N_('Network'), s => `↓ ${bytes(s.down, '/s')}`, null, s => `↑ ${bytes(s.up, '/s')}`],
+    ['disk_free', 'disk', N_('Free'), s => bytes(s.disk_free), s => 1 - s.disk_free / s.disk_total],
+    ['power', 'plug', N_('Power'), s => `${number(s.power, 1)} W`, null, s => s.charging ? tr('Charging') : tr('On battery')],
 ];
 
 export class MonitorGrid {
@@ -354,7 +350,7 @@ export class MonitorGrid {
             sub: sub ? label('', 'saturn-tile-sub') : null,
         };
         const box = column('saturn-tile',
-            row('saturn-tile-head', icon(iconName, 14, COLORS.muted), label(name, 'saturn-tile-name')), tile.value);
+            row('saturn-tile-head', icon(iconName, 14, COLORS.muted), label(tr(name), 'saturn-tile-name')), tile.value);
         if (tile.bar)
             box.add_child(tile.bar);
         if (tile.sub)

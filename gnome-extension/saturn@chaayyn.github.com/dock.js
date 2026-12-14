@@ -14,6 +14,7 @@ import St from 'gi://St';
 import * as Dash from 'resource:///org/gnome/shell/ui/dash.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {tr} from './i18n.js';
 import {COLORS, EASE, KeyedChildren, button, column, defaultSeat, icon, label, row} from './ui.js';
 
 const MODULE = 'windows';
@@ -108,13 +109,13 @@ class Preview {
         this._app = app;
         const core = this._owner.core;
         this._protect = button({iconName: 'shield', size: 14, color: COLORS.muted, styleClass: 'saturn-dock-toggle',
-            accessible: 'Protéger contre Ctrl+Q'}, () => this._toggle('protect_apps'));
+            accessible: tr('Protect against Ctrl+Q')}, () => this._toggle('protect_apps'));
         this._quit = button({iconName: 'power', size: 14, color: COLORS.muted, styleClass: 'saturn-dock-toggle',
-            accessible: 'Quitter à la fermeture de la dernière fenêtre'}, () => this._toggle('quit_apps'));
+            accessible: tr('Quit when the last window closes')}, () => this._toggle('quit_apps'));
         const head = row('saturn-dock-head', app.create_icon_texture(16),
             label(app.get_name(), 'saturn-dock-app', {x_expand: true}), this._protect, this._quit);
         this._cards = row('saturn-dock-cards');
-        this._empty = label('Aucune fenêtre ouverte', 'saturn-hint');
+        this._empty = label(tr('No open windows'), 'saturn-hint');
         this._windows = new KeyedChildren(this._cards, {
             key: window => window.get_stable_sequence(),
             create: window => this._card(window),
@@ -171,11 +172,11 @@ class Preview {
         const title = label('', 'saturn-dock-title', {x_expand: true});
         const where = label('', 'saturn-dock-where');
         const tools = row('saturn-dock-tools',
-            this._tool('minus', 'Réduire', () => window.minimize()),
-            this._tool('panel-left', 'Moitié gauche', () => this._place_(window, 'left')),
-            this._tool('panel-right', 'Moitié droite', () => this._place_(window, 'right')),
-            this._tool('maximize', 'Agrandir', () => this._place_(window, 'maximize')),
-            this._tool('x', 'Fermer', () => window.delete(global.get_current_time())));
+            this._tool('minus', tr('Minimize'), () => window.minimize()),
+            this._tool('panel-left', tr('Left half'), () => this._place_(window, 'left')),
+            this._tool('panel-right', tr('Right half'), () => this._place_(window, 'right')),
+            this._tool('maximize', tr('Maximize'), () => this._place_(window, 'maximize')),
+            this._tool('x', tr('Close'), () => window.delete(global.get_current_time())));
         tools.opacity = 0;
         const body = column('saturn-dock-card-body', holder, row('', title, where), tools);
         const card = new St.Button({style_class: 'saturn-dock-card', child: body, can_focus: true, track_hover: true,
@@ -195,8 +196,8 @@ class Preview {
             card.title.text = text;
         const workspace = window.get_workspace();
         const active = global.workspace_manager.get_active_workspace();
-        const where = window.minimized ? 'réduite'
-            : workspace && workspace !== active ? `espace ${workspace.index() + 1}` : '';
+        const where = window.minimized ? tr('minimized')
+            : workspace && workspace !== active ? tr('workspace {n}', {n: workspace.index() + 1}) : '';
         if (card.where.text !== where)
             card.where.text = where;
     }
@@ -272,7 +273,9 @@ export class DockWatcher {
         this._hovered = null;
         Main.extensionManager.connectObject('extension-state-changed', () => this.scheduleScan(), this);
         Main.layoutManager.connectObject('monitors-changed', () => this.scheduleScan(), this);
-        core.connectObject('changed', (_core, id) => id === MODULE && this._report(), this);
+        // Conflicts are sent as text: a new language sends them again.
+        core.connectObject('changed', (_core, id) => id === MODULE && this._report(),
+            'language-changed', () => this._report(), this);
         // Les docks peuvent arriver après Saturn.
         this.scheduleScan(1500);
     }
@@ -329,15 +332,15 @@ export class DockWatcher {
         const conflicts = [];
         const dtd = extensionActive(DASH_TO_DOCK) ? extensionSettings(DASH_TO_DOCK, 'org.gnome.shell.extensions.dash-to-dock') : null;
         if (dtd && extensionActive(DASH2DOCK))
-            conflicts.push('Deux docks sont actifs : Dash to Dock et Dash2Dock. Saturn suit les icônes des deux.');
+            conflicts.push(tr('Two docks are on: Dash to Dock and Dash2Dock. Saturn follows the icons of both.'));
         if (dtd && this.core.setting(MODULE, 'dock_previews') !== false && safeBoolean(dtd, 'show-windows-preview'))
-            conflicts.push('Dash to Dock montre aussi ses aperçus au survol : désactivez ceux de Saturn ou les siens.');
+            conflicts.push(tr('Dash to Dock also shows previews on hover: turn off either Saturn\'s or its own.'));
         const click = dtd ? safeString(dtd, 'click-action') : '';
         if (click && click !== 'focus-or-previews' && click !== 'skip' && (this.core.setting(MODULE, 'dock_click') ?? 'default') !== 'default')
-            conflicts.push(`Dash to Dock gère aussi le clic (${click}) : le réglage de Saturn passe devant sur l'appli active.`);
+            conflicts.push(tr('Dash to Dock also handles the click ({action}): Saturn\'s setting wins for the active app.', {action: click}));
         const tiling = TILING.find(uuid => extensionActive(uuid));
         if (tiling && this.core.setting(MODULE, 'drag') === true && (this.core.setting(MODULE, 'drag_key') ?? 'none') === 'none')
-            conflicts.push('Une autre extension aimante déjà les fenêtres : choisissez une touche à maintenir, ou désactivez l\'aimantation.');
+            conflicts.push(tr('Another extension already snaps windows: choose a key to hold, or turn snapping off.'));
         const key = conflicts.join('\n');
         if (key !== this._reported) {
             this._reported = key;
@@ -534,7 +537,7 @@ export class CloseGuard {
                 this._hold.done = true;
                 this._quit(app);
             } else if (now === this._hold.start) {
-                this._osd(`Maintenez Ctrl+${letter} pour quitter ${app?.get_name() ?? ''}`);
+                this._osd(tr('Hold Ctrl+{key} to quit {name}', {key: letter, name: app?.get_name() ?? ''}));
             }
             return;
         }
@@ -544,8 +547,8 @@ export class CloseGuard {
             return;
         }
         this._armed = {key, at: now};
-        this._osd(key === 'guard-quit' ? `Ctrl+Q encore une fois pour quitter ${app?.get_name() ?? ''}`
-            : 'Ctrl+W encore une fois pour fermer');
+        this._osd(key === 'guard-quit' ? tr('Ctrl+Q again to quit {name}', {name: app?.get_name() ?? ''})
+            : tr('Ctrl+W again to close'));
     }
 
     /**
@@ -679,7 +682,7 @@ export class QuitOnClose {
         try {
             GLib.spawn_async(null, ['kill', '-TERM', ...alive.map(String)], null, GLib.SpawnFlags.SEARCH_PATH, null);
         } catch (error) {
-            logError(error, 'Saturn : fin de l\'appli');
+            logError(error, 'Saturn: app not ended');
         }
         return 'term';
     }

@@ -42,14 +42,16 @@ export default class SaturnExtension extends Extension {
     enable() {
         setIconRoot(`${this.path}/icons/ui`);
         this._core = new Core();
-        this._indicator = new SaturnIndicator(this, this._core);
-        this._island = new Island(this._core);
-        this._command = new CommandBar(this._core, item => this._island.runDetached(item));
-        this._radial = new RadialMenu(this._core, item => this._island.runDetached(item));
-        this._switcher = new WindowSwitcher(this._core);
+        this._buildSurfaces();
         this._placer = new WindowPlacer(this._core);
-        this._core.connectObject('place-window', (_core, id) => this._placeWindow(id), this);
-        Main.panel.addToStatusArea(this.uuid, this._indicator);
+        this._core.connectObject(
+            'place-window', (_core, id) => this._placeWindow(id),
+            // Texts are set when surfaces are built: a new language rebuilds them, no logout.
+            'language-changed', () => {
+                this._destroySurfaces();
+                this._buildSurfaces();
+            },
+            this);
         // Pour l'interface Qt : elle ne peut pas ouvrir l'îlot du Shell elle-même.
         this._exported = Gio.DBusExportedObject.wrapJSObject(SHELL_XML, {
             OpenIsland: page => this._island.openAt(page),
@@ -106,6 +108,23 @@ export default class SaturnExtension extends Extension {
         });
     }
 
+    /** What shows texts all the time: top bar menu, island, command bar, radial menu, switcher. */
+    _buildSurfaces() {
+        this._indicator = new SaturnIndicator(this, this._core);
+        this._island = new Island(this._core);
+        this._command = new CommandBar(this._core, item => this._island.runDetached(item));
+        this._radial = new RadialMenu(this._core, item => this._island.runDetached(item));
+        this._switcher = new WindowSwitcher(this._core);
+        Main.panel.addToStatusArea(this.uuid, this._indicator);
+    }
+
+    _destroySurfaces() {
+        for (const part of ['_switcher', '_command', '_radial', '_island', '_indicator']) {
+            this[part]?.destroy();
+            this[part] = null;
+        }
+    }
+
     _bindKey(key) {
         Main.wm.addKeybinding(key, this._settings, Meta.KeyBindingFlags.NONE,
             Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW, this._keys[key]);
@@ -135,18 +154,9 @@ export default class SaturnExtension extends Extension {
         this._exported?.unexport();
         this._exported = null;
         this._core?.disconnectObject(this);
-        this._switcher?.destroy();
-        this._switcher = null;
         this._placer?.destroy();
         this._placer = null;
-        this._command?.destroy();
-        this._command = null;
-        this._radial?.destroy();
-        this._radial = null;
-        this._island?.destroy();
-        this._island = null;
-        this._indicator?.destroy();
-        this._indicator = null;
+        this._destroySurfaces();
         this._core?.destroy();
         this._core = null;
     }

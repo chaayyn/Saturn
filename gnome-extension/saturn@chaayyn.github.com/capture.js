@@ -8,6 +8,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {tr} from './i18n.js';
 import {label} from './ui.js';
 
 // Laisse l'îlot ou le menu finir de se fermer : ils ne doivent pas être sur l'image.
@@ -140,7 +141,7 @@ export class Capturer {
             if (result.status === 'ok' && copy)
                 this._copy(path);
         } catch (error) {
-            logError(error, 'Saturn : capture');
+            logError(error, 'Saturn: capture');
             result = {status: 'error', message: error.message};
         } finally {
             this._busy = false;
@@ -158,7 +159,7 @@ export class Capturer {
                 return {status: 'cancelled'};
             await wait(60);  // le voile a quitté l'écran
         } else if (mode === 'window' && (!focused || focused.minimized)) {
-            return {status: 'error', message: 'Aucune fenêtre active'};
+            return {status: 'error', message: tr('No active window')};
         }
         const file = Gio.File.new_for_path(path);
         const stream = file.create(Gio.FileCreateFlags.PRIVATE, null);

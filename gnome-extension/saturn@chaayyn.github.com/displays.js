@@ -6,6 +6,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {throttle} from './cards.js';
 import {COLORS, column, icon, label, row, slider} from './ui.js';
+import {tr} from './i18n.js';
 
 const MODULE = 'displays';
 
@@ -94,7 +95,7 @@ export class MonitorLevels {
             this._rows.clear();
             for (const monitor of monitors) {
                 const send = throttle(value => this._core.update(MODULE, 'set', {id: monitor.id, value}));
-                const level = slider(send, `Luminosité de ${monitor.name}`);
+                const level = slider(send, tr('{name} brightness', {name: monitor.name}));
                 const image = new St.Bin({style_class: 'saturn-slider-icon'});
                 image.set_child(icon('display', 16, COLORS.text));
                 const name = label(monitor.name, 'saturn-monitor-name', {x_expand: true});

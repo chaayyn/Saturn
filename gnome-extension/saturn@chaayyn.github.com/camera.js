@@ -7,6 +7,7 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import {COLORS, button, column, label, row} from './ui.js';
+import {tr} from './i18n.js';
 
 const FRAME_MS = 33;
 const KEEP_MS = 2000;
@@ -38,7 +39,7 @@ export class CameraCard {
         if (id && id !== 'camera')
             return;
         const state = this._core.state('camera');
-        this._hint.text = state.error ? state.error : 'Ouverture de la caméra…';
+        this._hint.text = state.error ? state.error : tr('Opening camera…');
         this._hint.visible = !state.ready;
         this._image.visible = Boolean(state.ready);
         this._image.scale_x = this._core.setting('camera', 'mirror') === false ? 1 : -1;
@@ -62,14 +63,14 @@ export class CameraCard {
         this._controls.destroy_all_children();
         const add = (text, iconName, action) => this._controls.add_child(button({text, iconName, size: 13, color: COLORS.muted,
             expand: true}, action));
-        add('Inverser', 'flip-vertical-2', () => this._core.setSetting('camera', 'mirror', this._image.scale_x > 0));
+        add(tr('Flip'), 'flip-vertical-2', () => this._core.setSetting('camera', 'mirror', this._image.scale_x > 0));
         const devices = state.devices ?? [];
         if (devices.length > 1) {
             const at = devices.findIndex(device => device.id === state.device);
             add(devices[Math.max(0, at)].label, 'camera', () => this._start({device: devices[(at + 1) % devices.length].id}));
         }
         if (state.error)
-            add('Réessayer', 'reset', () => this._start({retry: true}));
+            add(tr('Retry'), 'reset', () => this._start({retry: true}));
     }
 
     _start(params = {}) {

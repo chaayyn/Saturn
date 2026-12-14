@@ -11,6 +11,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {AreaSelector} from './capture.js';
 import {duration, label, row} from './ui.js';
+import {tr} from './i18n.js';
 
 const MODULE = 'recorder';
 const SERVICE = 'org.gnome.Shell.Screencast';
@@ -38,7 +39,7 @@ export class Recorder {
         if (event === 'record-request')
             this._start(data).catch(error => this._reply('started', {error: error.message}));
         else if (event === 'stop-request')
-            this._stop().catch(error => logError(error, 'Saturn : arrêt de l\'enregistrement'));
+            this._stop().catch(error => logError(error, 'Saturn: stopping the recording'));
         else if (event === 'changed')
             this._sync(data);
     }
@@ -82,7 +83,7 @@ export class Recorder {
             answer = await this._call('Screencast', new GLib.Variant('(sa{sv})', [path, options]));
         }
         const [success, used] = answer;
-        await this._reply('started', success ? {path: used} : {error: 'Le Shell a refusé l\'enregistrement'});
+        await this._reply('started', success ? {path: used} : {error: tr('The Shell refused the recording')});
     }
 
     async _stop() {
@@ -108,7 +109,7 @@ export class Recorder {
         this._time = label('00:00', 'saturn-recording-time');
         const dot = new St.Widget({style_class: 'saturn-recording-dot', y_align: Clutter.ActorAlign.CENTER});
         this._indicator = new St.Button({style_class: 'saturn-recording', can_focus: true, track_hover: true,
-            accessible_name: 'Arrêter l\'enregistrement', y_align: Clutter.ActorAlign.CENTER, child: row('saturn-recording-box', dot, this._time)});
+            accessible_name: tr('Stop recording'), y_align: Clutter.ActorAlign.CENTER, child: row('saturn-recording-box', dot, this._time)});
         this._indicator.connect('clicked', () => this._core.call(MODULE, 'finish'));
         Main.panel._rightBox.insert_child_at_index(this._indicator, 0);
         const start = since > 0 ? since : Date.now() / 1000;

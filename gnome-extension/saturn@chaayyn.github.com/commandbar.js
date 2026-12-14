@@ -10,13 +10,14 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {N_, tr} from './i18n.js';
 import {COLORS, EASE, column, icon, label, row, scrollView} from './ui.js';
 
 const WIDTH = 640;
 const LIST_HEIGHT = 396;
 const DEBOUNCE_MS = 45;
 const OPEN_MS = 260;
-const KINDS = {app: 'Application', window: 'Fenêtre', file: 'Fichier', clip: 'Historique', snippet: 'Extrait',
+const KINDS = {app: N_('Application'), window: N_('Window'), file: N_('File'), clip: N_('History'), snippet: N_('Snippet'),
     text: '', timer: '', item: '', settings: ''};
 
 const fold = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -73,12 +74,12 @@ export class CommandBar {
         const root = new St.Widget({style_class: 'saturn-command-root', reactive: true, can_focus: true,
             layout_manager: new Clutter.FixedLayout(), x: monitor.x, y: monitor.y, width: monitor.width, height: monitor.height});
         this._root = root;
-        this._entry = new St.Entry({style_class: 'saturn-command-entry', hint_text: 'Rechercher, calculer, convertir…',
+        this._entry = new St.Entry({style_class: 'saturn-command-entry', hint_text: tr('Search, calculate, convert…'),
             can_focus: true, x_expand: true});
         this._entry.set_primary_icon(icon('search', 18, COLORS.muted));
         this._list = column('saturn-command-list');
         this._scroll = scrollView(this._list, {style_class: 'saturn-command-scroll', visible: false});
-        this._hint = label('↵ ouvrir   ·   Ctrl ↵ dossier ou copie   ·   Échap fermer', 'saturn-command-hint');
+        this._hint = label(tr('↵ open   ·   Ctrl ↵ folder or copy   ·   Esc close'), 'saturn-command-hint');
         const width = Math.min(WIDTH, monitor.width - 32);
         this._box = column('saturn-command', this._entry, this._scroll, this._hint);
         this._box.set({x: Math.round((monitor.width - width) / 2), y: Math.round(monitor.height * 0.16), width, reactive: true});
@@ -162,7 +163,7 @@ export class CommandBar {
         });
         const empty = results.length === 0 && this._entry.text.trim() !== '';
         if (empty)
-            this._list.add_child(label('Aucun résultat', 'saturn-hint'));
+            this._list.add_child(label(tr('No results'), 'saturn-hint'));
         this._scroll.visible = results.length > 0 || empty;
         const [, natural] = this._list.get_preferred_height(-1);
         this._scroll.height = Math.min(LIST_HEIGHT, natural + 2);
@@ -182,7 +183,7 @@ export class CommandBar {
             texts.add_child(label(result.subtitle, 'saturn-command-subtitle', {x_expand: true}));
         return new St.Button({style_class: 'saturn-command-row', x_expand: true, track_hover: true, can_focus: false,
             accessible_name: result.title,
-            child: row('saturn-command-row-box', image, texts, label(KINDS[result.kind] ?? '', 'saturn-command-kind'))});
+            child: row('saturn-command-row-box', image, texts, label(tr(KINDS[result.kind] ?? ''), 'saturn-command-kind'))});
     }
 
     _select(index, reveal = true) {

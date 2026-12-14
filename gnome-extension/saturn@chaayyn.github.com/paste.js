@@ -7,6 +7,7 @@ import Meta from 'gi://Meta';
 import St from 'gi://St';
 
 import {getContent} from './clipboard.js';
+import {tr} from './i18n.js';
 import {defaultSeat} from './ui.js';
 
 export const MODULE_ID = 'paste_plain';
@@ -71,7 +72,7 @@ export class PlainPaster {
         try {
             result = await this._paste(Number(delay ?? 500), terminals ?? [], text);
         } catch (error) {
-            logError(error, 'Saturn : collage en texte brut');
+            logError(error, 'Saturn: plain text paste');
             result.message = error.message;
         } finally {
             this._busy = false;
@@ -89,7 +90,7 @@ export class PlainPaster {
         const mimes = clipboard.get_mimetypes(TYPE).filter(mime => !PROTOCOL.has(mime));
         const text = given ?? await readText(clipboard);
         if (!text)
-            return {status: 'empty', restored: false, message: 'Aucun texte à coller'};
+            return {status: 'empty', restored: false, message: tr('No text to paste')};
 
         // Déjà du texte brut : rien à échanger, rien à remettre.
         const rich = given !== null || mimes.some(mime => !PLAIN.has(mime));
@@ -105,7 +106,7 @@ export class PlainPaster {
             }
         }
         if (!await modifiersReleased())
-            return {status: 'error', restored: rich === false, message: 'Relâchez le raccourci pour coller'};
+            return {status: 'error', restored: rich === false, message: tr('Release the shortcut to paste')};
 
         let changed = false;
         if (rich) {
@@ -135,10 +136,10 @@ export class PlainPaster {
         try {
             await this._getClient().callAction(MODULE_ID, 'restore',
                 {formats: new GLib.Variant('a{sv}', original)});
-            return {restored: complete, message: complete ? '' : 'Certains formats n\'ont pas pu être remis'};
+            return {restored: complete, message: complete ? '' : tr('Some formats could not be restored')};
         } catch (error) {
             // Sans XWayland, on ne sait remettre qu'un format : le texte brut reste en place.
-            return {restored: false, message: `Mise en forme d'origine non remise : ${error.message}`};
+            return {restored: false, message: tr('Original formatting not restored: {error}', {error: error.message})};
         }
     }
 

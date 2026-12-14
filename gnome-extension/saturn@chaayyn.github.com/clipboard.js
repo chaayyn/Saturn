@@ -67,7 +67,7 @@ export class ClipboardBridge {
         if (active) {
             this._ownerChangedId = selection.connect('owner-changed', (_sel, type, source) => {
                 if (type === Meta.SelectionType.SELECTION_CLIPBOARD && source)
-                    this._capture().catch(error => logError(error, 'Saturn : copie non relayée'));
+                    this._capture().catch(error => logError(error, 'Saturn: copy not relayed'));
             });
             this._loadSettings().catch(logError);
         } else if (this._ownerChangedId) {

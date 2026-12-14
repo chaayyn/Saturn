@@ -38,7 +38,7 @@ export class ClipboardClearer {
             const settings = await this._getClient().getSettings(MODULE_ID);
             this._onLock = settings.on_lock;
         } catch (error) {
-            logError(error, 'Saturn : réglages du vidage automatique');
+            logError(error, 'Saturn: automatic clearing settings');
         }
     }
 
@@ -56,7 +56,7 @@ export class ClipboardClearer {
 
     _call(action, params = {}) {
         this._getClient()?.callAction(MODULE_ID, action, params)
-            .catch(error => logError(error, `Saturn : vidage automatique (${action})`));
+            .catch(error => logError(error, `Saturn: automatic clearing (${action})`));
     }
 
     // GNOME désactive les extensions en verrouillant : c'est la dernière occasion de vider.

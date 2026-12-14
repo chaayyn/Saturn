@@ -6,14 +6,23 @@ import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {openWindow} from './daemon.js';
+import {N_, tr} from './i18n.js';
 
 const MODULE = 'shelf';
-const TITLE = 'Étagère';
+// Titres des fenêtres Qt, en anglais ou dans la langue choisie (la même que celle de Qt).
+const SHELF_TITLE = N_('Saturn — Shelf');
+const PIN_TITLE = N_('Saturn — Pin');
+
+/** Le titre contient-il celui-ci, en anglais ou traduit ? */
+function titled(window, title) {
+    const text = window.get_title() ?? '';
+    return text.includes(title) || text.includes(tr(title));
+}
 
 /** La fenêtre Qt de l'étagère (Qt peut ajouter « — Saturn » au titre). */
 function isShelf(window) {
     const app = `${window.get_wm_class() ?? ''} ${window.get_gtk_application_id?.() ?? ''}`.toLowerCase();
-    return (window.get_title() ?? '').includes(TITLE) && app.includes('saturn');
+    return titled(window, SHELF_TITLE) && app.includes('saturn');
 }
 const EDGE = 3;
 const CLOSE_UNUSED_MS = 1500;
@@ -59,7 +68,7 @@ export class ShelfEdge {
         const existing = this._window();
         if (existing)
             this._place(existing);
-        openWindow(MODULE, 'drag').catch(error => logError(error, 'Saturn : étagère'));
+        openWindow(MODULE, 'drag').catch(error => logError(error, 'Saturn: shelf'));
     }
 
     _end() {
@@ -132,7 +141,7 @@ export class PinKeeper {
     _watch(window) {
         const check = () => {
             const app = `${window.get_wm_class() ?? ''}`.toLowerCase();
-            if (!(window.get_title() ?? '').includes('Épingle') || !app.includes('saturn'))
+            if (!titled(window, PIN_TITLE) || !app.includes('saturn'))
                 return;
             window.disconnectObject(this);
             window.make_above();

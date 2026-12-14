@@ -11,6 +11,7 @@ import * as BarLevel from 'resource:///org/gnome/shell/ui/barLevel.js';
 
 import {MonitorGrid, bytes} from './cards.js';
 import {COLORS, KeyedChildren, button, column, icon, label, row} from './ui.js';
+import {N_, tr} from './i18n.js';
 
 const HISTORY = 48;
 const PERIOD_MS = 1500;
@@ -89,14 +90,14 @@ export class NetworkCard extends Polled {
     show(state) {
         const on = Boolean(state.connected);
         this._kind.setIcon(on ? KIND_ICONS[state.kind] ?? 'network' : 'unplug', COLORS.muted);
-        this._name.text = on ? state.name || {wifi: 'Wi-Fi', ethernet: 'Filaire', vpn: 'VPN'}[state.kind] || 'Réseau' : 'Hors ligne';
+        this._name.text = on ? state.name || {wifi: 'Wi-Fi', ethernet: tr('Wired'), vpn: 'VPN'}[state.kind] || tr('Network') : tr('Offline');
         this._interface.text = state.interface;
         this._down.text = `↓ ${bytes(state.down, '/s')}`;
         this._up.text = `↑ ${bytes(state.up, '/s')}`;
         this._history.push([Number(state.down), Number(state.up)]);
         this._history.splice(0, this._history.length - HISTORY);
         this._graph.queue_repaint();
-        const shown = [['ipv4', 'Adresse locale', state.ipv4], ['ipv6', 'IPv6', state.ipv6], ['gateway', 'Passerelle', state.gateway]]
+        const shown = [['ipv4', tr('Local address'), state.ipv4], ['ipv6', 'IPv6', state.ipv6], ['gateway', tr('Gateway'), state.gateway]]
             .filter(([, , value]) => value).map(([what, name, value]) => ({what, name, value}));
         this._addresses.update(shown);
         const shape = `${on} ${shown.map(each => each.what).join()}`;
@@ -111,7 +112,7 @@ export class NetworkCard extends Polled {
         const text = label(value, 'saturn-mono', {x_expand: true, x_align: Clutter.ActorAlign.END});
         text.clutter_text.ellipsize = Pango.EllipsizeMode.MIDDLE;
         const line = new St.Button({style_class: 'saturn-entry', x_expand: true, can_focus: true,
-            accessible_name: `Copier : ${name}`,
+            accessible_name: tr('Copy: {name}', {name}),
             child: row('saturn-entry-box', label(name, 'saturn-entry-label'), text,
                 icon('copy', 12, COLORS.faint))});
         line.value = text;
@@ -155,7 +156,7 @@ export class SensorsCard extends Polled {
         super(core, 'sensors', actor, options);
         this._heat = column('saturn-sensors');
         this._fans = column('saturn-list');
-        this._empty = label('Aucun capteur lisible', 'saturn-hint');
+        this._empty = label(tr('No readable sensors'), 'saturn-hint');
         this._empty.visible = false;
         this._temperatures = new KeyedChildren(this._heat, {
             key: entry => entry.id,
@@ -167,7 +168,7 @@ export class SensorsCard extends Polled {
                 return line;
             },
             sync: (line, entry) => {
-                line.value.text = `${Math.round(entry.value)} °C`;
+                line.value.text = tr('{value} °C', {value: Math.round(entry.value)});
                 line.bar.value = Math.max(0, Math.min(1, (entry.value - 20) / 80));
                 const hot = entry.value >= (entry.critical > 0 ? entry.critical - 10 : 85);
                 line.value.style = hot ? 'color: #ff9f43;' : '';
@@ -183,7 +184,7 @@ export class SensorsCard extends Polled {
                 return line;
             },
             sync: (line, entry) => {
-                line.value.text = entry.rpm > 0 ? `${Math.round(entry.rpm)} tr/min` : 'Arrêté';
+                line.value.text = entry.rpm > 0 ? tr('{value} rpm', {value: Math.round(entry.rpm)}) : tr('Stopped');
             },
         });
         [this._heat, this._fans, this._empty].forEach(each => actor.add_child(each));
@@ -203,7 +204,7 @@ export class SensorsCard extends Polled {
     }
 }
 
-const PARTS = [['monitor', 'Moniteur'], ['network', 'Réseau'], ['sensors', 'Températures']];
+const PARTS = [['monitor', N_('Monitor')], ['network', N_('Network')], ['sensors', N_('Temperatures')]];
 
 /** Un volet à la fois : les trois ensemble dépasseraient l'écran. */
 export class SystemSection {
@@ -213,7 +214,7 @@ export class SystemSection {
         this._chips = new Map();
         const chips = row('saturn-chips');
         for (const [id, text] of PARTS.filter(([module]) => core.running(module))) {
-            const chip = button({text, styleClass: 'saturn-chip', expand: true}, () => this._show(id));
+            const chip = button({text: tr(text), styleClass: 'saturn-chip', expand: true}, () => this._show(id));
             this._chips.set(id, chip);
             chips.add_child(chip);
         }

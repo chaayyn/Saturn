@@ -1,43 +1,32 @@
 // Agents IA : sessions, jetons et limites, dans le menu et dans l'îlot.
 
 import Clutter from 'gi://Clutter';
-import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import * as BarLevel from 'resource:///org/gnome/shell/ui/barLevel.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {COLORS, EASE, KeyedChildren, button, clockTime, column, icon, label, row, scrollView} from './ui.js';
+import {COLORS, EASE, KeyedChildren, button, column, icon, label, row, scrollView} from './ui.js';
+import {N_, ago, compact, date, duration, number, time, tr, trn} from './i18n.js';
 
 const MAX_SESSIONS = 5;
 const REFRESH_MS = 10000;
 
 /** « 950 », « 16 k », « 1,2 M », « 456 M », « 1,6 Md », « 12 Md » : quatre chiffres au plus. */
 export function tokens(value) {
-    const amount = Number(value) || 0;
-    const short = (number, unit) => `${number.toLocaleString('fr-FR', {maximumFractionDigits: number >= 100 ? 0 : 1})} ${unit}`;
-    if (amount >= 1e9)
-        return short(amount / 1e9, 'Md');
-    if (amount >= 1e6)
-        return short(amount / 1e6, 'M');
-    return amount >= 1000 ? `${Math.round(amount / 1000)} k` : `${amount}`;
+    return compact(Number(value) || 0);
 }
 
-/** « 45 s », « 12 min », « 3 h 05 ». */
+/** « 45 s », « 12 min », « 3 h 05 », « 2 j ». */
 export function elapsed(seconds) {
-    const minutes = Math.floor(Math.max(0, seconds) / 60);
-    if (minutes < 1)
-        return `${Math.max(0, Math.floor(seconds))} s`;
-    if (minutes < 60)
-        return `${minutes} min`;
-    const hours = Math.floor(minutes / 60);
-    return hours < 24 ? `${hours} h ${String(minutes % 60).padStart(2, '0')}` : `${Math.floor(hours / 24)} j`;
+    const hours = Math.floor(Math.max(0, seconds) / 3600);
+    return hours < 24 ? duration(Math.floor(Math.max(0, seconds))) : tr('{n} d', {n: Math.floor(hours / 24)});
 }
 
-/** « à 13:15 », ou « le 4/12 » au-delà d'un jour. */
+/** « remise à zéro à 13:15 », ou « remise à zéro le 4/12 » au-delà d'un jour. */
 function resetTime(unix) {
-    return unix - Date.now() / 1000 < 86400 ? `à ${clockTime(unix)}`
-        : `le ${GLib.DateTime.new_from_unix_local(Math.round(unix)).format('%-d/%m')}`;
+    return unix - Date.now() / 1000 < 86400 ? tr('resets at {time}', {time: time(unix * 1000)})
+        : tr('resets on {date}', {date: date(unix * 1000, {day: 'numeric', month: 'numeric'})});
 }
 
 export class AgentsCard {
@@ -64,7 +53,7 @@ export class AgentsCard {
         // Un outil installé mais jamais utilisé n'apprend rien.
         const shown = tools.filter(tool => tool.sessions.length || tool.limits.length || tool.week.messages);
         if (shown.length === 0)
-            this.actor.add_child(label('Aucune activité récente', 'saturn-hint'));
+            this.actor.add_child(label(tr('No recent activity'), 'saturn-hint'));
         shown.forEach((tool, index) => {
             if (index > 0)
                 this.actor.add_child(new St.Widget({style_class: 'saturn-separator', x_expand: true}));
@@ -77,7 +66,7 @@ export class AgentsCard {
     _tool(tool) {
         const busy = Number(tool.busy);
         this.actor.add_child(row('saturn-row', label(tool.name, 'saturn-agents-name', {x_expand: true}),
-            label(busy > 0 ? `${busy} en cours` : 'Au repos', busy > 0 ? 'saturn-agents-state saturn-agents-state-on' : 'saturn-agents-state')));
+            label(busy > 0 ? tr('{n} running', {n: busy}) : tr('Idle'), busy > 0 ? 'saturn-agents-state saturn-agents-state-on' : 'saturn-agents-state')));
         for (const session of tool.sessions.slice(0, MAX_SESSIONS)) {
             const kind = session.busy ? 'busy' : session.waiting ? 'waiting' : 'idle';
             const dot = new St.Widget({style_class: `saturn-dot saturn-dot-${kind}`, y_align: Clutter.ActorAlign.CENTER});
@@ -86,21 +75,21 @@ export class AgentsCard {
             this.actor.add_child(row('saturn-agents-session', dot, label(session.label, 'saturn-row-title', {x_expand: true}), clock));
         }
         if (tool.sessions.length > MAX_SESSIONS)
-            this.actor.add_child(label(`et ${tool.sessions.length - MAX_SESSIONS} de plus`, 'saturn-hint'));
+            this.actor.add_child(label(tr('and {n} more', {n: tool.sessions.length - MAX_SESSIONS}), 'saturn-hint'));
         for (const limit of tool.limits) {
-            const reset = limit.resets > Date.now() / 1000 ? `  ·  remise à zéro ${resetTime(limit.resets)}` : '';
+            const reset = limit.resets > Date.now() / 1000 ? `  ·  ${resetTime(limit.resets)}` : '';
             const bar = new BarLevel.BarLevel({value: limit.percent / 100, style_class: 'saturn-tile-bar', x_expand: true});
             this.actor.add_child(column('', row('saturn-row', label(`${limit.label}${reset}`, 'saturn-row-subtitle', {x_expand: true}),
-                label(`${Math.round(limit.percent)}%`, 'saturn-mono')), bar));
+                label(tr('{value}%', {value: Math.round(limit.percent)}), 'saturn-mono')), bar));
         }
         const stats = row('saturn-agents-stats');
         stats.layout_manager.homogeneous = true;
-        for (const [name, total] of [['5 heures', tool.five_hours], ['Aujourd\'hui', tool.today], ['7 jours', tool.week]]) {
+        for (const [name, total] of [[tr('5 hours'), tool.five_hours], [tr('Today'), tool.today], [tr('7 days'), tool.week]]) {
             // Trois colonnes de même largeur : un texte trop long se termine par « … » au lieu
             // d'élargir le menu.
             stats.add_child(column('saturn-agents-stat', label(name, 'saturn-tile-name', {x_expand: true}),
                 label(tokens(Number(total.input) + Number(total.output)), 'saturn-agents-value', {x_expand: true}),
-                label(`cache ${tokens(total.cache)}`, 'saturn-agents-cache', {x_expand: true})));
+                label(tr('cache {amount}', {amount: tokens(total.cache)}), 'saturn-agents-cache', {x_expand: true})));
         }
         this.actor.add_child(stats);
     }
@@ -133,8 +122,7 @@ export class AgentsSection {
 
 // -- tableau de bord de l'îlot -----------------------------------------------------------
 
-const PERIODS = [['today', 'Aujourd\'hui'], ['week', '7 jours'], ['month', '30 jours']];
-const WEEKDAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+const PERIODS = [['today', N_('Today')], ['week', N_('7 days')], ['month', N_('30 days')]];
 const TREND_HEIGHT = 92;
 const DASH_REFRESH_MS = 10000;
 /** Largeur utile du volet (560 moins ses marges et la barre de défilement) : le contenu ne doit pas l'élargir. */
@@ -143,32 +131,21 @@ const GRID_GAP = 10;
 
 /** « $2,00 » : valeur API, en dollars comme les prix publics. */
 export function money(value) {
-    return `$${(Number(value) || 0).toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+    return `$${number(Number(value) || 0, 2)}`;
 }
 
-/** « à l'instant », « il y a 12 min », « il y a 3 h », « il y a 2 j », « il y a 2 sem. ». */
-export function ago(unix) {
-    if (!unix)
-        return 'jamais';
-    const minutes = Math.floor((Date.now() / 1000 - unix) / 60);
-    if (minutes < 1)
-        return 'à l\'instant';
-    if (minutes < 60)
-        return `il y a ${minutes} min`;
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24)
-        return `il y a ${hours} h`;
-    const days = Math.floor(hours / 24);
-    return days < 14 ? `il y a ${days} j` : `il y a ${Math.floor(days / 7)} sem.`;
+/** « à l'instant », « il y a 12 min », « il y a 3 h », « il y a 2 jours ». */
+export function lastSeen(unix) {
+    return unix ? ago(Date.now() / 1000 - unix) : tr('never');
 }
 
-/** « 22h 27min » avant la remise à zéro. */
+/** « 22 h 27 », ou « 3 j 4h », avant la remise à zéro. */
 function countdown(unix) {
-    const minutes = Math.max(0, Math.floor((unix - Date.now() / 1000) / 60));
-    const hours = Math.floor(minutes / 60);
+    const seconds = Math.max(0, Math.floor(unix - Date.now() / 1000));
+    const hours = Math.floor(seconds / 3600);
     if (hours >= 48)
-        return `${Math.floor(hours / 24)} j ${hours % 24}h`;
-    return hours > 0 ? `${hours}h ${String(minutes % 60).padStart(2, '0')}min` : `${minutes}min`;
+        return tr('{d} d {h}h', {d: Math.floor(hours / 24), h: hours % 24});
+    return duration(Math.floor(seconds / 60) * 60);
 }
 
 let iconTheme = null;
@@ -210,7 +187,7 @@ class ToolCard {
         this._value = label('', 'saturn-dash-amount');
         this._detail = label('', 'saturn-dash-muted');
         this._usage = column('saturn-dash-usage', this._value, this._detail,
-            label('Limite non disponible localement', 'saturn-dash-faint'));
+            label(tr('Limit not available locally'), 'saturn-dash-faint'));
         this._updated = label('', 'saturn-dash-faint');
         this.actor.add_child(this._limit);
         this.actor.add_child(this._usage);
@@ -221,20 +198,21 @@ class ToolCard {
         this._tool = tool;
         setText(this._badge, tool.plan || '');
         this._badge.visible = Boolean(tool.plan);
-        // La plus longue fenêtre, comme « Semaine ».
-        const limit = [...tool.limits].sort((a, b) => b.label === 'Semaine' ? 1 : a.label === 'Semaine' ? -1 : 0)[0];
+        // La plus longue fenêtre, comme « Semaine » (libellé déjà traduit par le démon).
+        const week = tr('Week');
+        const limit = [...tool.limits].sort((a, b) => b.label === week ? 1 : a.label === week ? -1 : 0)[0];
         this._limit.visible = Boolean(limit);
         this._usage.visible = !limit;
         if (limit) {
             const left = Math.max(0, 100 - limit.percent);
             setText(this._limitName, limit.label);
-            setText(this._left, `${Math.round(left)} % restant`);
+            setText(this._left, tr('{percent}% left', {percent: Math.round(left)}));
             this._bar.value = left / 100;
             this._resets = limit.resets;
         } else {
             const total = tool.periods?.[period] ?? {tokens: 0, messages: 0};
-            setText(this._value, `${tokens(total.tokens)} jetons`);
-            setText(this._detail, `${total.messages} réponse${total.messages > 1 ? 's' : ''}`);
+            setText(this._value, tr('{count} tokens', {count: tokens(total.tokens)}));
+            setText(this._detail, trn('{n} reply|{n} replies', Number(total.messages) || 0));
         }
         this.refresh();
     }
@@ -245,7 +223,8 @@ class ToolCard {
         if (this._limit.visible)
             setText(this._reset, this._resets > Date.now() / 1000 ? countdown(this._resets) : '');
         // Sans limite lue, la date est celle de la dernière réponse de l'outil.
-        setText(this._updated, `${this._limit.visible ? 'Mis à jour' : 'Dernière réponse'} ${ago(this._tool.updated)}`);
+        const when = lastSeen(this._tool.updated);
+        setText(this._updated, this._limit.visible ? tr('Updated {when}', {when}) : tr('Last reply {when}', {when}));
     }
 }
 
@@ -257,9 +236,9 @@ class SpendCard {
         this._detail = label('', 'saturn-dash-muted');
         this._note = label('', 'saturn-dash-faint');
         this._note.clutter_text.line_wrap = true;
-        this.actor = card('saturn-dash-spend', icon('coins', 16, COLORS.muted), 'Dépenses');
+        this.actor = card('saturn-dash-spend', icon('coins', 16, COLORS.muted), tr('Spending'));
         this.actor.add_child(row('saturn-dash-line', this._amount,
-            label('valeur API estimée', 'saturn-dash-muted', {y_align: Clutter.ActorAlign.END})));
+            label(tr('estimated API value'), 'saturn-dash-muted', {y_align: Clutter.ActorAlign.END})));
         this.actor.add_child(this._bar);
         this.actor.add_child(this._detail);
         this.actor.add_child(this._note);
@@ -270,10 +249,11 @@ class SpendCard {
         const share = read + Number(spend.input) > 0 ? read / (read + Number(spend.input)) : 0;
         setText(this._amount, money(spend.cost));
         this._bar.value = share;
-        setText(this._detail, `${tokens(spend.tokens)} jetons · ${Math.round(share * 100)} % depuis le cache`);
+        setText(this._detail, tr('{count} tokens · {percent}% from cache', {count: tokens(spend.tokens), percent: Math.round(share * 100)}));
         const [year, month, day] = (date || '').split('-');
-        const unpriced = spend.unpriced?.length ? ` ${spend.unpriced.join(', ')} non chiffré.` : '';
-        setText(this._note, `Estimation aux prix publics du ${Number(day)}/${month}/${year}, pas une facture.${unpriced}`);
+        const unpriced = spend.unpriced?.length ? ` ${tr('{names} not priced.', {names: spend.unpriced.join(', ')})}` : '';
+        const prices = tr('{month}/{day}/{year}', {day: Number(day), month, year});
+        setText(this._note, `${tr('Estimate at public prices of {date}, not a bill.', {date: prices})}${unpriced}`);
     }
 }
 
@@ -294,7 +274,7 @@ class RunningCard {
                 this._state(actor);
             },
         });
-        this.actor = card('saturn-dash-running', icon('activity', 16, COLORS.muted), 'En cours');
+        this.actor = card('saturn-dash-running', icon('activity', 16, COLORS.muted), tr('Running'));
         this.actor.add_child(this._list);
     }
 
@@ -304,7 +284,7 @@ class RunningCard {
 
     _state(actor) {
         const busy = Number(actor.tool.busy);
-        setText(actor.state, busy > 0 ? `${busy} en cours` : ago(actor.tool.last_active));
+        setText(actor.state, busy > 0 ? tr('{n} running', {n: busy}) : lastSeen(actor.tool.last_active));
         if (busy > 0)
             actor.state.add_style_class_name('saturn-dash-on');
         else
@@ -324,14 +304,14 @@ class TrendCard {
         this._bars.layout_manager.homogeneous = true;
         this._axis = row('saturn-dash-axis');
         this._axis.layout_manager.homogeneous = true;
-        this.actor = card('saturn-dash-trend', icon('chart-column', 16, COLORS.muted), 'Tendance', this._total);
+        this.actor = card('saturn-dash-trend', icon('chart-column', 16, COLORS.muted), tr('Trend'), this._total);
         this.actor.add_child(this._bars);
         this.actor.add_child(this._axis);
     }
 
     sync(bars, period, cost) {
         const name = PERIODS.find(([id]) => id === period)[1];
-        setText(this._total, `${name} · ${money(cost)}`);
+        setText(this._total, `${tr(name)} · ${money(cost)}`);
         const byCost = bars.some(bar => bar.cost > 0);
         const values = bars.map(bar => byCost ? bar.cost : bar.tokens);
         const top = Math.max(...values, 0);
@@ -358,12 +338,11 @@ class TrendCard {
     }
 
     _tick(start, index, count) {
-        const date = new Date(start * 1000);
         if (count === 24)
-            return index % 6 === 0 ? `${index}h` : '';
+            return index % 6 === 0 ? tr('{hour}h', {hour: index}) : '';
         if (count === 7)
-            return WEEKDAYS[date.getDay()];
-        return index % 5 === 4 || index === 0 ? `${date.getDate()}/${date.getMonth() + 1}` : '';
+            return date(start * 1000, {weekday: 'short'});
+        return index % 5 === 4 || index === 0 ? date(start * 1000, {day: 'numeric', month: 'numeric'}) : '';
     }
 }
 
@@ -378,12 +357,12 @@ export class AgentsDashboard {
         this._period = 'today';
         this._loadedAt = Date.now();
         this._toolCards = new Map();
-        this._choice = button({text: PERIODS[0][1], iconName: 'chevron-down', size: 14, color: COLORS.text,
-            styleClass: 'saturn-dash-period', accessible: 'Période'}, () => this._toggleMenu());
+        this._choice = button({text: tr(PERIODS[0][1]), iconName: 'chevron-down', size: 14, color: COLORS.text,
+            styleClass: 'saturn-dash-period', accessible: tr('Period')}, () => this._toggleMenu());
         // Le texte avant le chevron.
         this._choice.child.set_child_at_index(this._choice.caption, 0);
         this._menu = row('saturn-dash-menu', ...PERIODS.map(([id, name]) => {
-            const chip = button({text: name, styleClass: 'saturn-chip saturn-chip-small'}, () => this._choose(id));
+            const chip = button({text: tr(name), styleClass: 'saturn-chip saturn-chip-small'}, () => this._choose(id));
             chip.periodId = id;
             return chip;
         }));
@@ -392,7 +371,7 @@ export class AgentsDashboard {
         this._spend = new SpendCard();
         this._running = new RunningCard();
         this._trend = new TrendCard();
-        this._empty = label('Aucun agent IA trouvé sur cet ordinateur', 'saturn-hint');
+        this._empty = label(tr('No AI agents found on this computer'), 'saturn-hint');
         const content = column('saturn-dash', this._grid, this._running.actor, this._trend.actor, this._empty);
         this._scroll = scrollView(content);
         this._content = content;
@@ -420,7 +399,7 @@ export class AgentsDashboard {
     }
 
     _paintPeriod() {
-        this._choice.caption.text = PERIODS.find(([id]) => id === this._period)[1];
+        this._choice.caption.text = tr(PERIODS.find(([id]) => id === this._period)[1]);
         for (const chip of this._menu.get_children())
             chip.checked = chip.periodId === this._period;
     }

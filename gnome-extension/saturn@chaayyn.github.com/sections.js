@@ -12,7 +12,8 @@ import {CalendarSection} from './calendar.js';
 import {SystemSection} from './system.js';
 import {WindowsSection} from './windows.js';
 import {TimerSection} from './timer.js';
-import {COLORS, EASE, KeyedChildren, Toggle, button, clockTime, column, duration, icon, label, row, wrapped} from './ui.js';
+import {COLORS, EASE, KeyedChildren, Toggle, button, column, duration, icon, label, row, wrapped} from './ui.js';
+import {N_, duration as spell, time, tr} from './i18n.js';
 
 const separator = () => new St.Widget({style_class: 'saturn-separator', x_expand: true});
 
@@ -53,45 +54,45 @@ export function roundTool(iconName, text, onClicked, {active = false, size = 18}
 
 // -- rester éveillé --------------------------------------------------------------------------
 
-const DURATIONS = [[15, '15 min'], [30, '30 min'], [60, '1 h'], [120, '2 h'], [240, '4 h'], [480, '8 h'], [0, '∞']];
-const AWAKE_HINT = 'Cliquer sur une puce pour démarrer. Cliquer à nouveau pour arrêter.';
+const DURATIONS = [15, 30, 60, 120, 240, 480, 0];
+const AWAKE_HINT = N_('Click a chip to start. Click again to stop.');
 
 class AwakeSection {
     constructor(core) {
         this._core = core;
         this._until = 0;
         this._status = label('', 'saturn-status-text', {x_expand: true});
-        this._switch = new Toggle(on => on ? this._start(-1) : this._stop(), {accessible: 'Rester éveillé'});
+        this._switch = new Toggle(on => on ? this._start(-1) : this._stop(), {accessible: tr('Stay awake')});
         this._chips = [];
         const rows = [row('saturn-chips'), row('saturn-chips')];
-        DURATIONS.forEach(([minutes, text], index) => {
-            const chip = button({text, styleClass: 'saturn-chip', expand: true},
+        DURATIONS.forEach((minutes, index) => {
+            const chip = button({text: minutes ? spell(minutes * 60) : '∞', styleClass: 'saturn-chip', expand: true},
                 () => this._isCurrent(minutes) ? this._stop() : this._start(minutes));
             this._chips.push([minutes, chip]);
             rows[index < 4 ? 0 : 1].add_child(chip);
         });
-        this._custom = button({text: 'Jusqu\'à…', iconName: 'clock', size: 12, styleClass: 'saturn-chip', expand: true},
+        this._custom = button({text: tr('Until…'), iconName: 'clock', size: 12, styleClass: 'saturn-chip', expand: true},
             () => this._togglePicker());
         rows[1].add_child(this._custom);
         this._picker = this._buildPicker();
-        this._hint = wrapped(AWAKE_HINT, 'saturn-hint');
+        this._hint = wrapped(tr(AWAKE_HINT), 'saturn-hint');
 
         this._arrow = icon('chevron-right', 11, COLORS.muted);
         this._arrow.set_pivot_point(0.5, 0.5);
         const header = new St.Button({style_class: 'saturn-disclosure', can_focus: true, x_align: Clutter.ActorAlign.START,
-            accessible_name: 'Options', child: row('saturn-btn-box', this._arrow, label('Options', 'saturn-disclosure-label'))});
+            accessible_name: tr('Options'), child: row('saturn-btn-box', this._arrow, label(tr('Options'), 'saturn-disclosure-label'))});
         header.connect('clicked', () => this._toggleOptions());
         this._display = new Toggle(on => core.setSetting('keep_awake', 'keep_display_on', on),
-            {small: true, accessible: 'Garder l\'écran allumé'});
+            {small: true, accessible: tr('Keep the screen on')});
         this._options = column('',
-            settingRow('Garder l\'écran allumé', 'Sinon, seule la veille est empêchée', this._display));
+            settingRow(tr('Keep the screen on'), tr('Otherwise only sleep is blocked'), this._display));
         this._options.visible = false;
         this._lid = new Toggle(on => core.setSetting('keep_awake', 'prevent_lid_sleep', on),
-            {small: true, accessible: 'Continuer capot fermé'});
+            {small: true, accessible: tr('Keep running with lid closed')});
 
         this.actor = column('saturn-card',
             row('saturn-row', this._status, this._switch), ...rows, this._picker, this._hint, header, this._options,
-            separator(), settingRow('Continuer capot fermé', 'Appliqué dès que « Rester éveillé » est actif', this._lid));
+            separator(), settingRow(tr('Keep running with lid closed'), tr('Applies while “Stay awake” is on'), this._lid));
         this.update();
     }
 
@@ -122,8 +123,8 @@ class AwakeSection {
         this._time.x_expand = true;
         const small = (text, minutes) => button({text, styleClass: 'saturn-chip saturn-chip-small'},
             () => this._step(minutes));
-        const box = row('saturn-chips', small('−1 h', -60), small('−15', -15), this._time, small('+15', 15),
-            small('+1 h', 60), button({iconName: 'check', size: 13, color: COLORS.white, accessible: 'Démarrer',
+        const box = row('saturn-chips', small(`−${spell(3600)}`, -60), small('−15', -15), this._time, small('+15', 15),
+            small(`+${spell(3600)}`, 60), button({iconName: 'check', size: 13, color: COLORS.white, accessible: tr('Start'),
                 styleClass: 'saturn-chip saturn-chip-small saturn-chip-go'}, () => this._startUntil()));
         box.visible = false;
         return box;
@@ -132,7 +133,7 @@ class AwakeSection {
     _step(minutes) {
         const now = GLib.DateTime.new_now_local().to_unix();
         this._until = Math.max(now + 300, Math.min(now + 24 * 3600 - 60, this._until + minutes * 60));
-        this._time.text = clockTime(this._until);
+        this._time.text = time(this._until * 1000);
     }
 
     _togglePicker() {
@@ -159,18 +160,18 @@ class AwakeSection {
             preset ||= chip.checked;
         }
         this._custom.checked = Boolean(state.active) && !preset;
-        this._hint.text = this._core.modules.get('keep_awake')?.notice || AWAKE_HINT;
+        this._hint.text = this._core.modules.get('keep_awake')?.notice || tr(AWAKE_HINT);
         this.tick();
     }
 
     tick() {
         const {active, until} = this._state;
         if (!active)
-            this._status.text = 'Le PC suit ses règles d\'énergie';
+            this._status.text = tr('The PC follows its power settings');
         else if (until > 0)
-            this._status.text = `Jusqu'à ${clockTime(until)}  ·  ${duration(until - Date.now() / 1000)}`;
+            this._status.text = `${tr('Until {time}', {time: time(until * 1000)})}  ·  ${duration(until - Date.now() / 1000)}`;
         else
-            this._status.text = 'Éveillé jusqu\'à nouvel ordre';
+            this._status.text = tr('Awake until further notice');
     }
 }
 
@@ -188,7 +189,7 @@ class ClipboardSection {
             key: snippet => `${snippet.id} ${snippet.title}`,
             create: snippet => {
                 const entry = new St.Button({style_class: 'saturn-entry', x_expand: true, can_focus: true,
-                    accessible_name: `Insérer : ${snippet.title}`, child: row('saturn-entry-box', icon('text-quote', 13, COLORS.faint),
+                    accessible_name: tr('Insert: {title}', {title: snippet.title}), child: row('saturn-entry-box', icon('text-quote', 13, COLORS.faint),
                         label(snippet.title, 'saturn-entry-label', {x_expand: true}), label(snippet.trigger, 'saturn-mono'))});
                 entry.connect('clicked', () => this._insert(Number(snippet.id)));
                 return entry;
@@ -213,11 +214,11 @@ class ClipboardSection {
         this._buttons.destroy_all_children();
         const add = (text, action) => this._buttons.add_child(button({text, expand: true}, action));
         if (core.running('clipboard'))
-            add('Historique', () => core.open('clipboard'));
+            add(tr('History'), () => core.open('clipboard'));
         if (core.running('paste_plain'))
-            add('Coller brut', () => core.pastePlain());
+            add(tr('Paste plain'), () => core.pastePlain());
         if (core.running('clipboard_clear'))
-            add('Vider', () => core.call('clipboard_clear', 'clear'));
+            add(tr('Empty'), () => core.call('clipboard_clear', 'clear'));
         this._load();
     }
 
@@ -241,7 +242,7 @@ class ClipboardSection {
         this._list.visible = true;
         this._list.destroy_all_children();
         if (result.items.length === 0)
-            this._list.add_child(label('L\'historique est vide', 'saturn-hint'));
+            this._list.add_child(label(tr('History is empty'), 'saturn-hint'));
         for (const item of result.items) {
             const entry = new St.Button({style_class: 'saturn-entry', x_expand: true, can_focus: true,
                 accessible_name: item.preview || item.kind,
@@ -281,12 +282,12 @@ class ToolsSection {
         this._grid.destroy_all_children();
         const tools = [];
         for (const [id, iconName, text, run] of [
-            ['color_picker', 'pipette', 'Pipette', () => core.pickColor()],
-            ['capture', 'crop', 'Capture', () => core.call('capture', 'area')],
-            ['capture', 'scan-text', 'Texte', () => core.call('capture', 'text')],
-            ['cleaning', 'sparkles', 'Nettoyage', () => core.startCleaning()],
-            ['camera', 'camera', 'Miroir', () => core.openIsland('camera')],
-            ['scratchpad', 'note', 'Bloc-notes', () => core.open('scratchpad')],
+            ['color_picker', 'pipette', tr('Picker'), () => core.pickColor()],
+            ['capture', 'crop', tr('Capture'), () => core.call('capture', 'area')],
+            ['capture', 'scan-text', tr('Text'), () => core.call('capture', 'text')],
+            ['cleaning', 'sparkles', tr('Cleaning'), () => core.startCleaning()],
+            ['camera', 'camera', tr('Mirror'), () => core.openIsland('camera')],
+            ['scratchpad', 'note', tr('Notepad'), () => core.open('scratchpad')],
         ]) {
             if (core.running(id) && (id !== 'camera' || core.running('island')))
                 tools.push(roundTool(iconName, text, run));
@@ -303,7 +304,7 @@ class ToolsSection {
         this._swatches.visible = colors.length > 0;
         for (const {hex} of colors.slice(0, 9)) {
             const swatch = new St.Button({style_class: 'saturn-swatch', style: `background-color: ${hex};`,
-                can_focus: true, accessible_name: `Copier ${hex}`});
+                can_focus: true, accessible_name: tr('Copy {color}', {color: hex})});
             swatch.connect('clicked', () => core.copyColor(hex));
             this._swatches.add_child(swatch);
         }
@@ -357,7 +358,7 @@ class QuickSection {
         const text = counted && count > 0 ? `${action.label}  ${count}` : action.label;
         const actor = button({text, iconName: QUICK_ICONS[action.id], size: 13, color: COLORS.muted, expand: true}, () => {
             if (action.kind === 'danger' && !this._armedId) {
-                actor.caption.text = `Supprimer ${count} ?`;
+                actor.caption.text = tr('Delete {count}?', {count});
                 actor.add_style_class_name('saturn-btn-danger');
                 this._armedId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, ARMED_SECONDS, () => {
                     this._armedId = 0;
@@ -453,23 +454,26 @@ class DisplaySection {
     }
 }
 
-/** Dans l'ordre des onglets. Une section s'ajoute ici (mélangeur, calendrier…). */
+/**
+ * Dans l'ordre des onglets. Une section s'ajoute ici (mélangeur, calendrier…).
+ * `title` est un accesseur : traduit au moment où le menu l'affiche, dans la langue du moment.
+ */
 export const SECTIONS = [
-    {id: 'awake', icon: 'moon', title: 'Rester éveillé', modules: ['keep_awake'], Section: AwakeSection},
-    {id: 'display', icon: 'sun', title: 'Écran', modules: ['brightness', 'displays'],
+    {id: 'awake', icon: 'moon', get title() { return tr('Stay awake'); }, modules: ['keep_awake'], Section: AwakeSection},
+    {id: 'display', icon: 'sun', get title() { return tr('Display'); }, modules: ['brightness', 'displays'],
         shown: core => ['display', 'keyboard'].some(kind => LevelSlider.available(core, kind)) ||
             MonitorLevels.externals(core).length > 0, Section: DisplaySection},
-    {id: 'sound', icon: 'volume', title: 'Son', modules: ['audio', 'media'], Section: SoundSection},
-    {id: 'system', icon: 'cpu', title: 'Système', modules: ['monitor', 'network', 'sensors'],
+    {id: 'sound', icon: 'volume', get title() { return tr('Sound'); }, modules: ['audio', 'media'], Section: SoundSection},
+    {id: 'system', icon: 'cpu', get title() { return tr('System'); }, modules: ['monitor', 'network', 'sensors'],
         Section: SystemSection},
-    {id: 'timer', icon: 'timer', title: 'Minuteur', modules: ['timer'], Section: TimerSection},
-    {id: 'calendar', icon: 'calendar', title: 'Calendrier', modules: ['calendar'], Section: CalendarSection},
-    {id: 'agents', icon: 'agents', title: 'Agents IA', modules: ['agents'],
+    {id: 'timer', icon: 'timer', get title() { return tr('Timer'); }, modules: ['timer'], Section: TimerSection},
+    {id: 'calendar', icon: 'calendar', get title() { return tr('Calendar'); }, modules: ['calendar'], Section: CalendarSection},
+    {id: 'agents', icon: 'agents', get title() { return tr('AI agents'); }, modules: ['agents'],
         shown: core => (core.state('agents').tools ?? []).length > 0, Section: AgentsSection},
-    {id: 'clipboard', icon: 'clipboard', title: 'Presse-papiers',
+    {id: 'clipboard', icon: 'clipboard', get title() { return tr('Clipboard'); },
         modules: ['clipboard', 'paste_plain', 'clipboard_clear', 'snippets'], Section: ClipboardSection},
-    {id: 'windows', icon: 'app-window', title: 'Fenêtres', modules: ['windows'], Section: WindowsSection},
-    {id: 'tools', icon: 'wrench', title: 'Outils', modules: ['color_picker', 'capture', 'cleaning', 'scratchpad', 'camera'],
+    {id: 'windows', icon: 'app-window', get title() { return tr('Windows'); }, modules: ['windows'], Section: WindowsSection},
+    {id: 'tools', icon: 'wrench', get title() { return tr('Tools'); }, modules: ['color_picker', 'capture', 'cleaning', 'scratchpad', 'camera'],
         Section: ToolsSection},
-    {id: 'quick', icon: 'toggles', title: 'Raccourcis rapides', modules: ['quick_actions'], Section: QuickSection},
+    {id: 'quick', icon: 'toggles', get title() { return tr('Quick actions'); }, modules: ['quick_actions'], Section: QuickSection},
 ];

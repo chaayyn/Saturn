@@ -80,7 +80,7 @@ export class ShortcutSync {
                 this._apply(id, await this._core.readSettings(id));
             this._read = true;
         } catch (error) {
-            logError(error, 'Saturn : raccourcis');
+            logError(error, 'Saturn: shortcuts');
         } finally {
             this._reading = false;
         }

@@ -6,6 +6,7 @@ import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 
 import {appKey, appWindows} from './dock.js';
+import {tr, trn} from './i18n.js';
 import {COLORS, KeyedChildren, button, column, label, row} from './ui.js';
 
 const MODULE = 'quit_apps';
@@ -34,7 +35,7 @@ function armed(text, accessible, run) {
             return;
         }
         actor.add_style_class_name('saturn-btn-danger');
-        actor.caption.text = 'Confirmer ?';
+        actor.caption.text = tr('Confirm?');
         timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ARMED_MS, () => {
             timer = 0;
             actor.remove_style_class_name('saturn-btn-danger');
@@ -57,14 +58,14 @@ export class QuitAppsCard {
             create: app => this._row(app),
             sync: (actor, app) => {
                 const count = appWindows(app).length;
-                const text = count === 0 ? 'en arrière-plan' : count === 1 ? '1 fenêtre' : `${count} fenêtres`;
+                const text = count === 0 ? tr('in the background') : trn('{n} window|{n} windows', count);
                 if (actor.detail.text !== text)
                     actor.detail.text = text;
             },
         });
-        this._empty = label('Aucune appli ouverte', 'saturn-hint');
-        this._all = armed('Tout quitter', 'Quitter toutes les applis', () => this._quitAll(false));
-        this._others = armed('Tout sauf l\'appli active', 'Quitter toutes les applis sauf l\'appli active', () => this._quitAll(true));
+        this._empty = label(tr('No apps open'), 'saturn-hint');
+        this._all = armed(tr('Quit all'), tr('Quit all apps'), () => this._quitAll(false));
+        this._others = armed(tr('All but the active app'), tr('Quit all apps except the active one'), () => this._quitAll(true));
         this.actor = column('saturn-quit', this._list, this._empty, row('saturn-footer', this._others, this._all));
         Shell.AppSystem.get_default().connectObject('app-state-changed', () => this.update(), this);
         global.display.connectObject('notify::focus-window', () => this._syncFooter(), this);
@@ -83,7 +84,7 @@ export class QuitAppsCard {
         const actor = row('saturn-quit-row', app.create_icon_texture(22),
             column('', label(app.get_name(), 'saturn-row-title', {x_expand: true}), detail),
             button({iconName: 'x', size: 14, color: COLORS.muted, styleClass: 'saturn-island-corner',
-                accessible: `Quitter ${app.get_name()}`}, () => quitApp(app)));
+                accessible: tr('Quit {name}', {name: app.get_name()})}, () => quitApp(app)));
         actor.detail = detail;
         return actor;
     }

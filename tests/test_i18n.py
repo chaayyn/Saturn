@@ -22,7 +22,7 @@ from tests.conftest import call_daemon, needs_dbus
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON = sorted((ROOT / "saturn").rglob("*.py"))
 QML = sorted((ROOT / "saturn/ui/qml").glob("*.qml")) + sorted((ROOT / "saturn/ui/qml").glob("*.js"))
-EXTENSION: list[Path] = []  # the GNOME extension follows in the next step
+EXTENSION = sorted((ROOT / "gnome-extension/saturn@chaayyn.github.com").glob("*.js"))
 LANGUAGES = [lang["id"] for lang in i18n.available() if lang["id"] != i18n.DEFAULT]
 
 #: A line ending with this comment may keep French: text typed by the user (calculator
@@ -175,7 +175,7 @@ def _strings_outside_comments(text: str):
         position = string.end()
 
 
-@pytest.mark.parametrize("paths", [QML], ids=["qml"])
+@pytest.mark.parametrize("paths", [QML, EXTENSION], ids=["qml", "gnome-extension"])
 def test_no_french_in_interface_texts(paths: list[Path]) -> None:
     found = []
     for path in paths:
@@ -253,3 +253,32 @@ def test_language_over_dbus(daemon) -> None:
         call_daemon(daemon, "SetLanguage", ("xx",), "(s)")
     call_daemon(daemon, "SetLanguage", ("en",), "(s)")
 
+
+@pytest.mark.skipif(__import__("shutil").which("gjs") is None, reason="gjs absent")
+@pytest.mark.parametrize("code", ["en", "fr"])
+def test_extension_formats_like_the_daemon(tmp_path: Path, code: str) -> None:
+    """The extension gets the catalog from the daemon and formats numbers the same way."""
+    import subprocess
+
+    extension = ROOT / "gnome-extension/saturn@chaayyn.github.com"
+    values = [0, 1, 2, 12345.5, 1_536_000, 999, 7200, 3 * 86400]
+    script = tmp_path / "run.js"
+    script.write_text(f"""
+import * as I from 'file://{extension}/i18n.js';
+I.setCatalog({json.dumps(code)}, {json.dumps(i18n.catalog(code), ensure_ascii=False)});
+const v = {json.dumps(values)};
+print(JSON.stringify({{number: v.map(x => I.number(x)), size: v.map(x => I.size(x)), compact: v.map(x => I.compact(x)),
+    ago: v.map(x => I.ago(x)), duration: v.map(x => I.duration(x)),
+    plural: v.slice(0, 3).map(x => I.trn('{{n}} day ago|{{n}} days ago', x))}}));
+""")
+    done = subprocess.run(["gjs", "-m", str(script)], capture_output=True, text=True, timeout=30)
+    assert done.returncode == 0, done.stderr
+    try:
+        i18n.set_language(code)
+        expected = {"number": [i18n.number(x) for x in values], "size": [i18n.size(x) for x in values],
+                    "compact": [i18n.compact(x) for x in values], "ago": [i18n.ago(x) for x in values],
+                    "duration": [i18n.duration(x) for x in values],
+                    "plural": [i18n.trn("{n} day ago|{n} days ago", x) for x in values[:3]]}
+    finally:
+        i18n.set_language("en")
+    assert json.loads(done.stdout) == expected

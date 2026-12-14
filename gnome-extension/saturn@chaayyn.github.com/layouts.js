@@ -1,24 +1,26 @@
 // Dispositions de fenêtres : géométrie pure, sans rien du Shell.
 
+import {N_} from './i18n.js';
+
 const THIRD = 1 / 3;
 
-/** id → [x, y, largeur, hauteur] en fractions de l'écran, et libellé. */
+/** id → [x, y, largeur, hauteur] en fractions de l'écran, et libellé (à passer par tr()). */
 export const LAYOUTS = {
-    left: {rect: [0, 0, 0.5, 1], label: 'Moitié gauche'},
-    right: {rect: [0.5, 0, 0.5, 1], label: 'Moitié droite'},
-    top: {rect: [0, 0, 1, 0.5], label: 'Moitié haute'},
-    bottom: {rect: [0, 0.5, 1, 0.5], label: 'Moitié basse'},
-    'top-left': {rect: [0, 0, 0.5, 0.5], label: 'Quart haut gauche'},
-    'top-right': {rect: [0.5, 0, 0.5, 0.5], label: 'Quart haut droit'},
-    'bottom-left': {rect: [0, 0.5, 0.5, 0.5], label: 'Quart bas gauche'},
-    'bottom-right': {rect: [0.5, 0.5, 0.5, 0.5], label: 'Quart bas droit'},
-    'third-left': {rect: [0, 0, THIRD, 1], label: 'Tiers gauche'},
-    'third-center': {rect: [THIRD, 0, THIRD, 1], label: 'Tiers central'},
-    'third-right': {rect: [2 * THIRD, 0, THIRD, 1], label: 'Tiers droit'},
-    'two-thirds-left': {rect: [0, 0, 2 * THIRD, 1], label: 'Deux tiers gauche'},
-    'two-thirds-right': {rect: [THIRD, 0, 2 * THIRD, 1], label: 'Deux tiers droit'},
-    center: {rect: [0.2, 0.12, 0.6, 0.76], label: 'Centrer'},
-    maximize: {rect: [0, 0, 1, 1], label: 'Agrandir'},
+    left: {rect: [0, 0, 0.5, 1], label: N_('Left half')},
+    right: {rect: [0.5, 0, 0.5, 1], label: N_('Right half')},
+    top: {rect: [0, 0, 1, 0.5], label: N_('Top half')},
+    bottom: {rect: [0, 0.5, 1, 0.5], label: N_('Bottom half')},
+    'top-left': {rect: [0, 0, 0.5, 0.5], label: N_('Top left quarter')},
+    'top-right': {rect: [0.5, 0, 0.5, 0.5], label: N_('Top right quarter')},
+    'bottom-left': {rect: [0, 0.5, 0.5, 0.5], label: N_('Bottom left quarter')},
+    'bottom-right': {rect: [0.5, 0.5, 0.5, 0.5], label: N_('Bottom right quarter')},
+    'third-left': {rect: [0, 0, THIRD, 1], label: N_('Left third')},
+    'third-center': {rect: [THIRD, 0, THIRD, 1], label: N_('Center third')},
+    'third-right': {rect: [2 * THIRD, 0, THIRD, 1], label: N_('Right third')},
+    'two-thirds-left': {rect: [0, 0, 2 * THIRD, 1], label: N_('Left two thirds')},
+    'two-thirds-right': {rect: [THIRD, 0, 2 * THIRD, 1], label: N_('Right two thirds')},
+    center: {rect: [0.2, 0.12, 0.6, 0.76], label: N_('Center')},
+    maximize: {rect: [0, 0, 1, 1], label: N_('Maximize')},
 };
 
 /** Le même raccourci, répété, change de largeur. */

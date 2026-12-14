@@ -4,7 +4,8 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 
-import {clockTime, column, label, row} from './ui.js';
+import {column, label, row} from './ui.js';
+import {date, time, tr, trn} from './i18n.js';
 
 const MAX_SHOWN = 8;
 
@@ -15,18 +16,18 @@ function dayName(unix) {
     const midnight = date => GLib.DateTime.new_local(date.get_year(), date.get_month(), date.get_day_of_month(), 0, 0, 0);
     const days = Math.round(midnight(day).difference(midnight(now)) / GLib.TIME_SPAN_DAY);
     if (days <= 0)
-        return 'Aujourd\'hui';
+        return tr('Today');
     if (days === 1)
-        return 'Demain';
-    const text = day.format('%A %-d %B');
+        return tr('Tomorrow');
+    const text = date(unix * 1000, {weekday: 'long', day: 'numeric', month: 'long'});
     return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function when(event) {
     if (event.all_day)
-        return 'Journée';
+        return tr('All day');
     const now = Date.now() / 1000;
-    return event.start <= now ? `→ ${clockTime(event.end)}` : clockTime(event.start);
+    return event.start <= now ? `→ ${time(event.end * 1000)}` : time(event.start * 1000);
 }
 
 export class CalendarCard {
@@ -48,7 +49,7 @@ export class CalendarCard {
         this._key = key;
         this.actor.destroy_all_children();
         if (events.length === 0) {
-            this.actor.add_child(label(calendars ? `Rien de prévu dans les ${days} jours` : 'Aucun agenda trouvé',
+            this.actor.add_child(label(calendars ? tr('Nothing planned in the next {days} days', {days}) : tr('No calendar found'),
                 'saturn-hint'));
         }
         let day = '';
@@ -62,7 +63,7 @@ export class CalendarCard {
         }
         if (events.length > MAX_SHOWN) {
             const more = events.length - MAX_SHOWN;
-            this.actor.add_child(label(more > 1 ? `et ${more} autres` : 'et 1 autre', 'saturn-hint'));
+            this.actor.add_child(label(trn('and {n} other|and {n} others', more), 'saturn-hint'));
         }
         this._onBuilt?.();
     }

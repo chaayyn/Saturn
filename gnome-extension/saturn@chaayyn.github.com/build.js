@@ -29,7 +29,7 @@ export function currentBuild() {
         }
         return checksum.get_string();
     } catch (error) {
-        logError(error, 'Saturn : empreinte');
+        logError(error, 'Saturn: build fingerprint');
         return '';
     }
 }

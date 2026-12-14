@@ -5,13 +5,16 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import {bytes} from './cards.js';
+import {tr} from './i18n.js';
 import {COLORS, duration, icon, label} from './ui.js';
 
+const percent = fraction => tr('{value}%', {value: Math.round(fraction * 100)});
+
 const MEASURES = {
-    cpu: ['cpu', sample => `${Math.round(sample.cpu * 100)}%`],
-    memory: ['memory', sample => `${Math.round(sample.memory * 100)}%`],
+    cpu: ['cpu', sample => percent(sample.cpu)],
+    memory: ['memory', sample => percent(sample.memory)],
     network: ['globe', sample => `↓${bytes(sample.down)} ↑${bytes(sample.up)}`],
-    battery: ['battery', sample => sample.battery === undefined ? '' : `${Math.round(sample.battery * 100)}%`],
+    battery: ['battery', sample => sample.battery === undefined ? '' : percent(sample.battery)],
 };
 
 export class BarValues {

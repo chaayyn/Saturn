@@ -13,6 +13,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {outdated} from './build.js';
 import {BarValues} from './bar.js';
+import {tr} from './i18n.js';
 import {SECTIONS} from './sections.js';
 import {COLORS, EASE, SCROLLBAR_WIDTH, button, column, label, row, scrollView, wrapped} from './ui.js';
 
@@ -43,7 +44,7 @@ class SaturnIndicator extends PanelMenu.Button {
             x_align: Clutter.ActorAlign.CENTER}));
         this._tabs = row('saturn-tabs');
         this._root.add_child(this._tabs);
-        this._update = wrapped('Saturn a été mis à jour : fermez la session et reconnectez-vous.', 'saturn-update');
+        this._update = wrapped(tr('Saturn was updated: log out and back in.'), 'saturn-update');
         this._update.visible = false;
         this._root.add_child(this._update);
         this._title = label('', 'saturn-section-title');
@@ -65,10 +66,10 @@ class SaturnIndicator extends PanelMenu.Button {
         this._scroll.connect('notify::vscrollbar-visible', fit);
         this._root.add_child(this._scroll);
         this.menu.connectObject('open-state-changed', (_menu, open) => open && this._fitHeight(), this);
-        this._quit = button({text: 'Quitter', iconName: 'power', color: COLORS.muted,
+        this._quit = button({text: tr('Quit'), iconName: 'power', color: COLORS.muted,
             styleClass: 'saturn-btn saturn-btn-large', expand: true}, () => core.quit());
         this._root.add_child(row('saturn-footer',
-            button({text: 'Réglages', iconName: 'settings', color: COLORS.muted,
+            button({text: tr('Settings'), iconName: 'settings', color: COLORS.muted,
                 styleClass: 'saturn-btn saturn-btn-large', expand: true}, () => core.open('settings')),
             this._quit));
 
@@ -146,7 +147,7 @@ class SaturnIndicator extends PanelMenu.Button {
         for (const section of sections) {
             const active = section.id === this._tab;
             this._tabs.add_child(button({iconName: section.icon, size: 17,
-                color: active ? COLORS.accent : COLORS.muted, accessible: section.title, expand: true,
+                color: active ? COLORS.accent : COLORS.muted, accessible: tr(section.title), expand: true,
                 styleClass: active ? 'saturn-tab saturn-tab-active' : 'saturn-tab',
             }, () => this.selectTab(section.id)));
         }
@@ -161,7 +162,7 @@ class SaturnIndicator extends PanelMenu.Button {
             this._setContent(this._core.online ? this._empty() : this._offline());
             return;
         }
-        this._title.text = spec.title.toUpperCase();
+        this._title.text = tr(spec.title).toUpperCase();
         this._section = new spec.Section(this._core);
         const {actor} = this._section;
         this._setContent(actor);
@@ -193,14 +194,14 @@ class SaturnIndicator extends PanelMenu.Button {
     }
 
     _empty() {
-        return column('saturn-card', wrapped('Aucune fonction active. Choisissez-les dans les Réglages.', 'saturn-hint'));
+        return column('saturn-card', wrapped(tr('No feature is on. Choose them in Settings.'), 'saturn-hint'));
     }
 
     _offline() {
         return column('saturn-card saturn-offline',
-            label('Saturn est arrêté', 'saturn-headline'),
-            wrapped('Ses fonctions reprendront dès que saturnd tournera.', 'saturn-hint'),
-            button({text: this._core.starting ? 'Démarrage…' : 'Démarrer', iconName: 'power', color: COLORS.white,
+            label(tr('Saturn is stopped'), 'saturn-headline'),
+            wrapped(tr('Its features come back as soon as saturnd runs.'), 'saturn-hint'),
+            button({text: this._core.starting ? tr('Starting…') : tr('Start'), iconName: 'power', color: COLORS.white,
                 styleClass: 'saturn-btn saturn-btn-primary'}, () => this._core.startDaemon(true)));
     }
 

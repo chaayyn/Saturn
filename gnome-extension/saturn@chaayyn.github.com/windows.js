@@ -7,6 +7,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {tr} from './i18n.js';
 import {LAYOUTS, next, place, snapZone} from './layouts.js';
 import {EASE, button, column, label, row} from './ui.js';
 
@@ -220,7 +221,7 @@ export class WindowsCard {
             line.layout_manager.homogeneous = true;
             for (const id of ids) {
                 const actor = new St.Button({style_class: 'saturn-mini-button', can_focus: true, track_hover: true, x_expand: true,
-                    accessible_name: id === 'restore' ? 'Remettre en place' : LAYOUTS[id].label,
+                    accessible_name: id === 'restore' ? tr('Put back') : tr(LAYOUTS[id].label),
                     child: new St.Bin({child: miniature(id), x_align: 2, y_align: 2})});
                 actor.connect('clicked', () => core.emit('place-window', id));
                 actor.connect('notify::hover', () => {
@@ -231,8 +232,8 @@ export class WindowsCard {
             grid.add_child(line);
         }
         this.actor = column('saturn-windows', this._name, grid,
-            button({text: 'Sélecteur de fenêtres', iconName: 'layout-grid', size: 13, expand: true}, () => core.emit('open-switcher')));
-        this._window = targetWindow()?.get_title() ?? 'Aucune fenêtre';
+            button({text: tr('Window switcher'), iconName: 'layout-grid', size: 13, expand: true}, () => core.emit('open-switcher')));
+        this._window = targetWindow()?.get_title() ?? tr('No window');
         this._name.text = this._window;
     }
 

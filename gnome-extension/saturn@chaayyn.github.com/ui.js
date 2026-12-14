@@ -9,6 +9,8 @@ import St from 'gi://St';
 
 import * as Slider from 'resource:///org/gnome/shell/ui/slider.js';
 
+import {time} from './i18n.js';
+
 export const COLORS = {
     text: '#ededef', muted: '#9c9da3', faint: '#6b6c72', accent: '#3478f6', white: '#ffffff', danger: '#ff5f52',
 };
@@ -41,7 +43,7 @@ export function gicon(name, color = COLORS.text) {
                 .replace('width="24" height="24"', 'width="96" height="96"');
             iconCache.set(key, new Gio.BytesIcon({bytes: new GLib.Bytes(encoder.encode(svg))}));
         } catch (error) {
-            logError(error, `Saturn : icône ${name}`);
+            logError(error, `Saturn: icon ${name}`);
             iconCache.set(key, null);
         }
     }
@@ -231,5 +233,5 @@ export function duration(seconds) {
 }
 
 export function clockTime(unix) {
-    return GLib.DateTime.new_from_unix_local(Math.round(unix)).format('%H:%M');
+    return time(Math.round(unix) * 1000);
 }

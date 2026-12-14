@@ -47,11 +47,11 @@ export class WindowSwitcher {
         const root = this._root = new St.Widget({style_class: 'saturn-switcher-root', reactive: true, can_focus: true,
             layout_manager: new Clutter.BinLayout(), x: monitor.x, y: monitor.y, width: monitor.width, height: monitor.height});
         this._monitor = monitor;
-        this._entry = new St.Entry({style_class: 'saturn-command-entry', hint_text: 'Fenêtre', can_focus: true, x_expand: true});
+        this._entry = new St.Entry({style_class: 'saturn-command-entry', hint_text: tr('Window'), can_focus: true, x_expand: true});
         this._entry.set_primary_icon(icon('search', 18, COLORS.muted));
         this._holder = new St.Bin({x_expand: true});
         this._scroll = scrollView(column('', this._holder));
-        this._hint = label('↵ ouvrir   ·   Suppr fermer la fenêtre   ·   Échap annuler', 'saturn-command-hint');
+        this._hint = label(tr('↵ open   ·   Del close window   ·   Esc cancel'), 'saturn-command-hint');
         this._box = column('saturn-command saturn-switcher', this._entry, this._scroll, this._hint);
         this._box.set({x_expand: true, y_expand: true, x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER, reactive: true});
         root.add_child(this._box);
@@ -121,7 +121,7 @@ export class WindowSwitcher {
             grid.add_child(line);
         }
         if (this._cards.length === 0)
-            grid.add_child(label(this._windows.length ? 'Aucun résultat' : 'Aucune fenêtre ouverte', 'saturn-hint'));
+            grid.add_child(label(this._windows.length ? tr('No results') : tr('No open windows'), 'saturn-hint'));
         const previous = this._holder.get_child();
         this._holder.set_child(grid);
         previous?.destroy();

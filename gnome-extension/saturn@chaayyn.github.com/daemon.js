@@ -6,6 +6,8 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
+import {tr} from './i18n.js';
+
 export const BUS_NAME = 'org.saturn.Daemon';
 export const OBJECT_PATH = '/org/saturn/Daemon';
 export const INTERFACE = 'org.saturn.Daemon1';
@@ -45,12 +47,13 @@ export class DaemonClient {
      * @param {(id: string, event: string, data: object) => void} [handlers.onModuleEvent]
      * @param {(id: string, key: string, value: any) => void} [handlers.onSettingChanged]
      */
-    constructor({onAvailableChanged, onModuleChanged, onModuleEvent, onSettingChanged}) {
+    constructor({onAvailableChanged, onModuleChanged, onModuleEvent, onSettingChanged, onLanguageChanged}) {
         this.available = false;
         this._onAvailableChanged = onAvailableChanged;
         this._onModuleChanged = onModuleChanged;
         this._onModuleEvent = onModuleEvent;
         this._onSettingChanged = onSettingChanged;
+        this._onLanguageChanged = onLanguageChanged;
 
         this._watchId = Gio.bus_watch_name(Gio.BusType.SESSION, BUS_NAME,
             Gio.BusNameWatcherFlags.NONE,
@@ -74,6 +77,12 @@ export class DaemonClient {
             (_conn, _sender, _path, _iface, _signal, params) => {
                 const [id, key, value] = params.recursiveUnpack();
                 this._onSettingChanged?.(id, key, value);
+            });
+        this._languageId = Gio.DBus.session.signal_subscribe(BUS_NAME, INTERFACE,
+            'LanguageChanged', OBJECT_PATH, null, Gio.DBusSignalFlags.NONE,
+            (_conn, _sender, _path, _iface, _signal, params) => {
+                const [code] = params.recursiveUnpack();
+                this._onLanguageChanged?.(code);
             });
     }
 
@@ -113,6 +122,21 @@ export class DaemonClient {
 
     async setSetting(moduleId, key, variant) {
         await this._call('SetSetting', new GLib.Variant('(ssv)', [moduleId, key, variant]));
+    }
+
+    /** Current language code; a daemon without languages answers English. */
+    async getLanguage() {
+        try {
+            const [code] = await this._call('GetLanguage');
+            return code;
+        } catch {
+            return 'en';
+        }
+    }
+
+    async getTranslations(code) {
+        const [json] = await this._call('GetTranslations', new GLib.Variant('(s)', [code]));
+        return JSON.parse(json);
     }
 
     async quit() {
@@ -172,8 +196,13 @@ export class DaemonClient {
             Gio.DBus.session.signal_unsubscribe(this._settingId);
             this._settingId = 0;
         }
+        if (this._languageId) {
+            Gio.DBus.session.signal_unsubscribe(this._languageId);
+            this._languageId = 0;
+        }
         this._onModuleEvent = null;
         this._onSettingChanged = null;
+        this._onLanguageChanged = null;
     }
 }
 
@@ -224,6 +253,6 @@ export function findProgram(name) {
 export function spawn(argv) {
     const program = findProgram(argv[0]);
     if (!program)
-        throw new Error(`${argv[0]} introuvable : lancez scripts/install.sh`);
+        throw new Error(tr('{program} not found: run scripts/install.sh', {program: argv[0]}));
     Gio.Subprocess.new([program, ...argv.slice(1)], Gio.SubprocessFlags.NONE);
 }
