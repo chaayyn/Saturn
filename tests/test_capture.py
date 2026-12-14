@@ -114,9 +114,9 @@ def test_capture_is_saved_once_and_cleaned(setup, env, tmp_path: Path, monkeypat
 
     events = scenario(env, body)
     files = sorted(pictures.iterdir())
-    assert len(files) == 2 and all(f.read_bytes() == PNG and f.name.startswith("Capture du ") for f in files)
+    assert len(files) == 2 and all(f.read_bytes() == PNG and f.name.startswith("Screenshot from ") for f in files)
     assert modes == ["area", "screen", "window"] and not (tmp_path / "run/brut.png").exists()
-    assert [e["status"] for e in events] == ["ok", "ok", "error"] and notes[0][0] == "Capture copiée"
+    assert [e["status"] for e in events] == ["ok", "ok", "error"] and notes[0][0] == "Screenshot copied"
 
 
 def test_text_is_read_offline(setup, env, tmp_path: Path, monkeypatch) -> None:
@@ -148,7 +148,7 @@ def test_text_is_read_offline(setup, env, tmp_path: Path, monkeypatch) -> None:
     events = scenario(env, body)
     assert copied == ["Texte lu\nsur deux lignes", "Texte lu sur deux lignes"]
     assert (bin_ / "recu").read_bytes() == PNG and "-l fra+eng" in (bin_ / "args").read_text()
-    assert [e["status"] for e in events] == ["ok", "ok", "empty"] and notes[-1][0] == "Aucun texte trouvé"
+    assert [e["status"] for e in events] == ["ok", "ok", "empty"] and notes[-1][0] == "No text found"
     assert not (tmp_path / "run/brut.png").exists()
 
 

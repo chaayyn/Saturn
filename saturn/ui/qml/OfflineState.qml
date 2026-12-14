@@ -15,7 +15,7 @@ Item {
         spacing: 16
 
         Text {
-            text: "Hors ligne"
+            text: qsTr("Offline")
             color: Theme.danger
             font.family: Theme.monoFont
             font.pixelSize: 11
@@ -25,7 +25,7 @@ Item {
 
         Text {
             width: parent.width
-            text: "Le démon\nn'est pas lancé."
+            text: qsTr("The daemon\nisn't running.")
             color: Theme.text
             font.family: Theme.displayFont
             font.pixelSize: root.large ? 44 : 30
@@ -38,7 +38,7 @@ Item {
 
         Text {
             width: Math.min(parent.width, 420)
-            text: "Saturn a besoin de saturnd pour faire tourner ses modules. Il fonctionne en arrière-plan et ne parle qu'au bus de session."
+            text: qsTr("Saturn needs saturnd to run its modules. It works in the background and only talks to the session bus.")
             color: Theme.textMuted
             font.family: Theme.displayFont
             font.variableAxes: ({ "wght": 450 })
@@ -48,7 +48,7 @@ Item {
         }
 
         ActionButton {
-            text: Saturn.starting ? "Démarrage" : "Démarrer saturnd"
+            text: Saturn.starting ? qsTr("Starting") : qsTr("Start saturnd")
             variant: "primary"
             busy: Saturn.starting
             onClicked: Saturn.startDaemon()

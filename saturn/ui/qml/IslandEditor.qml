@@ -16,9 +16,9 @@ ColumnLayout {
 
     // Volets de la page ; chacun dit quels réglages montrer dessous.
     readonly property var panes: [
-        { id: "layout", label: "Disposition", icon: "layout", keys: ["scale"] },
-        { id: "content", label: "Contenu", icon: "sliders", keys: ["sliders", "media"] },
-        { id: "behavior", label: "Comportement", icon: "settings", keys: ["trigger", "shortcut"] }
+        { id: "layout", label: qsTr("Layout"), icon: "layout", keys: ["scale"] },
+        { id: "content", label: qsTr("Content"), icon: "sliders", keys: ["sliders", "media"] },
+        { id: "behavior", label: qsTr("Behavior"), icon: "settings", keys: ["trigger", "shortcut"] }
     ]
     property string pane: "layout"
     readonly property var currentPane: panes.find(p => p.id === pane)
@@ -53,7 +53,7 @@ ColumnLayout {
                 }
             }
         }
-        IconButton { flat: false; implicitWidth: 44; implicitHeight: 32; icon: "external-link"; label: "Ouvrir l'îlot"; onClicked: Saturn.openIsland("home") }
+        IconButton { flat: false; implicitWidth: 44; implicitHeight: 32; icon: "external-link"; label: qsTr("Open the island"); onClicked: Saturn.openIsland("home") }
         Item { Layout.fillWidth: true }
     }
 
@@ -94,7 +94,7 @@ ColumnLayout {
             border.width: 1.5
             border.color: Theme.accent
             Accessible.role: Accessible.Slider
-            Accessible.name: "Taille de l'îlot"
+            Accessible.name: qsTr("Island size")
             Icon { anchors.centerIn: parent; name: "resize"; size: 13; tint: grip.containsMouse || grip.pressed ? Theme.onAccent : Theme.accent }
             MouseArea {
                 id: grip
@@ -134,14 +134,14 @@ ColumnLayout {
         Layout.fillWidth: true
         Text {
             Layout.fillWidth: true
-            text: "Cliquez sur + pour ajouter. Faites glisser les boutons autour de l'îlot. Cliquez pour modifier."
+            text: qsTr("Click + to add. Drag the buttons around the island. Click to edit.")
             color: Theme.textMuted
             font.family: Theme.displayFont
             font.variableAxes: ({ "wght": 450 })
             font.pixelSize: 12
             wrapMode: Text.WordWrap
         }
-        ActionButton { compact: true; text: "Rétablir"; onClicked: Saturn.act("island", "reset", {}) }
+        ActionButton { compact: true; text: qsTr("Reset"); onClicked: Saturn.act("island", "reset", {}) }
     }
 
     component MenuRow: Item {
@@ -181,10 +181,10 @@ ColumnLayout {
         contentItem: Column {
             Text { leftPadding: 9; bottomPadding: 5; topPadding: 4; text: menu.item ? menu.item.label : ""; color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 600 }); font.pixelSize: 11 }
             Repeater {
-                model: menu.zone === "tiles" ? [] : [["left", "À gauche", "chevron-left"], ["right", "À droite", "chevron-right"], ["bottom", "En dessous", "chevron-down"]].filter(z => z[0] !== menu.zone)
+                model: menu.zone === "tiles" ? [] : [["left", qsTr("To the left"), "chevron-left"], ["right", qsTr("To the right"), "chevron-right"], ["bottom", qsTr("Below"), "chevron-down"]].filter(z => z[0] !== menu.zone)
                 delegate: MenuRow { required property var modelData; icon: modelData[2]; text: modelData[1]; onChosen: { Saturn.act("island", "place", { id: menu.item.id, zone: modelData[0] }); menu.close() } }
             }
-            MenuRow { icon: "x"; text: "Retirer"; danger: true; onChosen: { Saturn.act("island", "remove", { id: menu.item.id, zone: menu.zone }); menu.close() } }
+            MenuRow { icon: "x"; text: qsTr("Remove"); danger: true; onChosen: { Saturn.act("island", "remove", { id: menu.item.id, zone: menu.zone }); menu.close() } }
         }
     }
     Bubble {
@@ -208,7 +208,7 @@ ColumnLayout {
                     model: adder.choices
                     delegate: MenuRow { required property var modelData; icon: modelData.icon; text: modelData.label; onChosen: { Saturn.act("island", "place", { id: modelData.id, zone: adder.zone }); adder.close() } }
                 }
-                Text { visible: adder.choices.length === 0; padding: 10; text: "Tout est déjà là."; color: Theme.textMuted; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
+                Text { visible: adder.choices.length === 0; padding: 10; text: qsTr("Everything is already there."); color: Theme.textMuted; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
             }
         }
     }

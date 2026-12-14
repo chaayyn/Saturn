@@ -8,9 +8,10 @@ from gi.repository import Gio
 
 from saturn import paths
 from saturn.errors import ActionError
+from saturn.i18n import N_, tr, translated
 from saturn.module import Module, action
 
-NOT_GNOME = "Sous GNOME seulement : ailleurs, le bureau ne laisse pas déplacer les fenêtres des autres."
+NOT_GNOME = N_("GNOME only: elsewhere, the desktop doesn't let an app move other apps' windows.")
 MUTTER = "org.gnome.mutter"
 WM = "org.gnome.desktop.wm.preferences"
 SETTINGS_KEYS = ("gap", "cycle", "drag", "drag_key", "all_workspaces", "dock_previews", "dock_click", "protect",
@@ -79,8 +80,11 @@ class WindowsModule(Module):
             self._workspaces.restore()
 
     def _notice(self) -> None:
-        lines = [] if self._gnome else [NOT_GNOME]
+        lines = [] if self._gnome else [translated(NOT_GNOME)]
         self.ctx.set_notice("\n".join(lines + self._conflicts))
+
+    def on_language_changed(self) -> None:
+        self._notice()
 
     @action()
     def status(self, _params: dict[str, Any]) -> dict[str, Any]:
@@ -102,7 +106,7 @@ class WindowsModule(Module):
         key = str(params.get("list", ""))
         app = str(params.get("app", "")).strip()
         if key not in {"protect_apps", "quit_apps"} or not app:
-            raise ActionError("Paramètres « list » (protect_apps ou quit_apps) et « app » requis")
+            raise ActionError(tr("Parameters “list” (protect_apps or quit_apps) and “app” required"))
         apps = list(self.ctx.setting(key))
         on = app not in apps
         apps = [*apps, app] if on else [each for each in apps if each != app]

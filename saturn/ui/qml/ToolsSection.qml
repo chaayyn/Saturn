@@ -11,12 +11,12 @@ ColumnLayout {
         columns: 3
         uniformCellWidths: true
         Layout.fillWidth: true
-        RoundTool { visible: Saturn.pickerAvailable; icon: "pipette"; text: "Pipette"; onClicked: { section.used(); Saturn.pickColor() } }
-        RoundTool { visible: Saturn.running("capture", Saturn.modulesRevision); icon: "crop"; text: "Capture"; onClicked: { section.used(); Saturn.runAction("capture", "area") } }
-        RoundTool { visible: Saturn.running("capture", Saturn.modulesRevision); icon: "scan-text"; text: "Texte"; onClicked: { section.used(); Saturn.runAction("capture", "text") } }
-        RoundTool { visible: Saturn.cleaningAvailable; icon: "sparkles"; text: "Nettoyage"; onClicked: { section.used(); Saturn.startCleaning() } }
-        RoundTool { visible: Saturn.running("camera", Saturn.modulesRevision) && Saturn.running("island", Saturn.modulesRevision); icon: "camera"; text: "Miroir"; onClicked: { section.used(); Saturn.openIsland("camera") } }
-        RoundTool { visible: Saturn.scratchpadActive; icon: "note"; text: "Bloc-notes"; onClicked: { section.used(); Saturn.openScratchpad() } }
+        RoundTool { visible: Saturn.pickerAvailable; icon: "pipette"; text: qsTr("Picker"); onClicked: { section.used(); Saturn.pickColor() } }
+        RoundTool { visible: Saturn.running("capture", Saturn.modulesRevision); icon: "crop"; text: qsTr("Capture"); onClicked: { section.used(); Saturn.runAction("capture", "area") } }
+        RoundTool { visible: Saturn.running("capture", Saturn.modulesRevision); icon: "scan-text"; text: qsTr("Text"); onClicked: { section.used(); Saturn.runAction("capture", "text") } }
+        RoundTool { visible: Saturn.cleaningAvailable; icon: "sparkles"; text: qsTr("Cleaning"); onClicked: { section.used(); Saturn.startCleaning() } }
+        RoundTool { visible: Saturn.running("camera", Saturn.modulesRevision) && Saturn.running("island", Saturn.modulesRevision); icon: "camera"; text: qsTr("Mirror"); onClicked: { section.used(); Saturn.openIsland("camera") } }
+        RoundTool { visible: Saturn.scratchpadActive; icon: "note"; text: qsTr("Scratchpad"); onClicked: { section.used(); Saturn.openScratchpad() } }
     }
     Row {
         visible: Saturn.pickerAvailable && Saturn.pickerColors.length > 0
@@ -31,7 +31,7 @@ ColumnLayout {
                 border.width: hover.hovered ? 2 : 1
                 border.color: hover.hovered ? Theme.text : Theme.borderStrong
                 Accessible.role: Accessible.Button
-                Accessible.name: "Copier " + modelData
+                Accessible.name: qsTr("Copy %1").arg(modelData)
                 HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: Saturn.copyColor(swatch.modelData) }
             }

@@ -127,7 +127,7 @@ def test_apps_module(env, isolated_xdg: Path, launched, monkeypatch) -> None:
         for bad in ({}, {"confirm": False}, {"confirm": 1}, {"confirm": "oui"}):  # rien sans confirmation explicite
             with pytest.raises(ActionError, match="Confirmation"):
                 await call("uninstall", id="vlc.desktop", **bad)
-        with pytest.raises(ActionError, match="nécessaire au système"):
+        with pytest.raises(ActionError, match="needed by the system"):
             await call("uninstall", id="shell.desktop", confirm=True)
         for other in ("mien.desktop", "absente.desktop"):
             with pytest.raises(ActionError):
@@ -180,7 +180,7 @@ def test_cleaner_only_touches_known_caches(env, isolated_xdg: Path, tmp_path: Pa
         assert next(c for c in state["caches"] if c["id"] == "firefox")["open"] == ["firefox-esr"]
         with pytest.raises(ActionError, match="Confirmation"):
             await call("clean", id="thumbnails")
-        with pytest.raises(ActionError, match="Fermez"):
+        with pytest.raises(ActionError, match="Close Firefox first"):
             await call("clean", id="firefox", confirm=True)
         for bad in ("pip", "inconnu", "../documents", ""):
             with pytest.raises(ActionError):
@@ -212,8 +212,8 @@ SS = (
 def test_ports_parsing() -> None:
     found = ports.parse_ss(SS)
     assert [(p["port"], p["protocol"], p["process"], p["exposed"], p["service"]) for p in found] == [
-        (68, "udp", "NetworkManager", True, ""), (8000, "tcp", "python3", True, "Serveur de développement"),
-        (631, "tcp", "", False, "Impression"), (5432, "tcp", "", False, "PostgreSQL")]
+        (68, "udp", "NetworkManager", True, ""), (8000, "tcp", "python3", True, "Development server"),
+        (631, "tcp", "", False, "Printing"), (5432, "tcp", "", False, "PostgreSQL")]
     assert found[1]["addresses"] == ["0.0.0.0", "::"]
 
 
@@ -240,7 +240,7 @@ def test_ports_module_stops_only_the_right_program(env, isolated_xdg: Path, monk
         await call("stop_process", pid=float(child.pid), port=8123, confirm=True)
         child.wait(5)
         text[0] = ""
-        with pytest.raises(ActionError, match="n'écoute plus"):
+        with pytest.raises(ActionError, match="no longer listens"):
             await call("stop_process", pid=child.pid, port=8123, confirm=True)
 
     try:

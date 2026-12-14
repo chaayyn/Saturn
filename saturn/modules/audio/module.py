@@ -6,6 +6,7 @@ import time
 from typing import Any
 
 from saturn.errors import ActionError
+from saturn.i18n import tr
 from saturn.module import Module, action
 from saturn.modules.audio.backends import AudioBackend, find_backend
 
@@ -16,7 +17,7 @@ KINDS = {"output": "outputs", "input": "inputs", "stream": "streams"}
 
 def _level(value: Any, maximum: float) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ActionError("« volume » : nombre attendu")
+        raise ActionError(tr("\"volume\": number expected"))
     return max(0.0, min(maximum, float(value)))
 
 
@@ -52,7 +53,7 @@ class AudioModule(Module):
         try:
             snapshot = await self._snapshot()
         except ActionError as exc:
-            self.ctx.log.debug("Son illisible : %s", exc)
+            self.ctx.log.debug("Sound unreadable: %s", exc)
             return {"available": False}
         output = next((o for o in snapshot["outputs"] if o["default"]), None)
         mic = next((i for i in snapshot["inputs"] if i["default"]), None)
@@ -68,20 +69,20 @@ class AudioModule(Module):
 
     async def _snapshot(self) -> dict[str, Any]:
         if self.backend is None:
-            raise ActionError("Ni PipeWire ni PulseAudio : son indisponible")
+            raise ActionError(tr("Neither PipeWire nor PulseAudio: sound unavailable"))
         try:
             return await self.backend.snapshot()
         except (RuntimeError, ValueError, KeyError, OSError, TimeoutError) as exc:
-            raise ActionError(f"Son illisible : {exc}") from exc
+            raise ActionError(tr("Could not read the sound state: {error}", error=exc)) from exc
 
     async def _find(self, kind: str, target: str) -> dict[str, Any]:
         """Un identifiant venu d'un client n'est passé aux outils que s'il existe vraiment."""
         if kind not in KINDS:
-            raise ActionError("« kind » : output, input ou stream")
+            raise ActionError(tr("\"kind\": output, input or stream"))
         entries = (await self._snapshot())[KINDS[kind]]
         found = next((e for e in entries if (e["id"] == target if target else e.get("default"))), None)
         if found is None:
-            raise ActionError("Introuvable : il vient peut-être d'être débranché")
+            raise ActionError(tr("Not found: it may have just been unplugged"))
         return found
 
     # -- réglages -----------------------------------------------------------------------
@@ -91,7 +92,7 @@ class AudioModule(Module):
         """``volume`` et / ou ``muted`` de ``target`` (la sortie courante par défaut)."""
         volume, muted = params.get("volume"), params.get("muted")
         if volume is None and muted is None:
-            raise ActionError("Paramètre « volume » ou « muted » requis")
+            raise ActionError(tr("Parameter \"volume\" or \"muted\" required"))
         kind = str(params.get("kind") or "output")
         level = None
         if volume is not None:
@@ -107,7 +108,7 @@ class AudioModule(Module):
         """Choisit la sortie ou le micro (``kind`` : output ou input) par défaut."""
         kind = str(params.get("kind") or "output")
         if kind == "stream":
-            raise ActionError("« kind » : output ou input")
+            raise ActionError(tr("\"kind\": output or input"))
         entry = await self._find(kind, str(params.get("target") or ""))
         await self._do(True, "set_default", kind, entry["id"])
         self.ctx.emit("selected", {"kind": kind, "label": entry["label"]})
@@ -119,7 +120,7 @@ class AudioModule(Module):
         hidden = set(self.ctx.setting("hidden_outputs"))
         outputs = [o for o in (await self._snapshot())["outputs"] if o["name"] not in hidden or o["default"]]
         if len(outputs) < 2:
-            raise ActionError("Une seule sortie audio")
+            raise ActionError(tr("Only one audio output"))
         current = next((i for i, o in enumerate(outputs) if o["default"]), -1)
         return await self.select({"kind": "output", "target": outputs[(current + 1) % len(outputs)]["id"]})
 
@@ -204,7 +205,7 @@ class AudioModule(Module):
                     await self._refresh()
                 await process.wait()
             except OSError as exc:
-                self.ctx.log.debug("Suivi du son : %s", exc)
+                self.ctx.log.debug("Sound watch: %s", exc)
             # Le serveur de son redémarre parfois : on s'y rattache, sans insister.
             delay = 1.0 if time.monotonic() - started > 30 else min(delay * 2, 60)
             await asyncio.sleep(delay)

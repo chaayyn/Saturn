@@ -8,6 +8,7 @@ from gi.repository import Gio, GLib
 from saturn import dbus_async
 from saturn.desktop import Family
 from saturn.errors import ActionError
+from saturn.i18n import tr, translated, trn
 from saturn.module import Module, action
 from saturn.modules.clipboard_clear.watchers import LOGIN, SESSION, session_path
 from saturn.modules.quick_actions import disks, trash
@@ -32,7 +33,7 @@ class QuickActionsModule(Module):
             try:
                 await toggle.close()
             except Exception as exc:
-                self.ctx.log.debug("%s : %s", toggle.id, exc)
+                self.ctx.log.debug("%s: %s", toggle.id, exc)
 
     # -- actions ------------------------------------------------------------------------
 
@@ -45,21 +46,21 @@ class QuickActionsModule(Module):
             try:
                 state = await toggle.get()
             except Exception as exc:
-                self.ctx.log.debug("%s : %s", toggle.id, exc)
+                self.ctx.log.debug("%s: %s", toggle.id, exc)
                 continue
-            items.append({"id": toggle.id, "label": toggle.label, "kind": "toggle", "active": state, "count": 0})
-        items.append({"id": "lock", "label": "Verrouiller", "kind": "run", "active": False, "count": 0})
+            items.append({"id": toggle.id, "label": translated(toggle.label), "kind": "toggle", "active": state, "count": 0})
+        items.append({"id": "lock", "label": tr("Lock"), "kind": "run", "active": False, "count": 0})
         dirs = await asyncio.to_thread(trash.trash_dirs)
         items.append({
-            "id": "trash", "label": "Vider la corbeille", "kind": "danger", "active": False,
+            "id": "trash", "label": tr("Empty trash"), "kind": "danger", "active": False,
             "count": await asyncio.to_thread(trash.count, dirs),
         })
         try:
             found = await disks.list_disks()
         except GLib.Error as exc:
-            self.ctx.log.debug("UDisks2 : %s", exc.message)
+            self.ctx.log.debug("UDisks2: %s", exc.message)
         else:
-            items.append({"id": "eject", "label": "Éjecter les disques", "kind": "run", "active": False,
+            items.append({"id": "eject", "label": tr("Eject disks"), "kind": "run", "active": False,
                           "count": len(found), "detail": ", ".join(d.label for d in found)})
         return {"actions": items}
 
@@ -68,7 +69,7 @@ class QuickActionsModule(Module):
         """``id`` ; pour une bascule, ``value`` (sinon on inverse) ; ``confirm`` pour la corbeille."""
         action_id = str(params.get("id", ""))
         if action_id in self._busy:
-            raise ActionError("Déjà en cours")
+            raise ActionError(tr("Already running"))
         self._busy.add(action_id)
         try:
             result = await self._dispatch(action_id, params)
@@ -86,7 +87,7 @@ class QuickActionsModule(Module):
         toggle = self._toggles.get(action_id)
         if toggle is not None:
             if not toggle.available:
-                raise ActionError(f"« {toggle.label} » n'est pas possible sur ce bureau")
+                raise ActionError(tr("\"{name}\" is not possible on this desktop", name=translated(toggle.label)))
             value = params["value"] if isinstance(params.get("value"), bool) else not await toggle.get()
             await toggle.set(value)
             return {"active": value, "message": ""}
@@ -98,7 +99,7 @@ class QuickActionsModule(Module):
                 return await self._empty_trash(params)
             case "eject":
                 return await self._eject()
-        raise ActionError(f"Raccourci inconnu : {action_id!r}")
+        raise ActionError(tr("Unknown action: {name}", name=repr(action_id)))
 
     # -- verrouillage, corbeille, disques --------------------------------------------------
 
@@ -112,17 +113,19 @@ class QuickActionsModule(Module):
                 await dbus_async.call(session, name, path, name, "Lock")
                 return
             except GLib.Error as exc:
-                self.ctx.log.debug("%s : %s", name, exc.message)
+                self.ctx.log.debug("%s: %s", name, exc.message)
         # Ailleurs (swaylock, hyprlock…) : logind prévient le verrouilleur en place.
         system = await dbus_async.get_bus(Gio.BusType.SYSTEM)
         await dbus_async.call(system, LOGIN, await session_path(system), SESSION, "Lock")
 
     async def _empty_trash(self, params: dict[str, Any]) -> dict[str, Any]:
         if params.get("confirm") is not True:
-            raise ActionError("Vider la corbeille est définitif : confirmation requise (confirm)")
+            raise ActionError(tr("Emptying the trash is permanent: confirmation required (confirm)"))
         dirs = await asyncio.to_thread(trash.trash_dirs)
         removed, failed = await asyncio.to_thread(trash.empty, dirs)
-        message = f"{removed} élément(s) supprimé(s)" + (f", {failed} impossible(s) à supprimer" if failed else "")
+        message = trn("{n} item deleted|{n} items deleted", removed)
+        if failed:
+            message += ", " + trn("{n} could not be deleted|{n} could not be deleted", failed)
         return {"removed": removed, "failed": failed, "message": message}
 
     async def _eject(self) -> dict[str, Any]:
@@ -133,10 +136,10 @@ class QuickActionsModule(Module):
                 done.append(disk.label)
             except GLib.Error as exc:
                 Gio.DBusError.strip_remote_error(exc)
-                errors.append(f"{disk.label} : {exc.message}")
+                errors.append(tr("{disk}: {error}", disk=disk.label, error=exc.message))
         if errors:
-            raise ActionError("Éjection impossible — " + " ; ".join(errors))
-        return {"message": f"Éjecté : {', '.join(done)}" if done else "Aucun disque amovible"}
+            raise ActionError(tr("Could not eject — {errors}", errors="; ".join(errors)))
+        return {"message": tr("Ejected: {disks}", disks=", ".join(done)) if done else tr("No removable disk")}
 
     # -- changements ----------------------------------------------------------------------
 

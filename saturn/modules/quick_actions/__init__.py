@@ -1,9 +1,10 @@
+from saturn.i18n import N_
 from saturn.module import Category, ModuleInfo
 
 MANIFEST = ModuleInfo(
     id="quick_actions",
-    name="Raccourcis rapides",
-    description="Thème, Ne pas déranger, éclairage nocturne, micro, verrouillage, corbeille et disques.",
+    name=N_("Quick actions"),
+    description=N_("Theme, Do not disturb, night light, mic, lock, trash and disks."),
     category=Category.TOOLS,
     entrypoint=".module:QuickActionsModule",
     default_enabled=True,

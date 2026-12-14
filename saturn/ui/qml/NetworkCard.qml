@@ -1,22 +1,18 @@
 import QtQuick
 import QtQuick.Layouts
+import "Format.js" as Format
 
 // Réseau : débits, courbe et adresses à copier.
 ColumnLayout {
     id: card
     readonly property var info: Saturn.state("network", Saturn.statesRevision)
     readonly property bool on: info.connected === true
-    readonly property string shape: [["ipv4", "Adresse locale"], ["ipv6", "IPv6"], ["gateway", "Passerelle"]].filter(a => info[a[0]]).map(a => a.join("=")).join(";")
+    readonly property string shape: [["ipv4", qsTr("Local address")], ["ipv6", "IPv6"], ["gateway", qsTr("Gateway")]].filter(a => info[a[0]]).map(a => a.join("=")).join(";")
     readonly property int history: 48
     property var samples: []
     spacing: 6
 
-    function bytes(v) {
-        const units = ["o", "ko", "Mo", "Go"]
-        let i = 0
-        while (v >= 1000 && i < 3) { v /= 1000; i++ }
-        return Number(v || 0).toLocaleString(Qt.locale("fr_FR"), "f", v < 10 && i > 1 ? 1 : 0) + " " + units[i] + "/s"
-    }
+    function bytes(v) { return Format.size(v, "/s") }
     Component.onCompleted: Saturn.loadState("network")
     Timer {
         interval: 1500; repeat: true; running: card.visible
@@ -30,7 +26,7 @@ ColumnLayout {
     RowLayout {
         spacing: 8
         Icon { size: 15; name: card.on ? ({ wifi: "wifi", ethernet: "ethernet-port", vpn: "shield" })[card.info.kind] || "network" : "unplug"; tint: Theme.textMuted }
-        Text { Layout.fillWidth: true; text: card.on ? card.info.name || ({ wifi: "Wi-Fi", ethernet: "Filaire", vpn: "VPN" })[card.info.kind] || "Réseau" : "Hors ligne"; textFormat: Text.PlainText; elide: Text.ElideRight; color: "#FFFFFF"; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 700 }); font.pixelSize: 14 }
+        Text { Layout.fillWidth: true; text: card.on ? card.info.name || ({ wifi: "Wi-Fi", ethernet: qsTr("Wired"), vpn: "VPN" })[card.info.kind] || qsTr("Network") : qsTr("Offline"); textFormat: Text.PlainText; elide: Text.ElideRight; color: "#FFFFFF"; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 700 }); font.pixelSize: 14 }
         Text { text: card.info.interface || ""; color: Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 11 }
     }
     Canvas {
@@ -65,7 +61,7 @@ ColumnLayout {
             implicitHeight: 28
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
-            Accessible.name: "Copier : " + modelData.split("=")[1]
+            Accessible.name: qsTr("Copy: %1").arg(modelData.split("=")[1])
             Keys.onReturnPressed: copy()
             function copy() { Saturn.copyAddress(line.what) }
             Rectangle { anchors.fill: parent; radius: 8; color: hover.hovered || line.activeFocus ? Theme.surfaceHover : "transparent"; Behavior on color { ColorAnimation { duration: Theme.durationFast; easing.type: Easing.OutExpo } } }

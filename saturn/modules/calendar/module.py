@@ -9,6 +9,7 @@ from typing import Any
 from gi.repository import Gio, GLib
 
 from saturn import dbus_async
+from saturn.i18n import N_, tr, translated
 from saturn.module import Module, action
 from saturn.modules.calendar import ical, sources
 
@@ -22,7 +23,8 @@ class CalendarModule(Module):
     async def start(self) -> None:
         self._events: list[dict[str, Any]] = []
         self._calendars = 0
-        self._source = ""
+        self._sources: list[str] = []
+        self._missing: list[str] = []
         self._read_at = float("-inf")
         self._lock = asyncio.Lock()
         self._task = asyncio.get_running_loop().create_task(self._watch())
@@ -36,6 +38,15 @@ class CalendarModule(Module):
         self._task.cancel()
         self._task = asyncio.get_running_loop().create_task(self._watch())
 
+    def on_language_changed(self) -> None:
+        """Titres par défaut et avertissement : relus dans la nouvelle langue."""
+        self._notice()
+        self.on_setting_changed("", None)
+
+    def _notice(self) -> None:
+        missing = ", ".join(self._missing)
+        self.ctx.set_notice(tr("Not found: {paths}", paths=missing) if missing else "")
+
     # -- actions --------------------------------------------------------------------------
 
     @action()
@@ -46,7 +57,8 @@ class CalendarModule(Module):
         now = datetime.now().timestamp()
         return {
             "events": [event for event in self._events if event["end"] > now or event["start"] >= now],
-            "calendars": self._calendars, "source": self._source, "days": self.ctx.setting("days"),
+            "calendars": self._calendars, "source": ", ".join(translated(name) for name in self._sources),
+            "days": self.ctx.setting("days"),
         }
 
     @action()
@@ -76,19 +88,19 @@ class CalendarModule(Module):
                 self.ctx.log.debug("evolution-data-server : %s", exc.message)
             names = []
             if groups is not None:
-                names.append("Agendas du bureau")
+                names.append(N_("Desktop calendars"))
             paths = [Path(os.path.expanduser(entry)) for entry in self.ctx.setting("files") if entry.strip()]
-            missing = [str(path) for path in paths if not path.exists()]
-            self.ctx.set_notice(f"Introuvable : {', '.join(missing)}" if missing else "")
+            self._missing = [str(path) for path in paths if not path.exists()]
+            self._notice()
             if groups is None:
                 paths = [*paths, *(path for path in sources.known_paths() if path.exists())]
             files = await asyncio.to_thread(sources.read_files, paths) if paths else []
             if files:
-                names.append("Fichiers .ics")
+                names.append(N_(".ics files"))
             groups = [*(groups or []), *files]
             events = await asyncio.to_thread(self._expand, groups, since, until)
             self._read_at = loop.time()
-            self._calendars, self._source = len(groups), ", ".join(names)
+            self._calendars, self._sources = len(groups), names
             if events != self._events:
                 self._events = events
                 self.ctx.emit("changed", {})

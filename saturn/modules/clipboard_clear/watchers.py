@@ -10,6 +10,7 @@ from typing import Any
 from gi.repository import Gio, GLib
 
 from saturn import dbus_async
+from saturn.i18n import N_, translated
 
 LOGIN = "org.freedesktop.login1"
 MANAGER = "org.freedesktop.login1.Manager"
@@ -37,7 +38,7 @@ class PowerWatcher:
     def __init__(
         self, on_lock: Callable[[], None], on_sleep: Callable[[], Awaitable[None]],
         spawn: Callable[[Any], None], log: logging.Logger,
-        on_resume: Callable[[], Awaitable[None]] | None = None, why: str = "Vider le presse-papiers",
+        on_resume: Callable[[], Awaitable[None]] | None = None, why: str = N_("Clear the clipboard"),
     ) -> None:
         self._on_lock, self._on_sleep, self._spawn, self.log = on_lock, on_sleep, spawn, log
         self._on_resume, self._why = on_resume, why
@@ -52,7 +53,7 @@ class PowerWatcher:
                 self._listen(session, None, iface, "ActiveChanged", None,
                              lambda params: params.unpack()[0] and self._on_lock())
         except GLib.Error as exc:
-            self.log.warning("Bus de session indisponible : %s", exc.message)
+            self.log.warning("Session bus unavailable: %s", exc.message)
         try:
             system = await dbus_async.get_bus(Gio.BusType.SYSTEM)
             self._listen(system, LOGIN, MANAGER, "PrepareForSleep", None, self._sleep_signal)
@@ -63,7 +64,7 @@ class PowerWatcher:
             self._system = system
             await self._hold_sleep()
         except GLib.Error as exc:
-            self.log.info("systemd-logind indisponible : %s", exc.message)
+            self.log.info("systemd-logind unavailable: %s", exc.message)
 
     async def stop(self) -> None:
         for bus, subscription in self._subscriptions:
@@ -86,10 +87,10 @@ class PowerWatcher:
         try:
             reply, fds = await dbus_async.call_with_fds(
                 self._system, LOGIN, "/org/freedesktop/login1", MANAGER, "Inhibit",
-                GLib.Variant("(ssss)", ("sleep", "Saturn", self._why, "delay")), "(h)",
+                GLib.Variant("(ssss)", ("sleep", "Saturn", translated(self._why), "delay")), "(h)",
             )
         except GLib.Error as exc:
-            self.log.info("La veille ne peut pas être retenue : %s", exc.message)
+            self.log.info("Sleep cannot be delayed: %s", exc.message)
             return
         self._fd = fds[reply.unpack()[0]]
 

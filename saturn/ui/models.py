@@ -18,17 +18,20 @@ from PySide6.QtCore import (
     Slot,
 )
 
+from saturn import i18n
+from saturn.i18n import N_, tr, translated, trn
+
 #: Ordre d'affichage et libellés des catégories.
 CATEGORIES: dict[str, str] = {
-    "essential": "Essentiel",
-    "tools": "Utilitaires",
-    "sound": "Son",
-    "energy": "Énergie et écran",
-    "windows": "Fenêtres",
-    "input": "Clavier et souris",
-    "clipboard": "Fichiers",
-    "capture": "Capture",
-    "system": "Système",
+    "essential": N_("Essentials"),
+    "tools": N_("Utilities"),
+    "sound": N_("Sound"),
+    "energy": N_("Power and display"),
+    "windows": N_("Windows"),
+    "input": N_("Keyboard and mouse"),
+    "clipboard": N_("Files"),
+    "capture": N_("Capture"),
+    "system": N_("System"),
 }
 _CATEGORY_ORDER = {key: rank for rank, key in enumerate(CATEGORIES)}
 
@@ -170,7 +173,7 @@ class ModuleListModel(_RoleModel):
             "name": str(module.get("name", "")),
             "description": str(module.get("description", "")),
             "category": category,
-            "categoryLabel": CATEGORIES.get(category, category.capitalize() or "Autres"),
+            "categoryLabel": translated(CATEGORIES.get(category, category.capitalize() or N_("Other"))),
             "isEnabled": bool(module.get("enabled", False)),
             "running": bool(module.get("running", False)),
             "available": bool(module.get("available", True)),
@@ -268,25 +271,18 @@ def relative_time(timestamp: float, now: float | None = None) -> str:
     """« à l'instant », « il y a 5 min », « hier »… pour l'historique."""
     now = time.time() if now is None else now
     delta = max(0.0, now - timestamp)
-    if delta < 60:
-        return "à l'instant"
-    if delta < 3600:
-        return f"il y a {int(delta // 60)} min"
     if delta < 86400:
-        return f"il y a {int(delta // 3600)} h"
+        return i18n.ago(delta)
     if delta < 2 * 86400:
-        return "hier"
-    return time.strftime("%d/%m/%Y", time.localtime(timestamp))
+        return tr("yesterday")
+    day = time.localtime(timestamp)
+    return tr("{month}/{day}/{year}", day=f"{day.tm_mday:02d}", month=f"{day.tm_mon:02d}", year=day.tm_year)
 
 
 def human_size(kind: str, size: int) -> str:
     if kind == "files":
-        return f"{size} fichier{'s' if size > 1 else ''}"
-    if size < 1024:
-        return f"{size} o"
-    if size < 1024 * 1024:
-        return f"{size / 1024:.1f} Ko".replace(".", ",")
-    return f"{size / 1024 / 1024:.1f} Mo".replace(".", ",")
+        return trn("{n} file|{n} files", size)
+    return i18n.size(size)
 
 
 class ClipboardModel(_RoleModel):

@@ -15,6 +15,7 @@ from gi.repository import Gio, GLib
 
 from saturn import dbus_async, paths
 from saturn.errors import ActionError
+from saturn.i18n import tr
 from saturn.module import Module, action
 
 PREFIX = "org.mpris.MediaPlayer2."
@@ -292,7 +293,7 @@ class MediaModule(Module):
     async def _command(self, method: str) -> dict[str, Any]:
         current = self._current()
         if current is None or self._bus is None:
-            raise ActionError("Aucun lecteur")
+            raise ActionError(tr("No player"))
         try:
             await dbus_async.call(self._bus, current, PATH, PLAYER, method)
         except GLib.Error as exc:

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "Format.js" as Format
 
 // Températures et ventilateurs.
 ColumnLayout {
@@ -12,7 +13,7 @@ ColumnLayout {
     Component.onCompleted: Saturn.loadState("sensors")
     Timer { interval: 1500; repeat: true; running: card.visible; onTriggered: Saturn.loadState("sensors") }
 
-    Text { visible: !card.heatIds && !card.fanIds; text: "Aucun capteur lisible"; color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
+    Text { visible: !card.heatIds && !card.fanIds; text: qsTr("No readable sensors"); color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
     Repeater {
         model: card.heatIds ? card.heatIds.split(";") : []
         delegate: ColumnLayout {
@@ -46,7 +47,7 @@ ColumnLayout {
             spacing: 8
             Icon { name: "fan"; size: 14; tint: Theme.textMuted }
             Text { Layout.fillWidth: true; elide: Text.ElideRight; text: fan.entry.label; color: Theme.text; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 500 }); font.pixelSize: 13 }
-            Text { text: fan.entry.rpm > 0 ? Math.round(fan.entry.rpm) + " tr/min" : "Arrêté"; color: Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 12 }
+            Text { text: fan.entry.rpm > 0 ? qsTr("%1 rpm").arg(Format.number(Math.round(fan.entry.rpm))) : qsTr("Stopped"); color: Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 12 }
         }
     }
 }

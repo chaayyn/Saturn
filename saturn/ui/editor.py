@@ -15,6 +15,8 @@ from typing import Any
 from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QLineF, QPointF, QRect, QRectF, Qt
 from PySide6.QtGui import QBrush, QColor, QFont, QImage, QPainter, QPainterPath, QPen, QPolygonF
 
+from saturn.i18n import tr
+
 #: Taille des pavés du flou : assez gros pour qu'un texte ne se lise plus.
 PIXEL = 14
 
@@ -108,11 +110,12 @@ def to_data_url(image: QImage) -> str:
 def save_next_to(original: Path, image: QImage) -> Path:
     """« <nom> annotée.png » à côté de l'original, sans jamais remplacer un fichier."""
     folder = original.parent if original.parent.is_dir() else Path.home()
-    stem = original.stem.removesuffix(" annotée")
+    suffix = tr("annotated")
+    stem = original.stem.removesuffix(f" {suffix}")
     for number in range(1, 1000):
-        target = folder / (f"{stem} annotée.png" if number == 1 else f"{stem} annotée ({number}).png")
+        target = folder / (f"{stem} {suffix}.png" if number == 1 else f"{stem} {suffix} ({number}).png")
         if not target.exists():
             if not image.save(str(target), "PNG"):
-                raise OSError("écriture impossible")
+                raise OSError(tr("could not write the file"))
             return target
-    raise OSError(f"aucun nom libre ({time.strftime('%H%M%S')})")
+    raise OSError(tr("no free file name ({time})", time=time.strftime("%H%M%S")))

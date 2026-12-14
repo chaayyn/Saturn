@@ -66,4 +66,4 @@ def test_saved_from_wl_paste_outside_gnome(isolated_xdg: Path, tmp_path: Path, m
         await manager.stop()
 
     asyncio.run(scenario())
-    assert notes == ["Image enregistrée", "Image enregistrée", "Aucune image copiée"]
+    assert notes == ["Image saved", "Image saved", "No image copied"]

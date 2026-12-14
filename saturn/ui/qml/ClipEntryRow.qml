@@ -61,7 +61,7 @@ Item {
             Text {
                 visible: row.kind !== "image"
                 anchors.centerIn: parent
-                text: row.kind === "files" ? "FIC" : "TXT"
+                text: row.kind === "files" ? qsTr("FILE") : "TXT"
                 color: Theme.textMuted
                 font.family: Theme.monoFont
                 font.pixelSize: 9

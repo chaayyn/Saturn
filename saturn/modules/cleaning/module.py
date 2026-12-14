@@ -8,6 +8,7 @@ from gi.repository import Gio, GLib
 
 from saturn import dbus_async
 from saturn.errors import ActionError
+from saturn.i18n import N_, tr, translated
 from saturn.module import Module, action
 from saturn.modules.keep_awake.inhibitors import IDLE, DBusInhibitor, Lease
 
@@ -16,7 +17,7 @@ SHELL_BUS_NAME = "org.saturn.Shell"
 #: Interface Qt : elle affiche le voile en plein écran ailleurs.
 UI_BUS_NAME = "org.saturn.Ui"
 
-REASON = "Mode nettoyage de Saturn"
+REASON = N_("Saturn cleaning mode")
 
 
 class CleaningModule(Module):
@@ -59,7 +60,7 @@ class CleaningModule(Module):
         if seconds is None:
             seconds = int(self.ctx.setting("duration"))
         if isinstance(seconds, bool) or not isinstance(seconds, int) or not 1 <= seconds <= 600:
-            raise ActionError("Paramètre « seconds » : entre 1 et 600")
+            raise ActionError(tr("Parameter \"seconds\": between 1 and 600"))
         if not self.active:
             self._surface = await self._pick_surface()
             self._block_pointer = bool(self.ctx.setting("block_pointer"))
@@ -95,17 +96,17 @@ class CleaningModule(Module):
                 except GLib.Error as exc:
                     self.ctx.log.debug("Activation de l'interface : %s", exc.message)
                 if not await _has_owner(bus, UI_BUS_NAME):
-                    raise ActionError("Interface introuvable : lancez « saturn » (ou installez l'extension GNOME)")
+                    raise ActionError(tr("Interface not found: run \"saturn\" (or install the GNOME extension)"))
         except GLib.Error as exc:
-            raise ActionError(f"Bus de session indisponible : {exc.message}") from exc
+            raise ActionError(tr("Session bus unavailable: {error}", error=exc.message)) from exc
         return "ui"
 
     async def _hold_screen(self) -> None:
         """Pendant le nettoyage, l'écran ne doit ni s'éteindre ni se verrouiller."""
         try:
-            self._leases, _missing = await self.inhibitor_factory(self.ctx.log).acquire({IDLE}, REASON)
+            self._leases, _missing = await self.inhibitor_factory(self.ctx.log).acquire({IDLE}, translated(REASON))
         except Exception as exc:  # confort seulement : le mode marche sans
-            self.ctx.log.debug("Inhibition de l'écran impossible : %s", exc)
+            self.ctx.log.debug("Could not inhibit the screen: %s", exc)
             self._leases = []
 
     async def _finish(self, reason: str, *, emit: bool = True) -> None:
@@ -120,7 +121,7 @@ class CleaningModule(Module):
             try:
                 await lease.release()
             except Exception as exc:
-                self.ctx.log.debug("Libération : %s", exc)
+                self.ctx.log.debug("Release: %s", exc)
         if emit and was_active:
             self._emit(reason)
 

@@ -27,7 +27,7 @@ def pages(nav: list[dict]) -> list[str]:
 
 def test_groups_hide_what_is_unavailable() -> None:
     nav = build_nav(rows(AWAKE, WTYPE), {})
-    assert [g["label"] for g in nav] == ["Essentiel", "Énergie et écran", "App"]  # aucun groupe vide
+    assert [g["label"] for g in nav] == ["Essentials", "Power and display", "App"]  # aucun groupe vide
     assert "x" not in pages(nav) and "keep_awake" in pages(nav)
 
 

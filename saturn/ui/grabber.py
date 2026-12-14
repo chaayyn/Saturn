@@ -21,6 +21,7 @@ from PySide6.QtGui import QColor, QCursor, QFont, QGuiApplication, QImage, QKeyE
 from PySide6.QtWidgets import QWidget
 
 from saturn import paths
+from saturn.i18n import tr
 
 log = logging.getLogger(__name__)
 
@@ -155,7 +156,7 @@ def write_png(target: Path, image: QImage) -> None:
     buffer = QBuffer(data)
     buffer.open(QIODevice.OpenModeFlag.WriteOnly)
     if not image.save(buffer, "PNG"):
-        raise OSError("encodage PNG impossible")
+        raise OSError(tr("could not encode the PNG image"))
     descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     with os.fdopen(descriptor, "wb") as file:
         file.write(bytes(data))
@@ -257,8 +258,8 @@ class _Veil(QWidget):
             self._label(painter, f"{lit.width()} × {lit.height()}", lit.bottomLeft() + QPoint(0, 8))
 
     def _hint(self, painter: QPainter) -> None:
-        text = ("Tirez une zone · Entrée : tout l'écran · Échap : annuler" if self.session.mode == "area"
-                else "Cliquez une fenêtre · Échap : annuler")
+        text = (tr("Drag an area · Enter: whole screen · Esc: cancel") if self.session.mode == "area"
+                else tr("Click a window · Esc: cancel"))
         self._label(painter, text, QPoint(self.width() // 2, 28), centered=True)
 
     def _label(self, painter: QPainter, text: str, at: QPoint, centered: bool = False) -> None:
@@ -311,7 +312,7 @@ class GrabSession:
             self._begin()
         except Exception as exc:  # noqa: BLE001 - une erreur ne doit pas bloquer les demandes suivantes
             log.exception("Capture X11")
-            self.finish("error", f"Capture impossible : {exc}")
+            self.finish("error", tr("Capture failed: {error}", error=exc))
 
     def _begin(self) -> None:
         screens = QGuiApplication.screens()
@@ -325,7 +326,7 @@ class GrabSession:
                 self.mode = "area"  # libX11 introuvable : on tire une zone
         images = [(screen, screen.grabWindow(0).toImage()) for screen in screens]
         if not images or any(image.isNull() for _screen, image in images):
-            self.finish("error", "Lecture de l'écran refusée par le serveur graphique")
+            self.finish("error", tr("The display server refused to share the screen"))
             return
         for screen, image in images:
             veil = _Veil(self, screen, image)

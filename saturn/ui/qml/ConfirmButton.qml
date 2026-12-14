@@ -3,7 +3,7 @@ import QtQuick
 // Bouton en deux temps : le premier clic demande confirmation, le second agit.
 ActionButton {
     id: control
-    property string ask: "Confirmer"
+    property string ask: qsTr("Confirm")
     property string label: ""
     property bool armed: false
     signal confirmed()

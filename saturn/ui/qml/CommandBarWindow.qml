@@ -10,9 +10,9 @@ Window {
     property var islandWindow: null
     property real reveal: 0
     property var results: []
-    readonly property var kinds: ({ app: "Application", file: "Fichier", clip: "Historique", snippet: "Extrait" })
+    readonly property var kinds: ({ app: qsTr("Application"), file: qsTr("File"), clip: qsTr("History"), snippet: qsTr("Snippet") })
 
-    title: "Saturn — Barre de commande"
+    title: qsTr("Saturn — Command bar")
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.Tool | Qt.WindowStaysOnTopHint
     width: 652
@@ -93,7 +93,7 @@ Window {
                     id: query
                     Layout.fillWidth: true
                     implicitHeight: 44
-                    placeholderText: "Rechercher, calculer, convertir…"
+                    placeholderText: qsTr("Search, calculate, convert…")
                     placeholderTextColor: Theme.textFaint
                     color: "#FFFFFF"
                     selectionColor: Theme.accent
@@ -151,8 +151,8 @@ Window {
                     TapHandler { onTapped: win.run(entry.index, false) }
                 }
             }
-            Text { visible: list.count === 0 && query.text.trim().length > 0; Layout.leftMargin: 12; text: "Aucun résultat"; color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
-            Text { Layout.leftMargin: 12; Layout.bottomMargin: 2; text: "↵ ouvrir   ·   Ctrl ↵ dossier ou copie   ·   Échap fermer"; color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
+            Text { visible: list.count === 0 && query.text.trim().length > 0; Layout.leftMargin: 12; text: qsTr("No results"); color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
+            Text { Layout.leftMargin: 12; Layout.bottomMargin: 2; text: qsTr("↵ open   ·   Ctrl ↵ folder or copy   ·   Esc close"); color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
         }
     }
 }

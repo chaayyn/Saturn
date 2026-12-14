@@ -15,6 +15,7 @@ import shutil
 from gi.repository import Gio, GLib
 
 from saturn import dbus_async
+from saturn.i18n import N_, tr
 from saturn.modules.color_picker.colors import RGB, from_unit, parse_hex
 
 #: Laisse le temps de viser, mais pas indéfiniment.
@@ -27,7 +28,9 @@ class PickCancelled(Exception):
 
 
 class PickUnavailable(Exception):
-    """Aucune méthode de prélèvement ne marche sur ce bureau."""
+    """Aucune méthode de prélèvement ne marche sur ce bureau.
+
+    Its message is an English key, translated where it is shown (``tr(str(exc))``)."""
 
 
 async def pick_portal(log: logging.Logger) -> RGB:
@@ -59,7 +62,7 @@ async def pick_portal(log: logging.Logger) -> RGB:
     if code == 1:
         raise PickCancelled()
     if code != 0 or "color" not in results:
-        raise GLib.Error(f"Le portail n'a pas pu prélever de couleur (réponse {code})")
+        raise GLib.Error(f"The portal could not pick a color (response {code})")
     return from_unit(*results["color"])
 
 
@@ -96,7 +99,7 @@ async def pick_grim_slurp() -> RGB:
         raise PickCancelled()
     code, ppm = await _run("grim", "-g", geometry, "-t", "ppm", "-", timeout=10)
     if code != 0:
-        raise PickUnavailable("grim n'a pas pu capturer l'écran")
+        raise PickUnavailable(N_("grim could not capture the screen"))
     return read_ppm_pixel(ppm)
 
 
@@ -116,7 +119,7 @@ def read_ppm_pixel(data: bytes) -> RGB:
         fields.append(data[position:end])
         position = end
     if fields[0] != b"P6" or int(fields[3]) > 255:
-        raise ValueError("PPM inattendu")
+        raise ValueError(tr("Unexpected PPM image"))
     pixel = data[position + 1:position + 4]
     return pixel[0], pixel[1], pixel[2]
 
@@ -128,7 +131,7 @@ async def pick_color(log: logging.Logger) -> RGB:
     except PickCancelled:
         raise
     except (GLib.Error, TimeoutError) as exc:
-        log.debug("Portail de capture : %s", getattr(exc, "message", exc))
+        log.debug("Screenshot portal: %s", getattr(exc, "message", exc))
 
     if shutil.which("hyprpicker"):
         return await pick_hex_command("hyprpicker", "--format=hex", "--no-fancy")
@@ -137,5 +140,5 @@ async def pick_color(log: logging.Logger) -> RGB:
     if shutil.which("xcolor"):
         return await pick_hex_command("xcolor")
     raise PickUnavailable(
-        "Aucune pipette ici : il faut le portail XDG (GNOME, KDE), hyprpicker, grim + slurp ou xcolor."
+        N_("No color picker here: it needs the XDG portal (GNOME, KDE), hyprpicker, grim + slurp or xcolor.")
     )

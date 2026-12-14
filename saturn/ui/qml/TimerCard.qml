@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "Format.js" as Format
 
 // Minuteur et chronomètre.
 ColumnLayout {
@@ -20,14 +21,14 @@ ColumnLayout {
     }
     function precise(seconds) {
         const whole = Math.floor(seconds + 1e-6)
-        return clock(whole) + "," + Math.floor((seconds - whole) * 10 + 1e-6)
+        return clock(whole) + Format.locale().decimalPoint + Math.floor((seconds - whole) * 10 + 1e-6)
     }
     Timer { interval: 100; repeat: true; running: card.visible; onTriggered: card.now = Date.now() / 1000 }
 
     RowLayout {
         spacing: 4
-        Chip { icon: "timer"; text: "Minuteur"; checked: card.mode === "timer"; onClicked: card.mode = "timer" }
-        Chip { icon: "stopwatch"; text: "Chronomètre"; checked: card.mode === "stopwatch"; onClicked: card.mode = "stopwatch" }
+        Chip { icon: "timer"; text: qsTr("Timer"); checked: card.mode === "timer"; onClicked: card.mode = "timer" }
+        Chip { icon: "stopwatch"; text: qsTr("Stopwatch"); checked: card.mode === "stopwatch"; onClicked: card.mode = "stopwatch" }
     }
     Text {
         Layout.alignment: Qt.AlignHCenter
@@ -54,7 +55,7 @@ ColumnLayout {
         uniformCellWidths: true
         Repeater {
             model: card.presets
-            delegate: Chip { required property int modelData; text: modelData >= 60 && modelData % 60 === 0 ? modelData / 60 + " h" : modelData + " min"; onClicked: card.act("start", { seconds: modelData * 60 }) }
+            delegate: Chip { required property int modelData; text: Format.duration(modelData * 60); onClicked: card.act("start", { seconds: modelData * 60 }) }
         }
     }
     RowLayout {
@@ -64,7 +65,7 @@ ColumnLayout {
             model: [-5, -1]
             delegate: Chip { required property int modelData; Layout.fillWidth: false; text: "−" + -modelData; onClicked: card.minutes = Math.max(1, card.minutes + modelData) }
         }
-        Chip { icon: "play"; text: "Démarrer"; checked: true; onClicked: card.act("start", { seconds: card.minutes * 60 }) }
+        Chip { icon: "play"; text: qsTr("Start"); checked: true; onClicked: card.act("start", { seconds: card.minutes * 60 }) }
         Repeater {
             model: [1, 5]
             delegate: Chip { required property int modelData; Layout.fillWidth: false; text: "+" + modelData; onClicked: card.minutes = Math.min(1440, card.minutes + modelData) }
@@ -76,24 +77,24 @@ ColumnLayout {
         spacing: 4
         uniformCellSizes: true
         Chip { text: "−1 min"; onClicked: card.act("add", { seconds: -60 }) }
-        Chip { icon: card.info.running ? "pause" : "play"; text: card.info.running ? "Pause" : "Reprendre"; checked: card.info.paused === true; onClicked: card.act(card.info.running ? "pause" : "resume") }
+        Chip { icon: card.info.running ? "pause" : "play"; text: card.info.running ? qsTr("Pause") : qsTr("Resume"); checked: card.info.paused === true; onClicked: card.act(card.info.running ? "pause" : "resume") }
         Chip { text: "+1 min"; onClicked: card.act("add", { seconds: 60 }) }
     }
-    Chip { visible: card.mode === "timer" && card.counting; icon: "x"; text: "Arrêter"; onClicked: card.act("stop") }
+    Chip { visible: card.mode === "timer" && card.counting; icon: "x"; text: qsTr("Stop"); onClicked: card.act("stop") }
     // Chronomètre
     RowLayout {
         visible: card.mode === "stopwatch"
         spacing: 4
-        Chip { icon: card.info.sw_running ? "pause" : "play"; text: card.info.sw_running ? "Pause" : card.info.sw_elapsed > 0 ? "Reprendre" : "Démarrer"; checked: !card.info.sw_running; onClicked: card.act("sw_toggle") }
-        Chip { visible: card.info.sw_running === true; icon: "lap"; text: "Tour"; onClicked: card.act("sw_lap") }
-        Chip { visible: card.info.sw_running === true || card.info.sw_elapsed > 0; icon: "reset"; text: "Zéro"; onClicked: card.act("sw_reset") }
+        Chip { icon: card.info.sw_running ? "pause" : "play"; text: card.info.sw_running ? qsTr("Pause") : card.info.sw_elapsed > 0 ? qsTr("Resume") : qsTr("Start"); checked: !card.info.sw_running; onClicked: card.act("sw_toggle") }
+        Chip { visible: card.info.sw_running === true; icon: "lap"; text: qsTr("Lap"); onClicked: card.act("sw_lap") }
+        Chip { visible: card.info.sw_running === true || card.info.sw_elapsed > 0; icon: "reset"; text: qsTr("Reset to zero"); onClicked: card.act("sw_reset") }
     }
     Repeater {
         model: card.mode === "stopwatch" ? Math.min(4, card.laps.length) : 0
         delegate: RowLayout {
             required property int index
             readonly property int at: card.laps.length - 1 - index
-            Text { Layout.fillWidth: true; text: "Tour " + (parent.at + 1); color: Theme.text; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 500 }); font.pixelSize: 12 }
+            Text { Layout.fillWidth: true; text: qsTr("Lap %1").arg(parent.at + 1); color: Theme.text; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 500 }); font.pixelSize: 12 }
             Text { text: card.precise((card.laps[parent.at] || 0) - (parent.at > 0 ? card.laps[parent.at - 1] : 0)); color: Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 11 }
         }
     }

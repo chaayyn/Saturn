@@ -91,7 +91,7 @@ def test_keyboard_module(env, isolated_xdg: Path) -> None:
         await settle()
         assert list(sources.get_strv("xkb-options")) == ["caps:super"] and not manager.state("keyboard").notice
         await manager.call_action("keyboard", "environment", {"tap_conflict": True})
-        assert "autre extension" in manager.state("keyboard").notice
+        assert "Another extension" in manager.state("keyboard").notice
         await manager.call_action("keyboard", "environment", {"tap_conflict": False})
         status = await manager.call_action("keyboard", "status", {})
         assert status["tap_action"] == "overview" and status["xkb_options"] == ["caps:super"]

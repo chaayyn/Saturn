@@ -18,7 +18,7 @@ def to_variant(value: Any) -> GLib.Variant:
         return GLib.Variant("b", value)
     if isinstance(value, int):
         if value not in _INT64:
-            raise TypeError(f"Entier hors limites pour D-Bus : {value}")
+            raise TypeError(f"Integer out of range for D-Bus: {value}")
         return GLib.Variant("x", value)
     if isinstance(value, float):
         return GLib.Variant("d", value)
@@ -34,7 +34,7 @@ def to_variant(value: Any) -> GLib.Variant:
         if all(isinstance(item, Mapping) for item in value):
             return GLib.Variant("aa{sv}", [vardict(item) for item in value])
         return GLib.Variant("av", [to_variant(item) for item in value])
-    raise TypeError(f"Type non transmissible par D-Bus : {type(value).__name__}")
+    raise TypeError(f"Type D-Bus cannot carry: {type(value).__name__}")
 
 
 def vardict(mapping: Mapping[str, Any]) -> dict[str, GLib.Variant]:

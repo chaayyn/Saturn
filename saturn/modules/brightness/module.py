@@ -8,6 +8,7 @@ from gi.repository import Gio, GLib
 
 from saturn import dbus_async
 from saturn.errors import ActionError
+from saturn.i18n import tr
 from saturn.module import Module, action
 from saturn.modules.clipboard_clear.watchers import LOGIN, SESSION, session_path
 
@@ -41,7 +42,7 @@ async def set_backlight(target: str, value: float, sys: Path = SYS) -> None:
     """Par systemd-logind (sans droits root). ``target`` : display ou keyboard ; ``value`` de 0 à 1."""
     device = find_device(target, sys)
     if device is None:
-        raise ActionError("Rien à régler sur cet ordinateur")
+        raise ActionError(tr("Nothing to adjust on this computer"))
     maximum = _int(device / "max_brightness")
     floor = MIN_DISPLAY if target == "display" else 0.0
     level = round(max(floor, min(1.0, value)) * maximum)
@@ -83,9 +84,9 @@ class BrightnessModule(Module):
         """``target`` (``display`` ou ``keyboard``) et ``value`` de 0 à 1."""
         target, value = params.get("target", "display"), params.get("value")
         if target not in {"display", "keyboard"}:
-            raise ActionError("« target » : display ou keyboard")
+            raise ActionError(tr("\"target\": display or keyboard"))
         if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise ActionError("« value » : nombre de 0 à 1")
+            raise ActionError(tr("\"value\": number from 0 to 1"))
         async with self._lock:
             await set_backlight(target, float(value), self.sys)
         return self.status({})

@@ -166,7 +166,7 @@ Item {
         x: view.width / 2 - ((view.zones.bottom.length + 1) * view.side - view.gap) / 2 + view.zones.bottom.length * view.side
         y: surface.height + 12
         icon: "plus"
-        label: "Ajouter un bouton"
+        label: qsTr("Add a button")
         onClicked: view.addRequested("bottom", addButton)
     }
 
@@ -211,7 +211,7 @@ Item {
                     visible: view.editing && view.zones.tiles.length < 5
                     Layout.fillWidth: true
                     implicitHeight: 60
-                    DashedCircle { id: addTile; anchors.horizontalCenter: parent.horizontalCenter; y: 0; size: 40; icon: "plus"; label: "Ajouter une tuile"; onClicked: view.addRequested("tiles", addTile) }
+                    DashedCircle { id: addTile; anchors.horizontalCenter: parent.horizontalCenter; y: 0; size: 40; icon: "plus"; label: qsTr("Add a tile"); onClicked: view.addRequested("tiles", addTile) }
                 }
             }
             Item { implicitHeight: 2 }
@@ -281,7 +281,7 @@ Item {
         id: toolsPage
         ColumnLayout {
             spacing: 4
-            IconButton { Layout.alignment: Qt.AlignRight; Layout.topMargin: 8; Layout.rightMargin: 14; icon: "sliders"; label: "Réglages de l'îlot"; onClicked: { view.used(); Saturn.openSettings("island") } }
+            IconButton { Layout.alignment: Qt.AlignRight; Layout.topMargin: 8; Layout.rightMargin: 14; icon: "sliders"; label: qsTr("Island settings"); onClicked: { view.used(); Saturn.openSettings("island") } }
             Flow {
                 readonly property int cell: 100
                 Layout.alignment: Qt.AlignHCenter
@@ -318,9 +318,9 @@ Item {
                 Layout.leftMargin: 14
                 Layout.rightMargin: 14
                 spacing: 6
-                IconButton { icon: "chevron-left"; label: "Retour"; onClicked: view.show("home") }
-                IconButton { icon: "search"; label: "Rechercher"; onClicked: { panelColumn.searching = true; query.forceActiveFocus() } }
-                TextInputField { id: query; visible: panelColumn.searching; Layout.preferredWidth: 210; implicitHeight: 28; placeholderText: "Rechercher"; font.family: Theme.displayFont; onAccepted: if (panelColumn.found.length) view.run(panelColumn.found[0]) }
+                IconButton { icon: "chevron-left"; label: qsTr("Back"); onClicked: view.show("home") }
+                IconButton { icon: "search"; label: qsTr("Search"); onClicked: { panelColumn.searching = true; query.forceActiveFocus() } }
+                TextInputField { id: query; visible: panelColumn.searching; Layout.preferredWidth: 210; implicitHeight: 28; placeholderText: qsTr("Search"); font.family: Theme.displayFont; onAccepted: if (panelColumn.found.length) view.run(panelColumn.found[0]) }
                 Item { Layout.fillWidth: true }
             }
             // Beaucoup de tuiles : elles défilent plutôt que de dépasser l'écran.

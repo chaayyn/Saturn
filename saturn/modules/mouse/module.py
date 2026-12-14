@@ -5,15 +5,16 @@ from typing import Any
 
 from saturn import paths
 from saturn.desktop import Desktop
+from saturn.i18n import N_, tr, translated
 from saturn.managed import ManagedSettings
 from saturn.module import Module, action
 from saturn.modules.mouse.backends import GnomeMouse, HyprlandMouse, NoMouse, SwayMouse
 
-LABELS = {"natural_scroll": "sens du défilement", "accel_profile": "accélération", "speed": "vitesse",
-          "middle_emulation": "clic du milieu avec gauche + droit", "middle_paste": "coller au clic du milieu",
-          "scroll_button": "défilement en maintenant un bouton"}
-ELSEWHERE = ("Sur ce bureau, Saturn ne sait pas régler la souris : utilisez les paramètres du bureau "
-             "(sous KDE, Configuration du système › Souris).")
+LABELS = {"natural_scroll": N_("scroll direction"), "accel_profile": N_("acceleration"), "speed": N_("speed"),
+          "middle_emulation": N_("middle click with left + right"), "middle_paste": N_("paste with middle click"),
+          "scroll_button": N_("scrolling while holding a button")}
+ELSEWHERE = N_("On this desktop, Saturn can't set up the mouse: use the desktop's settings "
+               "(on KDE, System Settings › Mouse).")
 
 
 class MouseModule(Module):
@@ -61,10 +62,14 @@ class MouseModule(Module):
     def _notice(self) -> None:
         lines = []
         if not self._managed.backend.names():
-            lines.append(ELSEWHERE)
+            lines.append(translated(ELSEWHERE))
         elif self._unsupported:
-            lines.append("Pas réglable sur ce bureau : " + ", ".join(LABELS[n] for n in self._unsupported) + ".")
+            lines.append(tr("Can't be set on this desktop: {settings}.",
+                            settings=", ".join(translated(LABELS[n]) for n in self._unsupported)))
         self.ctx.set_notice("\n".join(lines))
+
+    def on_language_changed(self) -> None:
+        self._notice()
 
     def on_setting_changed(self, key: str, value: Any) -> None:
         task = asyncio.get_running_loop().create_task(self._sync())

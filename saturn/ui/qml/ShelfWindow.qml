@@ -16,7 +16,7 @@ Window {
     height: 520
     minimumWidth: 300
     minimumHeight: 260
-    title: "Saturn — Étagère"
+    title: qsTr("Saturn — Shelf")
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.Window
 
@@ -62,11 +62,11 @@ Window {
                 Layout.fillWidth: true
                 spacing: 10
                 Icon { name: "shelf"; size: 18; tint: Theme.textMuted }
-                Text { Layout.fillWidth: true; text: "Étagère"; color: "#FFFFFF"; elide: Text.ElideRight; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 700 }); font.pixelSize: 16
+                Text { Layout.fillWidth: true; text: qsTr("Shelf"); color: "#FFFFFF"; elide: Text.ElideRight; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 700 }); font.pixelSize: 16
                     DragHandler { target: null; onActiveChanged: if (active) win.startSystemMove() } }
-                Text { text: win.items.length ? win.items.length + (win.items.length > 1 ? " éléments" : " élément") : ""; color: Theme.textFaint; font.family: Theme.monoFont; font.pixelSize: 11 }
-                IconButton { icon: "trash"; label: "Tout retirer"; visible: win.items.length > 0; onClicked: Saturn.ask("shelf", "clear", {}) }
-                IconButton { icon: "x"; label: "Fermer"; onClicked: win.close() }
+                Text { text: win.items.length ? qsTr("%n item|%n items", "", win.items.length) : ""; color: Theme.textFaint; font.family: Theme.monoFont; font.pixelSize: 11 }
+                IconButton { icon: "trash"; label: qsTr("Remove all"); visible: win.items.length > 0; onClicked: Saturn.ask("shelf", "clear", {}) }
+                IconButton { icon: "x"; label: qsTr("Close"); onClicked: win.close() }
             }
 
             Rectangle {
@@ -83,8 +83,8 @@ Window {
                     spacing: 8
                     width: parent.width - 40
                     Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "shelf"; size: 34; tint: Theme.textFaint }
-                    Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: "Déposez ici des fichiers, du texte ou des liens"; color: Theme.textMuted; font.family: Theme.displayFont; font.pixelSize: 13 }
-                    Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: "Faites-les glisser vers une appli pour les reprendre."; color: Theme.textFaint; font.family: Theme.displayFont; font.pixelSize: 11 }
+                    Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: qsTr("Drop files, text or links here"); color: Theme.textMuted; font.family: Theme.displayFont; font.pixelSize: 13 }
+                    Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: qsTr("Drag them to an app to take them back."); color: Theme.textFaint; font.family: Theme.displayFont; font.pixelSize: 11 }
                 }
 
                 ListView {
@@ -133,12 +133,12 @@ Window {
                                 spacing: 1
                                 Text { Layout.fillWidth: true; text: card.entry ? card.entry.name : ""; textFormat: Text.PlainText; elide: Text.ElideMiddle; color: Theme.text; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 500 }); font.pixelSize: 13 }
                                 Text { Layout.fillWidth: true; textFormat: Text.PlainText; elide: Text.ElideMiddle; color: Theme.textFaint; font.family: Theme.monoFont; font.pixelSize: 10
-                                       text: !card.entry ? "" : card.file ? (card.entry.exists ? card.entry.value : "introuvable · " + card.entry.value) : card.entry.kind === "link" ? "lien" : "texte" }
+                                       text: !card.entry ? "" : card.file ? (card.entry.exists ? card.entry.value : qsTr("not found · %1").arg(card.entry.value)) : card.entry.kind === "link" ? qsTr("link") : qsTr("text") }
                             }
-                            IconButton { icon: "copy"; label: "Copier"; visible: hover.hovered; onClicked: Saturn.ask("shelf", "copy", { id: card.modelData }) }
-                            IconButton { icon: card.file ? "folder" : "external-link"; label: card.file ? "Montrer dans le dossier" : "Ouvrir"; visible: hover.hovered && card.entry && card.entry.kind !== "text"
+                            IconButton { icon: "copy"; label: qsTr("Copy"); visible: hover.hovered; onClicked: Saturn.ask("shelf", "copy", { id: card.modelData }) }
+                            IconButton { icon: card.file ? "folder" : "external-link"; label: card.file ? qsTr("Show in folder") : qsTr("Open"); visible: hover.hovered && card.entry && card.entry.kind !== "text"
                                          onClicked: Saturn.ask("shelf", card.file ? "reveal" : "open", { id: card.modelData }) }
-                            IconButton { icon: "x"; label: "Retirer"; visible: hover.hovered; onClicked: Saturn.ask("shelf", "remove", { id: card.modelData }) }
+                            IconButton { icon: "x"; label: qsTr("Remove"); visible: hover.hovered; onClicked: Saturn.ask("shelf", "remove", { id: card.modelData }) }
                         }
                         TapHandler { acceptedButtons: Qt.LeftButton; onDoubleTapped: if (card.entry && card.entry.kind !== "text") Saturn.ask("shelf", "open", { id: card.modelData }) }
                     }

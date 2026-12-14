@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 from gi.repository import Gio
 
+from saturn import i18n
 from saturn.config import Config
 from saturn.errors import ActionError
 from saturn.manager import ModuleManager
@@ -18,12 +19,24 @@ from saturn.registry import Registry
 
 
 @pytest.mark.parametrize(("text", "expected"), [
-    ("2+2", "4"), ("12 000 * 1,5", "18 000"), ("20% de 150", "30"), ("150 + 20%", "180"), ("2^10", "1 024"),
-    ("5!", "120"), ("max(3;7)", "7"), ("(1,5+2)×3", "10,5"), ("0.1+0.2", "0,3"), ("-5+3", "-2"), ("10/4 =", "2,5"),
+    ("2+2", "4"), ("12,000 * 1.5", "18,000"), ("max(1,2)+1", "3"), ("12 000 * 1,5", "18,000"), ("20% de 150", "30"), ("20% of 150", "30"), ("150 + 20%", "180"),
+    ("2^10", "1,024"), ("5!", "120"), ("max(3;7)", "7"), ("(1,5+2)×3", "10.5"), ("0.1+0.2", "0.3"), ("-5+3", "-2"),
+    ("10/4 =", "2.5"),
 ])
 def test_calculations(text: str, expected: str) -> None:
     value = calc.evaluate(text)
     assert value is not None and calc.show(value) == expected
+
+
+@pytest.mark.parametrize(("text", "expected", "pasted"), [
+    ("12 000 * 1,5", "18 000", "18000"), ("20% de 150", "30", "30"), ("2^10", "1 024", "1024"),
+    ("(1,5+2)×3", "10,5", "10,5"), ("0.1+0.2", "0,3", "0,3"), ("10/4 =", "2,5", "2,5"),
+])
+def test_calculations_in_french(text: str, expected: str, pasted: str) -> None:
+    # En français : virgule décimale, espace fine insécable entre les milliers.
+    i18n.set_language("fr")
+    value = calc.evaluate(text)
+    assert value is not None and calc.show(value) == expected and calc.plain(value) == pasted
 
 
 @pytest.mark.parametrize("text", [
@@ -37,12 +50,22 @@ def test_not_calculations(text: str) -> None:
 
 
 @pytest.mark.parametrize(("text", "value", "unit"), [
-    ("10 km en miles", 6.2137119, "mi"), ("72 F en C", 22.2222, "°C"), ("3 Go en Mio", 2861.0229, "Mio"), ("2 h en min", 120, "min"),
+    ("10 km en miles", 6.2137119, "mi"), ("72 F en C", 22.2222, "°C"), ("3 Go en Mio", 2861.0229, "MiB"), ("2 h en min", 120, "min"),
     ("100 cm en pouces", 39.370079, "in"), ("255 en hex", "0xff", ""), ("0xff en décimal", "255", ""), ("90 km/h → m/s", 25, "m/s"),
-    ("1 mo en ko", 1000, "ko"), ("1 h to s", 3600, "s"),
+    ("1 mo en ko", 1000, "kB"), ("1 h to s", 3600, "s"), ("3 GB to MiB", 2861.0229, "MiB"), ("1 MB in kB", 1000, "kB"),
 ])
 def test_conversions(text: str, value: Any, unit: str) -> None:
     assert calc.convert(text) == (value, unit)
+
+
+@pytest.mark.parametrize(("text", "value", "unit", "shown"), [
+    ("3 Go en Mio", 2861.0229, "MiB", "Mio"), ("1 mo en ko", 1000, "kB", "ko"), ("2 minutes en secondes", 120, "s", "s"),
+    ("2 heures vers minutes", 120, "min", "min"), ("100 cm en pouces", 39.370079, "in", "in"),
+])
+def test_conversions_in_french(text: str, value: Any, unit: str, shown: str) -> None:
+    # Les mots français restent compris ; l'unité, en anglais, est traduite à l'affichage.
+    i18n.set_language("fr")
+    assert calc.convert(text) == (value, unit) and i18n.translated(unit) == shown
 
 
 @pytest.mark.parametrize("text", ["5 kg en m", "chien en chat", "en", "10 en", "bonjour", "10 km en zzz"])
@@ -70,6 +93,10 @@ def test_file_index(tmp_path: Path) -> None:
 
 def test_expand() -> None:
     now = time.strptime("2026-12-01 09:05", "%Y-%m-%d %H:%M")
+    assert expand("On {date} at {time}, {day} {other}", now) == "On 01/12/2026 at 09:05, Tuesday 1 December 2026 {other}"
+    # Les anciens noms français des variables restent compris, et le jour suit la langue.
+    assert expand("Le {date} à {heure}, {jour} {autre}", now) == "Le 01/12/2026 à 09:05, Tuesday 1 December 2026 {autre}"
+    i18n.set_language("fr")
     assert expand("Le {date} à {heure}, {jour} {autre}", now) == "Le 01/12/2026 à 09:05, mardi 1 décembre 2026 {autre}"
 
 

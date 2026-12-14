@@ -26,7 +26,8 @@ saturn = "saturn.ui.app:main"
 include = ["saturn*"]
 
 [tool.setuptools.package-data]
-"saturn.ui" = ["qml/*.qml"]
+"saturn" = ["locales/*.json"]
+"saturn.ui" = ["qml/*.qml", "qml/*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

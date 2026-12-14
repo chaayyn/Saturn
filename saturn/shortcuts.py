@@ -16,7 +16,10 @@ import logging
 import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
+
+from saturn.i18n import N_, tr, translated
 
 log = logging.getLogger(__name__)
 
@@ -37,45 +40,45 @@ def _windows(*rows: tuple[str, str, str]) -> tuple[Shortcut, ...]:
 
 
 SHORTCUTS: tuple[Shortcut, ...] = (
-    Shortcut("island", "island", "shortcut", "Ouvrir ou fermer l'îlot", "<Super><Shift>i", "saturn --island"),
-    Shortcut("command-bar", "command_bar", "shortcut", "Ouvrir la barre de commande", "<Super><Shift>k",
+    Shortcut("island", "island", "shortcut", N_("Open or close the island"), "<Super><Shift>i", "saturn --island"),
+    Shortcut("command-bar", "command_bar", "shortcut", N_("Open the command bar"), "<Super><Shift>k",
              "saturn --command"),
-    Shortcut("clipboard-history", "clipboard", "shortcut", "Ouvrir l'historique", "<Super><Shift>v", "saturn --clipboard"),
-    Shortcut("paste-plain", "paste_plain", "shortcut", "Coller en texte brut", "<Super><Alt>v", "saturn --paste-plain"),
-    Shortcut("paste-image", "paste_plain", "shortcut_image", "Enregistrer l'image copiée", "<Super><Alt>i",
+    Shortcut("clipboard-history", "clipboard", "shortcut", N_("Open the history"), "<Super><Shift>v", "saturn --clipboard"),
+    Shortcut("paste-plain", "paste_plain", "shortcut", N_("Paste as plain text"), "<Super><Alt>v", "saturn --paste-plain"),
+    Shortcut("paste-image", "paste_plain", "shortcut_image", N_("Save the copied image"), "<Super><Alt>i",
              "saturn --call paste_plain.save_image"),
-    Shortcut("scratchpad", "scratchpad", "shortcut", "Ouvrir le bloc-notes", "<Super><Shift>n", "saturn --scratchpad"),
-    Shortcut("shelf", "shelf", "shortcut", "Ouvrir l'étagère", "<Super><Shift>f", "saturn --open shelf"),
-    Shortcut("color-picker", "color_picker", "shortcut", "Prélever une couleur", "<Super><Shift>c", "saturn --pick"),
-    Shortcut("capture-area", "capture", "shortcut_area", "Capturer une zone", "<Super><Shift>s",
+    Shortcut("scratchpad", "scratchpad", "shortcut", N_("Open the scratchpad"), "<Super><Shift>n", "saturn --scratchpad"),
+    Shortcut("shelf", "shelf", "shortcut", N_("Open the shelf"), "<Super><Shift>f", "saturn --open shelf"),
+    Shortcut("color-picker", "color_picker", "shortcut", N_("Pick a color"), "<Super><Shift>c", "saturn --pick"),
+    Shortcut("capture-area", "capture", "shortcut_area", N_("Capture an area"), "<Super><Shift>s",
              "saturn --call capture.area"),
-    Shortcut("capture-window", "capture", "shortcut_window", "Capturer une fenêtre", "", "saturn --call capture.window"),
-    Shortcut("capture-screen", "capture", "shortcut_screen", "Capturer tout l'écran", "", "saturn --call capture.screen"),
-    Shortcut("capture-text", "capture", "shortcut_text", "Copier le texte à l'écran", "<Super><Shift>t",
+    Shortcut("capture-window", "capture", "shortcut_window", N_("Capture a window"), "", "saturn --call capture.window"),
+    Shortcut("capture-screen", "capture", "shortcut_screen", N_("Capture the whole screen"), "", "saturn --call capture.screen"),
+    Shortcut("capture-text", "capture", "shortcut_text", N_("Copy text on screen"), "<Super><Shift>t",
              "saturn --call capture.text"),
-    Shortcut("record-screen", "recorder", "shortcut", "Enregistrer l'écran, ou arrêter", "<Super><Shift>r",
+    Shortcut("record-screen", "recorder", "shortcut", N_("Record the screen, or stop"), "<Super><Shift>r",
              "saturn --call recorder.toggle"),
-    Shortcut("record-area", "recorder", "shortcut_area", "Enregistrer une zone", "", "saturn --call recorder.area"),
-    Shortcut("next-output", "audio", "shortcut_next_output", "Sortie audio suivante", "<Super><Shift>o",
+    Shortcut("record-area", "recorder", "shortcut_area", N_("Record an area"), "", "saturn --call recorder.area"),
+    Shortcut("next-output", "audio", "shortcut_next_output", N_("Next audio output"), "<Super><Shift>o",
              "saturn --call audio.next_output"),
-    Shortcut("keep-awake", "keep_awake", "shortcut", "Rester éveillé, ou arrêter", "", "saturn --call keep_awake.toggle"),
-    Shortcut("cleaning", "cleaning", "shortcut", "Lancer le mode nettoyage", "", "saturn --clean"),
-    Shortcut("radial", "radial", "shortcut", "Ouvrir le menu radial", "<Super><Shift>a"),
-    Shortcut("window-switcher", "windows", "shortcut_switcher", "Sélecteur de fenêtres", "<Super><Shift>w"),
+    Shortcut("keep-awake", "keep_awake", "shortcut", N_("Stay awake, or stop"), "", "saturn --call keep_awake.toggle"),
+    Shortcut("cleaning", "cleaning", "shortcut", N_("Start cleaning mode"), "", "saturn --clean"),
+    Shortcut("radial", "radial", "shortcut", N_("Open the radial menu"), "<Super><Shift>a"),
+    Shortcut("window-switcher", "windows", "shortcut_switcher", N_("Window switcher"), "<Super><Shift>w"),
     *_windows(
-        ("left", "Moitié gauche", "<Control><Super>Left"),
-        ("right", "Moitié droite", "<Control><Super>Right"),
-        ("maximize", "Agrandir", "<Control><Super>Up"),
-        ("center", "Centrer", "<Control><Super>Down"),
-        ("top-left", "Quart haut gauche", "<Control><Super>u"),
-        ("top-right", "Quart haut droit", "<Control><Super>i"),
-        ("bottom-left", "Quart bas gauche", "<Control><Super>j"),
-        ("bottom-right", "Quart bas droit", "<Control><Super>k"),
-        ("third-left", "Tiers gauche", "<Control><Super>e"),
-        ("third-center", "Tiers central", "<Control><Super>r"),
-        ("third-right", "Tiers droit", "<Control><Super>t"),
-        ("restore", "Remettre la fenêtre en place", "<Control><Super>BackSpace"),
-        ("next-monitor", "Écran suivant", "<Control><Super>n"),
+        ("left", N_("Left half"), "<Control><Super>Left"),
+        ("right", N_("Right half"), "<Control><Super>Right"),
+        ("maximize", N_("Maximize"), "<Control><Super>Up"),
+        ("center", N_("Center"), "<Control><Super>Down"),
+        ("top-left", N_("Top left quarter"), "<Control><Super>u"),
+        ("top-right", N_("Top right quarter"), "<Control><Super>i"),
+        ("bottom-left", N_("Bottom left quarter"), "<Control><Super>j"),
+        ("bottom-right", N_("Bottom right quarter"), "<Control><Super>k"),
+        ("third-left", N_("Left third"), "<Control><Super>e"),
+        ("third-center", N_("Center third"), "<Control><Super>r"),
+        ("third-right", N_("Right third"), "<Control><Super>t"),
+        ("restore", N_("Restore the window"), "<Control><Super>BackSpace"),
+        ("next-monitor", N_("Next display"), "<Control><Super>n"),
     ),
 )
 
@@ -88,16 +91,31 @@ def find(module_id: str, key: str) -> Shortcut | None:
     return next((s for s in SHORTCUTS if s.module == module_id and s.key == key), None)
 
 
+@cache
+def _action_shortcut() -> type:
+    from saturn.settings import Setting  # noqa: PLC0415 - évite une importation circulaire
+
+    class ActionShortcut(Setting):
+        """One of several shortcuts of a module: "Shortcut: capture an area", in the current language."""
+
+        def describe(self) -> dict:
+            info = super().describe()
+            action = translated(self.label)
+            info["label"] = tr("Shortcut: {action}", action=action[:1].lower() + action[1:])
+            return info
+
+    return ActionShortcut
+
+
 def settings_for(module_id: str) -> tuple:
     """Les réglages ``shortcut`` d'un module, à ajouter à son manifeste."""
     from saturn.settings import Setting, SettingType  # noqa: PLC0415 - évite une importation circulaire
 
+    ActionShortcut = _action_shortcut()  # noqa: N806
     rows = for_module(module_id)
-    return tuple(
-        Setting(s.key, SettingType.SHORTCUT, s.default, "Raccourci" if len(rows) == 1 else f"Raccourci : {s.label[0].lower()}{s.label[1:]}",
-                s.label if len(rows) == 1 else "")
-        for s in rows
-    )
+    if len(rows) == 1:
+        return tuple(Setting(s.key, SettingType.SHORTCUT, s.default, N_("Shortcut"), s.label) for s in rows)
+    return tuple(ActionShortcut(s.key, SettingType.SHORTCUT, s.default, s.label) for s in rows)
 
 
 # -- écriture ------------------------------------------------------------------------------------------
@@ -106,11 +124,12 @@ ACCELERATOR = re.compile(r"(?:<[A-Za-z0-9_]+>)*[A-Za-z0-9_]+")
 _ALIASES = {"primary": "control", "ctrl": "control", "ctl": "control", "mod1": "alt", "mod4": "super",
             "meta": "super", "hyper": "super"}
 _MOD_ORDER = ("control", "super", "alt", "shift")
-_MOD_LABELS = {"control": "Ctrl", "super": "Super", "alt": "Alt", "shift": "Maj"}
+_MOD_LABELS = {"control": "Ctrl", "super": "Super", "alt": "Alt", "shift": N_("Shift")}
 _KEY_LABELS = {
-    "left": "←", "right": "→", "up": "↑", "down": "↓", "backspace": "Retour arrière", "return": "Entrée",
-    "space": "Espace", "tab": "Tab", "escape": "Échap", "delete": "Suppr", "insert": "Inser", "home": "Début",
-    "end": "Fin", "page_up": "Page préc.", "page_down": "Page suiv.", "print": "Impr. écran",
+    "left": "←", "right": "→", "up": "↑", "down": "↓", "backspace": N_("Backspace"), "return": N_("Enter"),
+    "space": N_("Space"), "tab": "Tab", "escape": N_("Esc"), "delete": N_("Del"), "insert": N_("Ins"),
+    "home": N_("Home"), "end": N_("End"), "page_up": N_("Page Up"), "page_down": N_("Page Down"),
+    "print": N_("Print Screen"),
     "minus": "-", "equal": "=", "comma": ",", "period": ".", "slash": "/", "semicolon": ";",
     "apostrophe": "'", "bracketleft": "[", "bracketright": "]", "backslash": "\\", "grave": "`",
 }
@@ -151,9 +170,9 @@ def display(accel: str) -> str:
     if parsed is None:
         return ""
     mods, key = parsed
-    names = [_MOD_LABELS.get(m, m.capitalize()) for m in _MOD_ORDER if m in mods]
+    names = [translated(_MOD_LABELS.get(m, m.capitalize())) for m in _MOD_ORDER if m in mods]
     names += sorted(m.capitalize() for m in mods if m not in _MOD_LABELS)
-    names.append(_KEY_LABELS.get(key, key.upper() if len(key) == 1 else key.replace("_", " ").title()))
+    names.append(translated(_KEY_LABELS.get(key, key.upper() if len(key) == 1 else key.replace("_", " ").title())))
     return " + ".join(names)
 
 
@@ -241,7 +260,7 @@ def system_bindings(extension_dirs: Iterable[Path] | None = None) -> list[Bindin
     source = Gio.SettingsSchemaSource.get_default()
     try:
         for schema_id in GNOME_SCHEMAS:
-            found += _from_schema(source, schema_id, lambda key, _s: f"GNOME : {key.get_summary() or key.get_name()}")
+            found += _from_schema(source, schema_id, lambda key, _s: tr("GNOME: {action}", action=key.get_summary() or key.get_name()))
         media = source.lookup("org.gnome.settings-daemon.plugins.media-keys", True) if source else None
         if media is not None and media.has_key("custom-keybindings"):
             for path in Gio.Settings.new("org.gnome.settings-daemon.plugins.media-keys").get_strv("custom-keybindings"):
@@ -251,7 +270,7 @@ def system_bindings(extension_dirs: Iterable[Path] | None = None) -> list[Bindin
                 settings = Gio.Settings.new_full(custom, None, path)
                 accel = settings.get_string("binding")
                 if parse(accel) is not None:
-                    found.append(Binding(accel, f"Raccourci personnalisé : {settings.get_string('name')}"))
+                    found.append(Binding(accel, tr("Custom shortcut: {name}", name=settings.get_string("name"))))
         found += _extension_bindings(source, extension_dirs)
     except Exception:  # noqa: BLE001 - un schéma mal formé ne doit pas casser les Réglages
         log.exception("Lecture des raccourcis du système")
@@ -287,7 +306,7 @@ def _extension_bindings(source, extension_dirs: Iterable[Path] | None) -> list[B
             ids = local.list_schemas(False)[0] if local is not None else []
             for schema_id in ids:
                 if schema_id != OWN_SCHEMA:
-                    found += _from_schema(local, schema_id, lambda _k, _s, n=name: f"Extension {n}")
+                    found += _from_schema(local, schema_id, lambda _k, _s, n=name: tr("{name} extension", name=n))
     return found
 
 
@@ -299,7 +318,7 @@ def conflicts(values: dict[tuple[str, str], str], system: Iterable[Binding] = ()
         mine = values.get((shortcut.module, shortcut.key), shortcut.default)
         if not mine:
             continue
-        who = [f"Saturn : {other.label}" for other in SHORTCUTS
+        who = [tr("Saturn: {action}", action=translated(other.label)) for other in SHORTCUTS
                if other is not shortcut and same(mine, values.get((other.module, other.key), other.default))]
         who += sorted({b.owner for b in system if same(mine, b.accel)})
         if who:

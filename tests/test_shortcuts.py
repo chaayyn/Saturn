@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from saturn import shortcuts
+from saturn import i18n, shortcuts
 from saturn.errors import InvalidSettingError
 from saturn.settings import Setting, SettingType
 
@@ -46,8 +46,13 @@ def test_parse_same_display() -> None:
     assert not shortcuts.same("<Super>r", "<Super><Shift>r")
     assert not shortcuts.same("", "")
     assert shortcuts.display("<Control><Super>Left") == "Ctrl + Super + ←"
-    assert shortcuts.display("<Shift><Super>r") == "Super + Maj + R"
+    assert shortcuts.display("<Shift><Super>r") == "Super + Shift + R"
+    assert shortcuts.display("<Alt>Return") == "Alt + Enter"
     assert shortcuts.display("") == ""
+    # Les noms de touches suivent la langue.
+    i18n.set_language("fr")
+    assert shortcuts.display("<Shift><Super>r") == "Super + Maj + R"
+    assert shortcuts.display("<Alt>Return") == "Alt + Entrée"
 
 
 @pytest.mark.parametrize(("accel", "ok"), [
@@ -75,13 +80,15 @@ def test_qt_keys() -> None:
 
 def test_conflicts_inside_saturn_and_with_the_system() -> None:
     values = {("capture", "shortcut_window"): "<Super><Shift>r"}  # même que l'enregistrement
-    system = [shortcuts.Binding("<Super><Shift>c", "GNOME : Pipette système")]
+    system = [shortcuts.Binding("<Super><Shift>c", "GNOME: System color picker")]
     found = shortcuts.conflicts(values, system)
-    assert found[("capture", "shortcut_window")] == ["Saturn : Enregistrer l'écran, ou arrêter"]
-    assert found[("recorder", "shortcut")] == ["Saturn : Capturer une fenêtre"]
-    assert found[("color_picker", "shortcut")] == ["GNOME : Pipette système"]
+    assert found[("capture", "shortcut_window")] == ["Saturn: Record the screen, or stop"]
+    assert found[("recorder", "shortcut")] == ["Saturn: Capture a window"]
+    assert found[("color_picker", "shortcut")] == ["GNOME: System color picker"]
     assert ("island", "shortcut") not in found
     assert shortcuts.conflicts({("color_picker", "shortcut"): ""}, system).get(("color_picker", "shortcut")) is None
+    i18n.set_language("fr")  # en français, l'espace avant les deux-points
+    assert shortcuts.conflicts(values, [])[("capture", "shortcut_window")] == ["Saturn : Enregistrer l'écran, ou arrêter"]
 
 
 @pytest.mark.skipif(shutil.which("glib-compile-schemas") is None, reason="glib-compile-schemas absent")
@@ -113,8 +120,8 @@ def test_other_extensions_are_read(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     if source is None or source.lookup("org.gnome.shell", True) is None:
         pytest.skip("schéma org.gnome.shell absent")
     found = shortcuts._extension_bindings(source, [tmp_path])
-    assert [(b.accel, b.owner) for b in found] == [("<Shift><Super>s", "Extension Outil d'exemple")]
-    assert shortcuts.conflicts({}, found)[("capture", "shortcut_area")] == ["Extension Outil d'exemple"]
+    assert [(b.accel, b.owner) for b in found] == [("<Shift><Super>s", "Outil d'exemple extension")]
+    assert shortcuts.conflicts({}, found)[("capture", "shortcut_area")] == ["Outil d'exemple extension"]
 
 
 def test_system_bindings_never_fail() -> None:

@@ -16,6 +16,8 @@ import sys
 from collections.abc import Iterator
 from pathlib import Path
 
+from saturn.i18n import N_
+
 WIDTH = 640
 FPS = 30
 #: Coins arrondis de l'image, en pixels.
@@ -65,7 +67,7 @@ class Capture:
         self.loop = GLib.MainLoop()
         self.pipeline = None
         self.shape: tuple[int, int] | None = None
-        self.error = "La caméra ne répond pas"
+        self.error = N_("The camera is not responding")  # traduit par le module
         self.code = 1
 
     def run(self) -> int:

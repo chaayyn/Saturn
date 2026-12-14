@@ -25,14 +25,14 @@ ColumnLayout {
             TapHandler { onTapped: { Saturn.copyEntry(entry.modelData.id); section.used() } }
         }
     }
-    Text { visible: Saturn.clipboardActive && Saturn.recentClips.length === 0; text: "L'historique est vide"; color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 11 }
+    Text { visible: Saturn.clipboardActive && Saturn.recentClips.length === 0; text: qsTr("History is empty"); color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 11 }
     RowLayout {
         Layout.fillWidth: true
         Layout.topMargin: 4
         spacing: 6
-        ActionButton { Layout.fillWidth: true; visible: Saturn.clipboardActive; compact: true; text: "Historique"; onClicked: { section.used(); Saturn.openClipboard() } }
-        ActionButton { Layout.fillWidth: true; visible: Saturn.running("paste_plain", Saturn.modulesRevision); compact: true; text: "Coller brut"; onClicked: { section.used(); Saturn.runAction("paste_plain", "paste") } }
-        ActionButton { Layout.fillWidth: true; visible: Saturn.running("clipboard_clear", Saturn.modulesRevision); compact: true; text: "Vider"; onClicked: Saturn.runAction("clipboard_clear", "clear") }
+        ActionButton { Layout.fillWidth: true; visible: Saturn.clipboardActive; compact: true; text: qsTr("History"); onClicked: { section.used(); Saturn.openClipboard() } }
+        ActionButton { Layout.fillWidth: true; visible: Saturn.running("paste_plain", Saturn.modulesRevision); compact: true; text: qsTr("Paste plain"); onClicked: { section.used(); Saturn.runAction("paste_plain", "paste") } }
+        ActionButton { Layout.fillWidth: true; visible: Saturn.running("clipboard_clear", Saturn.modulesRevision); compact: true; text: qsTr("Empty"); onClicked: Saturn.runAction("clipboard_clear", "clear") }
     }
 
     // Extraits de texte.
@@ -45,7 +45,7 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: 30
             Accessible.role: Accessible.Button
-            Accessible.name: "Insérer : " + modelData.title
+            Accessible.name: qsTr("Insert: %1").arg(modelData.title)
             Rectangle { anchors.fill: parent; radius: 8; color: snippetHover.hovered ? Theme.surfaceRaised : "transparent"; Behavior on color { ColorAnimation { duration: Theme.durationFast; easing.type: Easing.OutExpo } } }
             Icon { x: 8; anchors.verticalCenter: parent.verticalCenter; size: 13; tint: Theme.textFaint; name: "text-quote" }
             Text { x: 30; width: parent.width - 100; anchors.verticalCenter: parent.verticalCenter; text: snippet.modelData.title; color: Theme.text; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12; elide: Text.ElideRight; textFormat: Text.PlainText }

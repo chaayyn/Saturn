@@ -54,7 +54,7 @@ ColumnLayout {
                     font.family: Theme.monoFont
                     font.pixelSize: 13
                     Accessible.role: Accessible.Button
-                    Accessible.name: "Retirer " + chip.modelData
+                    Accessible.name: qsTr("Remove %1").arg(chip.modelData)
 
                     HoverHandler { id: removeHover; cursorShape: Qt.PointingHandCursor }
                     TapHandler {
@@ -76,7 +76,7 @@ ColumnLayout {
         TextInputField {
             id: input
             Layout.fillWidth: true
-            placeholderText: "Ajouter, puis Entrée"
+            placeholderText: qsTr("Add, then Enter")
             onAccepted: add()
             function add() {
                 const value = text.trim()
@@ -89,7 +89,7 @@ ColumnLayout {
             }
         }
         ActionButton {
-            text: "Ajouter"
+            text: qsTr("Add")
             compact: true
             enabled: input.text.trim().length > 0
             onClicked: input.add()

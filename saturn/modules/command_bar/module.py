@@ -10,6 +10,7 @@ from typing import Any
 from gi.repository import Gio, GLib
 
 from saturn.errors import ActionError, SaturnError
+from saturn.i18n import N_, tr, translated
 from saturn.module import Module, action
 from saturn.modules.color_picker.copier import copy_text
 from saturn.modules.command_bar import calc, files
@@ -19,7 +20,12 @@ MAX_RESULTS = 30
 #: L'index des fichiers est refait quand il vieillit, et oublié quand on ne s'en sert plus.
 INDEX_AGE = 300.0
 INDEX_IDLE = 600.0
-TIMER = re.compile(r"^(?:minuteur|timer|rappel)\s+(\d+(?:[.,]\d+)?)\s*(s|sec|secondes?|m|min|minutes?|h|heures?)?\s*(.*)$", re.IGNORECASE)
+TIMER = re.compile(  # i18n: input
+    r"^(?:minuteur|timer|rappel|reminder)\s+(\d+(?:[.,]\d+)?)\s*"  # i18n: input
+    r"(?:(secondes?|seconds?|secs?|s|minutes?|mins?|m|heures?|hours?|hrs?|h)\b)?\s*(.*)$",  # i18n: input
+    re.IGNORECASE,
+)
+SETTINGS_LABEL = N_("Saturn settings")
 SCHEMA = "CREATE TABLE IF NOT EXISTS used (id TEXT PRIMARY KEY, count INTEGER NOT NULL, last REAL NOT NULL)"
 
 
@@ -109,14 +115,14 @@ class CommandBarModule(Module):
         elif kind == "file":
             path = Path(target)
             if not path.is_absolute() or not path.exists():
-                raise ActionError("Ce fichier n'existe plus")
+                raise ActionError(tr("This file no longer exists"))
             self._open(path.parent if params.get("folder") else path)
         elif kind == "text":
             if not await copy_text(self.ctx, target):
-                raise ActionError("Rien ne permet d'écrire le presse-papiers ici")
+                raise ActionError(tr("Nothing can write to the clipboard here"))
             return {"text": target}
         else:
-            raise ActionError("Résultat inconnu")
+            raise ActionError(tr("Unknown result"))
         self._remember(result_id)
         return {}
 
@@ -139,11 +145,12 @@ class CommandBarModule(Module):
             value, unit = converted
             text = value if isinstance(value, str) else calc.show(value)
             copied = value if isinstance(value, str) else calc.plain(value)
-            return [self._result(f"text:{copied}", "text", f"{text} {unit}".strip(), "Conversion  ·  Entrée pour copier", "arrow-right-left", 200)]
+            title = f"{text} {translated(unit) if unit else ''}".strip()
+            return [self._result(f"text:{copied}", "text", title, tr("Conversion  ·  Enter to copy"), "arrow-right-left", 200)]
         value = calc.evaluate(query)
         if value is None:
             return []
-        return [self._result(f"text:{calc.plain(value)}", "text", calc.show(value), "Calcul  ·  Entrée pour copier", "calculator", 200)]
+        return [self._result(f"text:{calc.plain(value)}", "text", calc.show(value), tr("Calculation  ·  Enter to copy"), "calculator", 200)]
 
     def _timers(self, query: str) -> list[dict[str, Any]]:
         found = TIMER.match(query)
@@ -156,7 +163,8 @@ class CommandBarModule(Module):
             return []
         label = found[3].strip()[:60]
         name = {"s": "s", "m": "min", "h": "h"}[unit]
-        return [self._result("timer", "timer", f"Minuteur de {calc.show(amount)} {name}", label or "Démarrer", "timer", 180,
+        title = tr("{amount} {unit} timer", amount=calc.show(amount), unit=name)
+        return [self._result("timer", "timer", title, label or tr("Start"), "timer", 180,
                              seconds=float(seconds), label=label)]
 
     def _all_apps(self) -> list[dict[str, str]]:
@@ -187,7 +195,7 @@ class CommandBarModule(Module):
                 other = max(match(app["generic"], words), match(app["keywords"], words))
                 score = other * 0.5
             if score:
-                found.append(self._result(f"app:{app['id']}", "app", app["name"], app["generic"] or app["about"] or "Application",
+                found.append(self._result(f"app:{app['id']}", "app", app["name"], app["generic"] or app["about"] or tr("Application"),
                                           "", 60 + score, gicon=app["icon"]))
         return found
 
@@ -199,14 +207,17 @@ class CommandBarModule(Module):
                 continue
             if item.modules and not any(self.ctx.is_module_running(module) for module in item.modules):
                 continue
-            score = match(item.label, words)
+            # Le libellé se cherche dans la langue choisie, et aussi en anglais.
+            label = translated(item.label)
+            score = max(match(label, words), match(item.label, words))
             if score:
                 found.append(self._result(
-                    f"item:{item.id}", "item", item.label, "Saturn", item.icon, 50 + score,
-                    item={"id": item.id, "label": item.label, "icon": item.icon, "kind": item.kind, "target": item.target}))
-        score = match("Réglages de Saturn", words)
+                    f"item:{item.id}", "item", label, "Saturn", item.icon, 50 + score,
+                    item={"id": item.id, "label": label, "icon": item.icon, "kind": item.kind, "target": item.target}))
+        label = translated(SETTINGS_LABEL)
+        score = max(match(label, words), match(SETTINGS_LABEL, words))
         if score:
-            found.append(self._result("settings:", "settings", "Réglages de Saturn", "Saturn", "settings", 45 + score, target=""))
+            found.append(self._result("settings:", "settings", label, "Saturn", "settings", 45 + score, target=""))
         return found
 
     async def _snippets(self, query: str, words: list[str]) -> list[dict[str, Any]]:
@@ -231,7 +242,7 @@ class CommandBarModule(Module):
             self.ctx.log.debug("Historique : %s", exc)
             return []
         return [
-            self._result(f"clip:{item['id']}", "clip", item.get("preview") or "—", "Historique du presse-papiers", "clipboard",
+            self._result(f"clip:{item['id']}", "clip", item.get("preview") or "—", tr("Clipboard history"), "clipboard",
                          30 - rank, clip=int(item["id"]))
             for rank, item in enumerate(items)
         ]
@@ -253,7 +264,7 @@ class CommandBarModule(Module):
         apps = {f"app:{app['id']}": app for app in self._all_apps()}
         rows = self._db.execute("SELECT id FROM used ORDER BY count DESC, last DESC LIMIT 40").fetchall()
         return [
-            self._result(row["id"], "app", apps[row["id"]]["name"], apps[row["id"]]["generic"] or "Application", "", 0,
+            self._result(row["id"], "app", apps[row["id"]]["name"], apps[row["id"]]["generic"] or tr("Application"), "", 0,
                          gicon=apps[row["id"]]["icon"])
             for row in rows if row["id"] in apps
         ][:6]
@@ -297,7 +308,7 @@ class CommandBarModule(Module):
     def _launch(self, app_id: str) -> None:
         app = next((a for a in Gio.AppInfo.get_all() if a.get_id() == app_id), None)
         if app is None:
-            raise ActionError("Application introuvable")
+            raise ActionError(tr("Application not found"))
         try:
             app.launch([], None)
         except GLib.Error as exc:

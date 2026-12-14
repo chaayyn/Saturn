@@ -6,6 +6,7 @@ import time
 from typing import Any
 
 from saturn.errors import ActionError
+from saturn.i18n import tr, translated
 from saturn.module import Module, action
 from saturn.modules.clean_url.cleaner import looks_like_url
 from saturn.modules.clipboard import backends
@@ -19,7 +20,7 @@ MAX_PAGE = 500
 def _entry_id(params: dict[str, Any]) -> int:
     value = params.get("id")
     if isinstance(value, bool) or not isinstance(value, int):
-        raise ActionError("Paramètre « id » (entier) requis")
+        raise ActionError(tr("Parameter “id” (integer) required"))
     return value
 
 
@@ -34,6 +35,9 @@ class ClipboardModule(Module):
         self.ctx.log.info("Presse-papiers suivi via %s", self.backend.name)
         await self.backend.start()
         self._prune()
+
+    def on_language_changed(self) -> None:
+        self.backend.show_notice()
 
     async def stop(self) -> None:
         for task in list(self._tasks):
@@ -59,15 +63,15 @@ class ClipboardModule(Module):
 
     def _log_failure(self, task: asyncio.Task[Any]) -> None:
         if not task.cancelled() and task.exception() is not None:
-            self.ctx.log.error("Copie non enregistrée", exc_info=task.exception())
+            self.ctx.log.error("Copy not saved", exc_info=task.exception())
 
     async def _handle(self, content: ClipContent, mimes: tuple[str, ...]) -> None:
         settings = self.ctx.settings
         if settings["ignore_secrets"]:
             reason = secret_reason(content.text, mimes)
             if reason:
-                self.ctx.log.info("Copie ignorée : %s", reason)
-                self.ctx.emit("ignored", {"reason": reason})
+                self.ctx.log.info("Copy ignored: %s", reason)
+                self.ctx.emit("ignored", {"reason": translated(reason)})
                 return
         if content.kind == "image" and not settings["store_images"]:
             return
@@ -105,12 +109,12 @@ class ClipboardModule(Module):
         elif "image" in params:
             image = bytes(params["image"])
             if len(image) > MAX_IMAGE_BYTES:
-                raise ActionError("Image trop grande")
+                raise ActionError(tr("Image too large"))
             content = from_bytes(str(params.get("mime", "image/png")), image)
         elif "uris" in params:
             content = from_bytes(URI_LIST, str(params["uris"]).encode())
         else:
-            raise ActionError("Paramètre « text », « image » ou « uris » requis")
+            raise ActionError(tr("Parameter “text”, “image” or “uris” required"))
         if content is not None:
             self._on_content(content, mimes)
         return {"accepted": content is not None}
@@ -133,7 +137,7 @@ class ClipboardModule(Module):
     def get(self, params: dict[str, Any]) -> dict[str, Any]:
         entry = self.store.get(_entry_id(params))
         if entry is None:
-            raise ActionError("Élément introuvable")
+            raise ActionError(tr("Item not found"))
         return {"entry": entry}
 
     @action()
@@ -141,7 +145,7 @@ class ClipboardModule(Module):
         entry_id = _entry_id(params)
         content = self.store.content(entry_id)
         if content is None:
-            raise ActionError("Élément introuvable")
+            raise ActionError(tr("Item not found"))
         await self.backend.write(content)
         self.store.touch(entry_id)
         self.ctx.emit("history-changed", {"id": entry_id, "new": False})
@@ -151,7 +155,7 @@ class ClipboardModule(Module):
     def pin(self, params: dict[str, Any]) -> dict[str, Any]:
         entry_id = _entry_id(params)
         if not self.store.set_pinned(entry_id, bool(params.get("pinned", True))):
-            raise ActionError("Élément introuvable")
+            raise ActionError(tr("Item not found"))
         self.ctx.emit("history-changed", {"id": entry_id, "new": False})
         return {"pinned": bool(params.get("pinned", True))}
 

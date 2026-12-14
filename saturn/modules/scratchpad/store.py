@@ -7,6 +7,8 @@ import sqlite3
 import time
 from typing import Any
 
+from saturn.i18n import N_, translated
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS notes (
     id INTEGER PRIMARY KEY,
@@ -18,7 +20,7 @@ CREATE TABLE IF NOT EXISTS notes (
 """
 
 MAX_BODY_CHARS = 1_000_000
-UNTITLED = "Sans titre"
+UNTITLED = N_("Untitled")
 _HEADING = re.compile(r"^\s{0,3}#{1,6}\s+")
 
 
@@ -28,7 +30,7 @@ def note_title(body: str) -> str:
         line = _HEADING.sub("", line).strip()
         if line:
             return line[:60]
-    return UNTITLED
+    return translated(UNTITLED)
 
 
 def note_preview(body: str) -> str:
@@ -61,7 +63,7 @@ class NotesStore:
 
     def save(self, note_id: int, body: str, now: float | None = None) -> bool:
         if len(body) > MAX_BODY_CHARS:
-            raise ValueError("Note trop longue")
+            raise ValueError(N_("Note too long"))
         cursor = self.db.execute(
             "UPDATE notes SET body = ?, updated = ? WHERE id = ? AND body != ?",
             (body, time.time() if now is None else now, note_id, body),

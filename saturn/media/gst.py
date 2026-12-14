@@ -14,6 +14,8 @@ import gi
 gi.require_version("Gst", "1.0")
 from gi.repository import Gst  # noqa: E402
 
+from saturn.i18n import tr  # noqa: E402
+
 Gst.init(None)
 
 SECOND = Gst.SECOND
@@ -28,7 +30,7 @@ class MediaError(RuntimeError):
 def _element(kind: str, **props) -> Gst.Element:
     element = Gst.ElementFactory.make(kind, None)
     if element is None:
-        raise MediaError(f"Élément GStreamer absent : {kind}")
+        raise MediaError(tr("GStreamer element missing: {kind}", kind=kind))
     for key, value in props.items():
         element.set_property(key.replace("_", "-"), value)
     return element
@@ -41,7 +43,7 @@ def _wait(pipeline: Gst.Pipeline, timeout: float = LIMIT_SECONDS) -> None:
         pipeline.set_state(Gst.State.PLAYING)
         message = bus.timed_pop_filtered(int(timeout * SECOND), Gst.MessageType.EOS | Gst.MessageType.ERROR)
         if message is None:
-            raise MediaError("Traitement trop long, arrêté")
+            raise MediaError(tr("Processing took too long, stopped"))
         if message.type == Gst.MessageType.ERROR:
             error, _debug = message.parse_error()
             raise MediaError(error.message)
@@ -204,14 +206,14 @@ def _preroll(pipeline: Gst.Pipeline) -> None:
     result, _state, _pending = pipeline.get_state(15 * SECOND)
     if result == Gst.StateChangeReturn.FAILURE:
         pipeline.set_state(Gst.State.NULL)
-        raise MediaError("Fichier illisible")
+        raise MediaError(tr("Unreadable file"))
 
 
 def transcode(source: Path, target: Path, *, start: float | None = None, end: float | None = None,
               width: int | None = None, bitrate: int | None = None, audio: bool = True) -> Path:
     """Coupe (start, end en secondes), réduit (largeur, débit en bit/s) : WebM ou MKV selon ``target``."""
     if start is not None and end is not None and end <= start:
-        raise MediaError("La fin doit venir après le début")
+        raise MediaError(tr("The end must come after the start"))
     pipeline = _transcoder(source, target, width=width, bitrate=bitrate, audio=audio, start=start, end=end)
     _wait(pipeline)
     return target
@@ -255,7 +257,7 @@ def to_gif(source: Path, target: Path, *, width: int = 640, fps: int = 10, start
     _seek(pipeline, start, end if end else (start or 0) + max_seconds)
     _wait(pipeline)
     if not frames:
-        raise MediaError("Aucune image lue dans la vidéo")
+        raise MediaError(tr("No frame read from the video"))
     frames[0].save(target, save_all=True, append_images=frames[1:], duration=round(1000 / fps), loop=0, optimize=True)
     return target
 
@@ -265,5 +267,5 @@ def free_name(folder: Path, stem: str, suffix: str) -> Path:
         target = folder / (f"{stem}{suffix}" if number == 1 else f"{stem} ({number}){suffix}")
         if not target.exists():
             return target
-    raise MediaError("Aucun nom libre")
+    raise MediaError(tr("No free file name"))
 

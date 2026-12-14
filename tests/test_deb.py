@@ -7,6 +7,7 @@ import fnmatch
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -80,7 +81,9 @@ def test_system_layout(unpacked: Path) -> None:
                  f"usr/share/gnome-shell/extensions/{UUID}/metadata.json",
                  f"usr/share/gnome-shell/extensions/{UUID}/schemas/gschemas.compiled",
                  f"usr/share/gnome-shell/extensions/{UUID}/icons/ui/clipboard.svg",
-                 "usr/share/saturn/saturn/ui/qml/Main.qml", "usr/share/saturn/assets/icons/ui/LICENSE",
+                 "usr/share/saturn/saturn/ui/qml/Main.qml", "usr/share/saturn/saturn/ui/qml/Format.js",
+                 "usr/share/saturn/saturn/locales/en.json", "usr/share/saturn/saturn/locales/fr.json",
+                 "usr/share/saturn/assets/icons/ui/LICENSE",
                  "usr/share/doc/saturn/copyright", "etc/xdg/autostart/saturn.desktop"):
         assert (root / path).exists(), path
     # Le code installé est celui du dépôt, sans les tests ni les fichiers compilés.
@@ -91,6 +94,11 @@ def test_system_layout(unpacked: Path) -> None:
     link = root / "usr/share/saturn/assets/fonts/SpaceGrotesk[wght].ttf"
     assert link.is_symlink() and link.resolve() == (root / "usr/share/fonts/truetype/saturn/SpaceGrotesk[wght].ttf")
     assert "OFL-1.1" in (root / "usr/share/doc/saturn/copyright").read_text()
+    # Languages are found next to the installed code, without any build step.
+    found = subprocess.run([sys.executable, "-c", "from saturn import i18n; print(i18n.LOCALES_DIR, [l['id'] for l in i18n.available()])"],
+                           cwd=root, env={**os.environ, "PYTHONPATH": str(root / "usr/share/saturn")},
+                           capture_output=True, text=True, check=True).stdout
+    assert str(root / "usr/share/saturn/saturn/locales") in found and "'fr'" in found
 
 
 @needs_tools

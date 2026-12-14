@@ -26,6 +26,7 @@ from gi.repository import Gio, GLib
 
 from saturn import dbus_async
 from saturn.errors import ActionError
+from saturn.i18n import N_, tr, translated
 from saturn.module import Module, action
 from saturn.modules.brightness.module import backlight_level, set_backlight
 from saturn.modules.displays import sources
@@ -132,7 +133,7 @@ class DisplaysModule(Module):
                 reply = await dbus_async.call(self._bus, MUTTER, MUTTER_PATH, MUTTER, "GetCurrentState", None)
                 monitors = sources.parse_mutter(reply.unpack())
             except GLib.Error as exc:
-                self.ctx.log.info("Liste des écrans indisponible : %s", exc.message)
+                self.ctx.log.info("Display list unavailable: %s", exc.message)
         elif self._session == "x11":
             monitors = sources.parse_xrandr((await _run("xrandr", "--query"))[1])
         elif self._family == "kde":
@@ -157,8 +158,8 @@ class DisplaysModule(Module):
         code, text = await _run("ddcutil", "detect", "--brief", timeout=30)
         displays = sources.parse_ddc_detect(text) if code == 0 else []
         self._ddc_error = "" if code == 0 else (
-            "ddcutil n'a pas accès aux écrans : ajoutez-vous au groupe i2c, puis reconnectez-vous."
-            if "permission" in text.lower() or "i2c" in text.lower() else "ddcutil a échoué")
+            N_("ddcutil cannot access the displays: add yourself to the i2c group, then log in again.")
+            if "permission" in text.lower() or "i2c" in text.lower() else N_("ddcutil failed"))
         found: dict[str, DdcDisplay] = {}
         levels: dict[str, tuple[int, int]] = {}
         for monitor in self._monitors:
@@ -189,7 +190,7 @@ class DisplaysModule(Module):
             if code == 0:
                 self._ddc_levels[monitor_id] = (target, maximum)
             else:
-                self.ctx.log.warning("ddcutil setvcp a échoué (bus %s)", display.bus)
+                self.ctx.log.warning("ddcutil setvcp failed (bus %s)", display.bus)
         self._writers.pop(monitor_id, None)
         self._emit_soon()
 
@@ -219,7 +220,7 @@ class DisplaysModule(Module):
     async def _gamma(self, monitor: Monitor, value: float) -> None:
         code, _ = await _run("xrandr", "--output", monitor.connector, "--brightness", f"{value:.2f}")
         if code != 0:
-            raise ActionError(f"xrandr a refusé de régler {monitor.connector}")
+            raise ActionError(tr("xrandr refused to set {output}", output=monitor.connector))
 
     def _names(self) -> dict[str, str]:
         names = {}
@@ -232,7 +233,7 @@ class DisplaysModule(Module):
     def _find(self, monitor_id: Any) -> Monitor:
         monitor = next((m for m in self._monitors if m.id == monitor_id), None)
         if monitor is None:
-            raise ActionError("Écran introuvable : il a peut-être été débranché")
+            raise ActionError(tr("Display not found: it may have been unplugged"))
         return monitor
 
     def _emit_soon(self) -> None:
@@ -254,7 +255,7 @@ class DisplaysModule(Module):
         monitors = []
         for monitor in self._monitors:
             method = self._method(monitor)
-            default = monitor.label or ("Écran intégré" if monitor.builtin else monitor.connector)
+            default = monitor.label or (tr("Built-in display") if monitor.builtin else monitor.connector)
             monitors.append({
                 "id": monitor.id, "connector": monitor.connector, "builtin": monitor.builtin,
                 "name": names.get(monitor.id, default), "default_name": default,
@@ -263,14 +264,14 @@ class DisplaysModule(Module):
             })
         detecting = self._detecting is not None and not self._detecting.done()
         return {"monitors": monitors, "ddcutil": shutil.which("ddcutil") is not None, "ddc_enabled": self._ddc_on(),
-                "detecting": detecting, "ddc_error": self._ddc_error}
+                "detecting": detecting, "ddc_error": translated(self._ddc_error) if self._ddc_error else ""}
 
     @action("set")
     async def set_level(self, params: dict[str, Any]) -> dict[str, Any]:
         """``id`` et ``value`` de 0 à 1."""
         value = params.get("value")
         if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise ActionError("« value » : nombre de 0 à 1")
+            raise ActionError(tr("\"value\": number from 0 to 1"))
         await self._wait_ready()
         monitor = self._find(params.get("id"))
         method = self._method(monitor)
@@ -289,7 +290,7 @@ class DisplaysModule(Module):
             self._save()
             self._emit_soon()
         else:
-            raise ActionError("Cet écran ne se règle pas ici : installez ddcutil, ou utilisez les réglages du bureau")
+            raise ActionError(tr("This display can't be set here: install ddcutil, or use the desktop settings"))
         return self._status()
 
     @action()
@@ -308,6 +309,9 @@ class DisplaysModule(Module):
         self._detected = False
         self._ensure_detected()
         return self._status()
+
+    def on_language_changed(self) -> None:
+        self.ctx.emit("changed", {})  # names and errors are sent translated: clients read them again
 
     def on_setting_changed(self, key: str, value: Any) -> None:
         if key == "ddc":

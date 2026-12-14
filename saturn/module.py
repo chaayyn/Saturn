@@ -24,6 +24,7 @@ from typing import Any, ClassVar, Literal, Protocol
 from saturn import paths
 from saturn.desktop import Environment
 from saturn.errors import UnknownActionError, UnknownSettingError
+from saturn.i18n import tr, translated
 from saturn.settings import Setting
 from saturn.storage import Database
 
@@ -82,7 +83,7 @@ class Requirement:
             return False
 
     def describe(self) -> str:
-        return f"{self.name} ({self.hint})" if self.hint else self.name
+        return f"{self.name} ({translated(self.hint)})" if self.hint else self.name
 
 
 @dataclass(frozen=True)
@@ -103,9 +104,9 @@ class ModuleInfo:
 
     def __post_init__(self) -> None:
         if not (self.id.isidentifier() and self.id.islower()):
-            raise ValueError(f"Identifiant de module invalide : {self.id!r}")
+            raise ValueError(f"Invalid module id: {self.id!r}")
         if self.entrypoint.count(":") != 1:
-            raise ValueError(f"{self.id} : entrypoint attendu sous la forme 'module:Classe'")
+            raise ValueError(f"{self.id}: entrypoint expected as 'module:Class'")
         # Les raccourcis clavier du module sont des réglages comme les autres (voir saturn.shortcuts).
         from saturn import shortcuts  # noqa: PLC0415
 
@@ -115,13 +116,13 @@ class ModuleInfo:
             object.__setattr__(self, "settings", self.settings + extra)
         keys = [setting.key for setting in self.settings]
         if len(keys) != len(set(keys)):
-            raise ValueError(f"{self.id} : clés de réglages en double")
+            raise ValueError(f"{self.id}: duplicate setting keys")
 
     def setting(self, key: str) -> Setting:
         for setting in self.settings:
             if setting.key == key:
                 return setting
-        raise UnknownSettingError(f"Le module {self.id!r} n'a pas de réglage {key!r}")
+        raise UnknownSettingError(tr("Module {module} has no setting {key}", module=repr(self.id), key=repr(key)))
 
     def missing_requirements(self, env: Environment | None = None) -> list[Requirement]:
         return [req for req in self.requirements if req.applies_to(env) and not req.is_met()]
@@ -202,7 +203,7 @@ class ModuleContext:
     def set_setting(self, key: str, value: Any) -> None:
         """Change un réglage du module lui-même (enregistré, et diffusé aux clients)."""
         if self._host is None:
-            raise RuntimeError("Aucun hôte pour enregistrer un réglage")
+            raise RuntimeError("No host to save a setting")
         self._host.set_setting(self.id, key, value)
 
     def is_module_running(self, module_id: str) -> bool:
@@ -228,7 +229,7 @@ class ModuleContext:
     ) -> dict[str, Any]:
         """Appelle l'action d'un autre module (il doit être actif)."""
         if self._host is None:
-            raise RuntimeError("Aucun hôte pour appeler d'autres modules")
+            raise RuntimeError("No host to call other modules")
         return await self._host.call_action(module_id, action, dict(params or {}))
 
     def close(self) -> None:
@@ -277,6 +278,9 @@ class Module:
     def on_setting_changed(self, key: str, value: Any) -> None:
         """Appelée quand un réglage change pendant que le module tourne."""
 
+    def on_language_changed(self) -> None:
+        """The interface language changed: republish texts computed in advance, if any."""
+
     @classmethod
     def action_names(cls) -> list[str]:
         return sorted(cls._actions)
@@ -284,7 +288,7 @@ class Module:
     async def call_action(self, name: str, params: dict[str, Any]) -> dict[str, Any]:
         attr = self._actions.get(name)
         if attr is None:
-            raise UnknownActionError(f"Le module {self.ctx.id!r} n'a pas d'action {name!r}")
+            raise UnknownActionError(tr("Module {module} has no action {action}", module=repr(self.ctx.id), action=repr(name)))
         result = getattr(self, attr)(params)
         if inspect.isawaitable(result):
             result = await result

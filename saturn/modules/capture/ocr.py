@@ -10,6 +10,8 @@ from pathlib import Path
 
 from gi.repository import GLib
 
+from saturn.i18n import tr
+
 TIMEOUT = 40.0
 PACKAGE = "tesseract-ocr"
 #: Les petites lettres d'un écran se lisent mieux agrandies.
@@ -81,13 +83,13 @@ def tidy(text: str, keep_lines: bool) -> str:
 
 async def read(path: Path, wanted: str, keep_lines: bool) -> str:
     if not available():
-        raise OcrUnavailable(f"Tesseract n'est pas installé (paquet {PACKAGE})")
+        raise OcrUnavailable(tr("Tesseract is not installed (package {package})", package=PACKAGE))
     installed = await languages()
     language = choose(wanted, installed)
     if not language:
-        raise OcrUnavailable("Tesseract n'a aucune langue installée (paquet tesseract-ocr-fra)")
+        raise OcrUnavailable(tr("Tesseract has no language installed (package tesseract-ocr-eng)"))
     data = await asyncio.to_thread(enlarge, path)
     code, out, err = await _run("stdin", "stdout", "-l", language, data=data)
     if code != 0:
-        raise RuntimeError(err.decode(errors="replace").strip().splitlines()[-1:] or "Lecture impossible")
+        raise RuntimeError(err.decode(errors="replace").strip().splitlines()[-1:] or tr("Can't read the text"))
     return tidy(out.decode(errors="replace"), keep_lines)

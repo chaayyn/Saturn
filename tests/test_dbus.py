@@ -61,4 +61,4 @@ def test_second_instance_refuses_to_start(daemon, bus) -> None:
     address, _ = bus
     second = _spawn(address)
     assert second.wait(timeout=10) == 1
-    assert "une autre instance" in second.stderr.read()
+    assert "another instance" in second.stderr.read()

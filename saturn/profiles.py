@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from saturn.errors import InvalidSettingError, SaturnError
+from saturn.i18n import N_, tr, translated
 
 if TYPE_CHECKING:
     from saturn.manager import ModuleManager
@@ -38,18 +39,17 @@ class Preset:
 
 
 PRESETS = (
-    Preset("essential", "Essentiel", "Le menu, l'îlot, le son, l'écran et la barre de commande. Le reste est éteint.",
+    Preset("essential", N_("Essentials"), N_("The menu, the island, sound, display and the command bar. The rest is off."),
            frozenset(_BASE)),
-    Preset("developer", "Développement",
-           "L'essentiel, plus les agents IA, les ports, les notes, les extraits, le collage en texte brut, "
-           "les fenêtres et la capture.",
+    Preset("developer", N_("Development"),
+           N_("Essentials, plus AI agents, ports, notes, snippets, plain text paste, windows and capture."),
            frozenset(_BASE + ("agents", "ports", "network", "sensors", "scratchpad", "snippets", "paste_plain",
                               "clean_url", "windows", "quit_apps", "shelf", "capture"))),
-    Preset("creative", "Création",
-           "L'essentiel, plus la capture et son éditeur, l'enregistrement d'écran, les outils médias, la pipette, "
-           "le miroir caméra et l'étagère.",
+    Preset("creative", N_("Creative"),
+           N_("Essentials, plus capture and its editor, screen recording, media tools, the color picker, "
+              "the camera mirror and the shelf."),
            frozenset(_BASE + ("capture", "recorder", "media_tools", "color_picker", "camera", "shelf", "windows"))),
-    Preset("everything", "Tout", "Toutes les fonctions actives par défaut.", frozenset()),
+    Preset("everything", N_("Everything"), N_("Every feature that is on by default."), frozenset()),
 )
 
 
@@ -58,7 +58,7 @@ class ProfileError(SaturnError):
 
 
 def presets(manager: ModuleManager) -> list[dict[str, Any]]:
-    return [{"id": p.id, "name": p.name, "description": p.description,
+    return [{"id": p.id, "name": translated(p.name), "description": translated(p.description),
              "modules": sorted(_preset_modules(manager, p))} for p in PRESETS]
 
 
@@ -70,7 +70,7 @@ def _preset_modules(manager: ModuleManager, preset: Preset) -> set[str]:
 async def apply_preset(manager: ModuleManager, preset_id: str, *, apply: bool) -> dict[str, Any]:
     preset = next((p for p in PRESETS if p.id == preset_id), None)
     if preset is None:
-        raise ProfileError(f"Profil inconnu : {preset_id}")
+        raise ProfileError(tr("Unknown preset: {preset}", preset=preset_id))
     wanted = _preset_modules(manager, preset)
     target = {mid: mid in wanted for mid, info in manager.registry.infos.items() if info.default_enabled}
     return await _switch(manager, target, {}, [], apply=apply)
@@ -95,15 +95,15 @@ def export_settings(manager: ModuleManager) -> str:
 
 def _parse(text: str) -> dict[str, Any]:
     if len(text.encode("utf-8", "replace")) > MAX_BYTES:
-        raise ProfileError("Fichier trop gros pour des réglages")
+        raise ProfileError(tr("File too large for settings"))
     try:
         raw = json.loads(text)
     except ValueError as exc:
-        raise ProfileError("Ce fichier n'est pas du JSON valide") from exc
+        raise ProfileError(tr("This file is not valid JSON")) from exc
     if not isinstance(raw, dict) or raw.get("format") != FORMAT or not isinstance(raw.get("modules"), dict):
-        raise ProfileError("Ce fichier n'est pas un export de réglages Saturn")
+        raise ProfileError(tr("This file is not a Saturn settings export"))
     if not isinstance(raw.get("version"), int) or raw["version"] > VERSION:
-        raise ProfileError("Export fait par une version plus récente de Saturn")
+        raise ProfileError(tr("Exported by a newer version of Saturn"))
     return raw["modules"]
 
 
@@ -115,23 +115,24 @@ async def import_settings(manager: ModuleManager, text: str, *, apply: bool) -> 
     for module_id, entry in modules.items():
         info = manager.registry.infos.get(module_id) if isinstance(module_id, str) else None
         if info is None or not isinstance(entry, dict):
-            skipped.append(f"{module_id} : fonction inconnue")
+            skipped.append(tr("{module}: unknown feature", module=module_id))
             continue
         if isinstance(entry.get("enabled"), bool):
             target[module_id] = entry["enabled"]
         settings = entry.get("settings", {})
         if not isinstance(settings, dict):
-            skipped.append(f"{info.name} : réglages illisibles")
+            skipped.append(tr("{module}: unreadable settings", module=translated(info.name)))
             continue
         for key, value in settings.items():
             setting = next((s for s in info.settings if s.key == key), None)
             if setting is None:
-                skipped.append(f"{info.name} : réglage inconnu « {key} »")
+                skipped.append(tr("{module}: unknown setting “{key}”", module=translated(info.name), key=key))
                 continue
             try:
                 checked = setting.validate(value)
             except InvalidSettingError:
-                skipped.append(f"{info.name} : valeur refusée pour « {setting.label} »")
+                skipped.append(tr("{module}: value refused for “{setting}”", module=translated(info.name),
+                                   setting=translated(setting.label)))
                 continue
             if manager.settings(module_id)[key] != checked:
                 values[(module_id, key)] = checked
@@ -146,7 +147,8 @@ async def _switch(manager: ModuleManager, target: dict[str, bool], values: dict[
             continue
         state = manager.state(module_id)
         if enabled and state.missing:
-            skipped.append(f"{state.info.name} : il manque " + ", ".join(state.missing))
+            skipped.append(tr("{module}: missing {missing}", module=translated(state.info.name),
+                               missing=", ".join(state.missing)))
             continue
         (enable if enabled else disable).append(module_id)
     if apply:
@@ -156,7 +158,7 @@ async def _switch(manager: ModuleManager, target: dict[str, bool], values: dict[
             await manager.set_enabled(module_id, False)
         for module_id in enable:
             await manager.set_enabled(module_id, True)
-    name = lambda mid: manager.registry.info(mid).name  # noqa: E731
+    name = lambda mid: translated(manager.registry.info(mid).name)  # noqa: E731
     return {"enable": [name(m) for m in enable], "disable": [name(m) for m in disable],
             "settings": len(values), "skipped": skipped, "applied": apply,
             "changes": len(enable) + len(disable) + len(values)}

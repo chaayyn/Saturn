@@ -181,7 +181,7 @@ def test_mouse_elsewhere_says_so(isolated_xdg: Path) -> None:
     async def scenario() -> None:
         manager = _manager(kde)
         await manager.set_enabled("mouse", True)
-        assert "Configuration du système" in manager.state("mouse").notice
+        assert "System Settings" in manager.state("mouse").notice
         manager.set_setting("mouse", "scroll", "natural")
         await asyncio.sleep(0.05)
         await manager.stop()

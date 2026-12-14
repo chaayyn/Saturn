@@ -1,3 +1,4 @@
+from saturn.i18n import N_
 from saturn.module import Category, ModuleInfo, Requirement
 from saturn.settings import Setting, SettingType
 
@@ -8,8 +9,8 @@ _WL = {"sessions": ("wayland",), "families": ("kde", "wlroots", "other")}
 
 MANIFEST = ModuleInfo(
     id="clipboard",
-    name="Presse-papiers",
-    description="Historique local du presse-papiers : texte, images et fichiers, avec recherche et favoris.",
+    name=N_("Clipboard"),
+    description=N_("Local clipboard history: text, images and files, with search and favorites."),
     category=Category.CLIPBOARD,
     entrypoint=".module:ClipboardModule",
     default_enabled=False,
@@ -23,8 +24,8 @@ MANIFEST = ModuleInfo(
             "max_items",
             SettingType.INT,
             500,
-            "Nombre d'éléments conservés",
-            "Les plus anciens sont supprimés au-delà. Les favoris ne comptent pas.",
+            N_("Number of items kept"),
+            N_("The oldest are deleted beyond that. Favorites don't count."),
             minimum=10,
             maximum=10000,
         ),
@@ -32,26 +33,26 @@ MANIFEST = ModuleInfo(
             "max_age_days",
             SettingType.INT,
             30,
-            "Durée de conservation (jours)",
-            "0 = sans limite. Les favoris ne sont jamais supprimés.",
+            N_("Keep for (days)"),
+            N_("0 = no limit. Favorites are never deleted."),
             minimum=0,
             maximum=3650,
         ),
-        Setting("store_images", SettingType.BOOL, True, "Garder les images"),
-        Setting("store_files", SettingType.BOOL, True, "Garder les fichiers copiés"),
+        Setting("store_images", SettingType.BOOL, True, N_("Keep images")),
+        Setting("store_files", SettingType.BOOL, True, N_("Keep copied files")),
         Setting(
             "ignore_secrets",
             SettingType.BOOL,
             True,
-            "Ignorer les secrets",
-            "Mots de passe venant d'un gestionnaire, clés privées, jetons d'API.",
+            N_("Ignore secrets"),
+            N_("Passwords from a password manager, private keys, API tokens."),
         ),
         Setting(
             "clean_links",
             SettingType.BOOL,
             False,
-            "Nettoyer les liens copiés",
-            "Retire le pistage des liens dès la copie (module Clean URL requis).",
+            N_("Clean copied links"),
+            N_("Removes tracking from links as soon as they are copied (needs the Clean URL module)."),
         ),
     ),
 )

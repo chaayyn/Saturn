@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from saturn import i18n
 from saturn.config import Config
 from saturn.errors import ActionError
 from saturn.manager import ModuleManager
@@ -115,15 +116,18 @@ def test_sensors(tmp_path: Path) -> None:
     machine(tmp_path)
     found = readings.temperatures(tmp_path)
     assert [(t["label"], t["value"]) for t in found] == [
-        ("Processeur", 61.5), ("SSD 1", 35.85), ("SSD 2", 41.0), ("Carte mère", 38.0)]
+        ("CPU", 61.5), ("SSD 1", 35.85), ("SSD 2", 41.0), ("Motherboard", 38.0)]
     assert found[1]["critical"] == 84.85 and readings.cpu_temperature(tmp_path) == 61.5
-    assert [(f["label"], f["rpm"]) for f in readings.fans(tmp_path)] == [("Ventilateur 1", 0.0), ("cpu_fan", 2400.0)]
+    assert [(f["label"], f["rpm"]) for f in readings.fans(tmp_path)] == [("Fan 1", 0.0), ("cpu_fan", 2400.0)]
+    i18n.set_language("fr")  # les noms suivent la langue
+    assert [t["label"] for t in readings.temperatures(tmp_path)] == ["Processeur", "SSD 1", "SSD 2", "Carte mère"]
+    assert [f["label"] for f in readings.fans(tmp_path)] == ["Ventilateur 1", "cpu_fan"]
 
 
 def test_sensors_fallback(tmp_path: Path) -> None:
     put(tmp_path, "sys/class/thermal/thermal_zone0/type", "cpu_thermal")
     put(tmp_path, "sys/class/thermal/thermal_zone0/temp", "48312")
-    assert readings.temperatures(tmp_path)[0]["label"] == "Processeur"
+    assert readings.temperatures(tmp_path)[0]["label"] == "CPU"
     assert readings.cpu_temperature(tmp_path / "vide") is None and readings.fans(tmp_path) == []
 
 
@@ -176,18 +180,18 @@ def test_alerts_module(env, isolated_xdg: Path, tmp_path: Path, monkeypatch) -> 
         manager.set_setting("alerts", "disk", False)
         await manager.set_enabled("alerts", True)
         await asyncio.sleep(0.2)
-        assert sent == [("Batterie faible", "Il reste 12 %")]  # une seule fois
+        assert sent == [("Low battery", "12% left")]  # une seule fois
         put(tmp_path, "proc/meminfo", "MemTotal: 1000 kB\nMemAvailable: 20 kB\n")
         put(tmp_path, "sys/class/hwmon/hwmon1/temp1_input", "95000")
         await asyncio.sleep(0.2)
-        assert sorted(sent[1:]) == [("Mémoire presque pleine", "98 % utilisés"), ("Température élevée", "95 °C")]
+        assert sorted(sent[1:]) == [("High temperature", "95 °C"), ("Memory almost full", "98% used")]
         state = await manager.call_action("alerts", "status", {})
         assert state["active"] == ["battery", "memory", "temperature"] and state["values"]["battery"] == 12
         put(tmp_path, "sys/class/power_supply/BAT0/status", "Charging")
         put(tmp_path, "sys/class/power_supply/BAT0/capacity", "85")
         manager.set_setting("alerts", "battery_full", True)
         await asyncio.sleep(0.2)
-        assert sent[-1] == ("Batterie chargée", "85 %")
+        assert sent[-1] == ("Battery charged", "85%")
         manager.set_setting("alerts", "memory", False)
         await asyncio.sleep(0.15)
         assert "memory" not in (await manager.call_action("alerts", "status", {}))["active"]

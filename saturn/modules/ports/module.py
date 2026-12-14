@@ -8,13 +8,15 @@ from pathlib import Path
 from typing import Any
 
 from saturn.errors import ActionError
+from saturn.i18n import N_, tr, translated
 from saturn.module import Module, action
 from saturn.modules.apps.sources import output
 
 PROCESS = re.compile(r'\("((?:[^"\\]|\\.)*)",pid=(\d+),fd=\d+\)')
-KNOWN = {22: "SSH", 25: "Courrier", 53: "DNS", 80: "Web", 139: "Partage Windows", 443: "Web sécurisé", 445: "Partage Windows",
-         631: "Impression", 1716: "KDE Connect", 3000: "Serveur de développement", 3306: "MySQL", 5000: "Serveur de développement",
-         5173: "Vite", 5353: "mDNS", 5432: "PostgreSQL", 6379: "Redis", 8000: "Serveur de développement", 8080: "Web",
+KNOWN = {22: "SSH", 25: N_("Mail"), 53: "DNS", 80: "Web", 139: N_("Windows sharing"), 443: N_("Secure web"),
+         445: N_("Windows sharing"), 631: N_("Printing"), 1716: "KDE Connect", 3000: N_("Development server"), 3306: "MySQL",
+         5000: N_("Development server"), 5173: "Vite", 5353: "mDNS", 5432: "PostgreSQL", 6379: "Redis",
+         8000: N_("Development server"), 8080: "Web",
          11434: "Ollama", 27017: "MongoDB"}
 
 
@@ -33,7 +35,7 @@ def parse_ss(text: str) -> list[dict[str, Any]]:
         name, pid = (match[1], int(match[2])) if match else ("", 0)
         entry = merged.setdefault((fields[0], int(port), pid), {
             "protocol": fields[0], "port": int(port), "pid": pid, "process": name, "addresses": [], "exposed": False,
-            "service": KNOWN.get(int(port), ""),
+            "service": translated(KNOWN.get(int(port), "")),
         })
         if address not in entry["addresses"]:
             entry["addresses"].append(address)
@@ -72,19 +74,19 @@ class PortsModule(Module):
         if isinstance(pid, float) and pid.is_integer():
             pid = int(pid)
         if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 1 or pid == os.getpid():
-            raise ActionError("Programme inconnu")
+            raise ActionError(tr("Unknown program"))
         if params.get("confirm") is not True:
-            raise ActionError("Confirmation requise")
+            raise ActionError(tr("Confirmation required"))
         # Relu au dernier moment : le numéro a pu servir à un autre programme depuis l'affichage.
         entry = next((e for e in (await self.status({}))["ports"] if e["pid"] == pid and e["port"] == port), None)
         if entry is None:
-            raise ActionError("Ce programme n'écoute plus sur ce port")
+            raise ActionError(tr("This program no longer listens on this port"))
         if not entry["mine"]:
-            raise ActionError("Ce programme n'est pas à vous")
+            raise ActionError(tr("This program is not yours"))
         try:
             os.kill(pid, signal.SIGTERM)
         except OSError as exc:
-            raise ActionError(f"Arrêt impossible : {exc.strerror}") from exc
+            raise ActionError(tr("Could not stop it: {error}", error=exc.strerror)) from exc
         return {"stopped": True}
 
     def _owner(self, pid: int) -> int:

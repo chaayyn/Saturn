@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "Format.js" as Format
 
 // Aperçu de la barre du haut, avec les vraies valeurs.
 Rectangle {
@@ -14,12 +15,7 @@ Rectangle {
     border.width: 1
     border.color: Theme.border
 
-    function bytes(v) {
-        const units = ["o", "ko", "Mo", "Go"]
-        let i = 0
-        while (v >= 1000 && i < 3) { v /= 1000; i++ }
-        return Number(v || 0).toLocaleString(Qt.locale("fr_FR"), "f", v < 10 && i > 1 ? 1 : 0) + " " + units[i]
-    }
+    function bytes(v) { return Format.size(v) }
     function text(item) {
         switch (item) {
         case "cpu": return sample.cpu === undefined ? "" : Math.round(sample.cpu * 100) + "%"

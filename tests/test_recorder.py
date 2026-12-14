@@ -87,7 +87,7 @@ def test_recording_with_separate_tracks(env, isolated_xdg: Path, tmp_path: Path,
         await manager.stop()
 
     asyncio.run(scenario())
-    assert notes == ["Enregistrement terminé"]
+    assert notes == ["Recording finished"]
 
 
 def test_recording_outside_gnome_is_refused(isolated_xdg: Path, fake_audio) -> None:

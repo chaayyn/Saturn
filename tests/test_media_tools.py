@@ -25,7 +25,7 @@ def test_image_helpers(tmp_path: Path) -> None:
     with Image.open(jpg) as out:
         assert out.format == "JPEG" and out.size == (600, 400)
     again = images.convert(png, "png", max_width=600)
-    assert again.name == "photo réduite.png" and png.exists()
+    assert again.name == "photo resized.png" and png.exists()
     marked = images.watermark(png, "Démo Saturn", "bottom-right")
     with Image.open(marked) as out, Image.open(png) as original:
         changed = sum(1 for x in range(0, 1200, 8) for y in range(600, 800, 8) if out.getpixel((x, y))[:3] != original.getpixel((x, y)))
@@ -61,15 +61,15 @@ def test_media_jobs_run_one_at_a_time(env, isolated_xdg: Path, tmp_path: Path) -
         cut = await job("trim", {"path": str(clip), "start": 0.5, "end": 1.5})
         assert not cut["error"] and 0.9 < gst.duration(Path(cut["results"][0])) < 1.1
         small = await job("compress", {"path": str(clip), "quality": "strong"})
-        assert Path(small["results"][0]).name == "clip compressée.webm"
+        assert Path(small["results"][0]).name == "clip compressed.webm"
         gif = await job("gif", {"path": str(clip), "width": 200})
         assert Path(gif["results"][0]).suffix == ".gif"
         converted = await job("convert", {"paths": [str(p) for p in pngs], "format": "webp"})
         assert sorted(Path(r).name for r in converted["results"]) == ["p0.webp", "p1.webp", "p2.webp"]
         manager.set_setting("media_tools", "watermark", "Démo")
         marked = await job("watermark", {"paths": [str(pngs[0])]})
-        assert Path(marked["results"][0]).name == "p0 filigrane.png"
-        with pytest.raises(ActionError, match="pas une vidéo"):
+        assert Path(marked["results"][0]).name == "p0 watermark.png"
+        with pytest.raises(ActionError, match="Not a video"):
             await manager.call_action("media_tools", "trim", {"path": str(pngs[0]), "start": 0, "end": 1})
         fake = tmp_path / "abîmée.webm"
         fake.write_bytes(b"pas une video")

@@ -144,7 +144,7 @@ def test_real_lock_sleep_and_gnome_extension(bus, monkeypatch: pytest.MonkeyPatc
         wait_for_owner(connection)
         call_daemon(connection, "SetModuleEnabled", ("clipboard_clear", True), "(sb)")
         notice = lambda: call_daemon(connection, "GetModule", ("clipboard_clear",), "(s)")[0]["notice"]  # noqa: E731
-        wait(lambda: "trop ancienne" in notice(), 6)  # l'extension ne s'est pas annoncée
+        wait(lambda: "too old" in notice(), 6)  # l'extension ne s'est pas annoncée
         call_daemon(connection, "CallAction", ("clipboard_clear", "hello", {}), "(ssa{sv})")
         wait(lambda: notice() == "")
         wait(lambda: held() == ["sleep/delay"])  # la veille sera retenue le temps de vider

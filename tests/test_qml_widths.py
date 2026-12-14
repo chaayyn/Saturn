@@ -20,6 +20,8 @@ from PySide6.QtGui import QFont, QGuiApplication  # noqa: E402
 from PySide6.QtQml import QQmlComponent, QQmlEngine  # noqa: E402
 from PySide6.QtQuick import QQuickItem  # noqa: E402
 
+from saturn import i18n  # noqa: E402
+from saturn.ui.language import Language  # noqa: E402
 from saturn.ui.theme import Theme  # noqa: E402
 
 QML = Path(__file__).resolve().parents[1] / "saturn/ui/qml"
@@ -151,7 +153,8 @@ def overflows(root: QQuickItem) -> list[str]:
     return found
 
 
-def load(qt_app: QGuiApplication, card: str, width: int, states: dict[str, Any], scale: float = 1.0) -> tuple:
+def load(qt_app: QGuiApplication, card: str, width: int, states: dict[str, Any], scale: float = 1.0,
+         language: str = "en") -> tuple:
     font = QFont(qt_app.font())
     font.setPointSizeF(max(1.0, font.pointSizeF()) * scale)
     qt_app.setFont(font)
@@ -160,6 +163,10 @@ def load(qt_app: QGuiApplication, card: str, width: int, states: dict[str, Any],
     saturn = FakeSaturn(states)
     engine.rootContext().setContextProperty("Theme", theme)
     engine.rootContext().setContextProperty("Saturn", saturn)
+    words = Language()
+    words.attach(engine)
+    words.apply(language)
+    engine.rootContext().setContextProperty("Language", words)
     component = QQmlComponent(engine)
     component.setData(f'import QtQuick\nimport "file:{QML}"\nItem {{ width: {width}; height: 3000\n'
                       f'  {card} {{ width: parent.width }} }}'.encode(), QUrl.fromLocalFile(str(QML / "harness.qml")))
@@ -168,7 +175,7 @@ def load(qt_app: QGuiApplication, card: str, width: int, states: dict[str, Any],
     for _ in range(20):
         qt_app.processEvents()
     # Le moteur doit vivre tant que la carte est examinée.
-    return root, (engine, theme, saturn, component)
+    return root, (engine, theme, saturn, component, words)
 
 
 # Largeurs utiles : carte du panneau (344 - marges - remplissage), volets de l'îlot (largeur - 28).
@@ -180,11 +187,13 @@ CARDS = [
 ]
 
 
+@pytest.mark.parametrize("language", ["en", "fr"])
 @pytest.mark.parametrize("scale", [1.0, 1.5])
 @pytest.mark.parametrize(("card", "width"), CARDS)
-def test_cards_stay_inside_with_huge_content(qt_app, card: str, width: int, scale: float) -> None:
-    root, _keep = load(qt_app, card, width, huge_states(), scale)
+def test_cards_stay_inside_with_huge_content(qt_app, card: str, width: int, scale: float, language: str) -> None:
+    root, _keep = load(qt_app, card, width, huge_states(), scale, language)
     try:
         assert overflows(root) == []
     finally:
         qt_app.setFont(QFont())
+        i18n.set_language("en")

@@ -118,7 +118,7 @@ def test_surface_and_screen_inhibition(bus, monkeypatch: pytest.MonkeyPatch) -> 
         wait_for_owner(connection)
 
         # Ni extension ni interface : rien ne pourrait afficher le voile.
-        with pytest.raises(GLib.Error, match="Interface introuvable"):
+        with pytest.raises(GLib.Error, match="Interface not found"):
             _action(connection, "start")
 
         _own(connection, "org.saturn.Shell")

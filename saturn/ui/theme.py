@@ -19,8 +19,8 @@ from PySide6.QtGui import QColor, QFontDatabase, QGuiApplication, QPalette
 
 log = logging.getLogger(__name__)
 
-DISPLAY_FONTS = ("Space Grotesk", "Adwaita Sans", "Cantarell", "DejaVu Sans")
-MONO_FONTS = ("JetBrains Mono", "Fira Code", "Hack", "DejaVu Sans Mono")
+DISPLAY_FONTS = ("Space Grotesk", "Adwaita Sans", "Cantarell", "DejaVu Sans")  # i18n: input (font names)
+MONO_FONTS = ("JetBrains Mono", "Fira Code", "Hack", "DejaVu Sans Mono")  # i18n: input (font names)
 
 _GNOME_INTERFACE = "org.gnome.desktop.interface"
 

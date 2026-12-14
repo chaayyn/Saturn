@@ -58,29 +58,29 @@ Rectangle {
             id: texts
             Layout.fillWidth: true
             spacing: 1
-            Text { Layout.fillWidth: true; text: card.on ? card.media.title : "Aucune lecture"; color: "#FFFFFF"; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 600 }); font.pixelSize: Math.min(15, Math.max(8, Math.round(card.art * 0.25))); elide: Text.ElideRight; textFormat: Text.PlainText }
-            Text { Layout.fillWidth: true; text: card.on ? (card.media.artist || card.media.album || card.media.app || card.media.player) : "Votre musique et ses commandes apparaissent ici."; color: Theme.textMuted; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: Math.min(13, Math.max(7, Math.round(card.art * 0.21))); elide: Text.ElideRight; textFormat: Text.PlainText }
+            Text { Layout.fillWidth: true; text: card.on ? card.media.title : qsTr("Nothing playing"); color: "#FFFFFF"; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 600 }); font.pixelSize: Math.min(15, Math.max(8, Math.round(card.art * 0.25))); elide: Text.ElideRight; textFormat: Text.PlainText }
+            Text { Layout.fillWidth: true; text: card.on ? (card.media.artist || card.media.album || card.media.app || card.media.player) : qsTr("Your music and its controls show up here."); color: Theme.textMuted; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: Math.min(13, Math.max(7, Math.round(card.art * 0.21))); elide: Text.ElideRight; textFormat: Text.PlainText }
             // L'image existe en ligne, mais rien n'est téléchargé sans accord.
             Text {
                 visible: card.on && card.media.art_blocked === true
                 Layout.fillWidth: true
-                text: "Voir la pochette  ›"
+                text: qsTr("Show cover  ›")
                 elide: Text.ElideRight
                 color: linkHover.hovered ? "#B5D1FF" : "#7FB0FF"
                 font.family: Theme.displayFont
                 font.variableAxes: ({ "wght": 500 })
                 font.pixelSize: 11
                 Accessible.role: Accessible.Link
-                Accessible.name: "Pochettes en ligne : ouvrir les réglages"
+                Accessible.name: qsTr("Online covers: open settings")
                 HoverHandler { id: linkHover; cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: Saturn.openSettings("media") }
             }
         }
         Row {
             visible: card.on
-            Control { icon: "previous"; label: "Précédent"; allowed: card.media.can_previous !== false; onClicked: Saturn.act("media", "previous", {}) }
-            Control { icon: card.media.playing ? "pause" : "play"; label: card.media.playing ? "Pause" : "Lecture"; glyph: 22; onClicked: Saturn.act("media", "play_pause", {}) }
-            Control { icon: "next"; label: "Suivant"; allowed: card.media.can_next !== false; onClicked: Saturn.act("media", "next", {}) }
+            Control { icon: "previous"; label: qsTr("Previous"); allowed: card.media.can_previous !== false; onClicked: Saturn.act("media", "previous", {}) }
+            Control { icon: card.media.playing ? "pause" : "play"; label: card.media.playing ? qsTr("Pause") : qsTr("Play"); glyph: 22; onClicked: Saturn.act("media", "play_pause", {}) }
+            Control { icon: "next"; label: qsTr("Next"); allowed: card.media.can_next !== false; onClicked: Saturn.act("media", "next", {}) }
         }
     }
 }

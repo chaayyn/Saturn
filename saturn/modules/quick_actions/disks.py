@@ -8,6 +8,7 @@ from typing import Any
 from gi.repository import Gio, GLib
 
 from saturn import dbus_async
+from saturn.i18n import tr
 
 NAME = "org.freedesktop.UDisks2"
 ROOT = "/org/freedesktop/UDisks2"
@@ -57,7 +58,7 @@ def find_disks(objects: dict[str, dict[str, dict[str, Any]]]) -> list[Disk]:
         labels = [blocks[p][BLOCK].get("IdLabel") for p in sorted(related)]
         disks.append(Disk(
             path=path,
-            label=next((label for label in labels if label), "") or name or "Disque amovible",
+            label=next((label for label in labels if label), "") or name or tr("Removable disk"),
             can_power_off=bool(drive.get("CanPowerOff")),
             ejectable=bool(drive.get("Ejectable")),
             mounted=[p for p in sorted(related) if _mounts(blocks[p].get(FILESYSTEM))],

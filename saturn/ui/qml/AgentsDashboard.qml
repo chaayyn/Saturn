@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as C
+import "Format.js" as Format
 
 // Volet « Agents IA » de l'îlot : période, une carte par outil, dépenses, activité, tendance.
 // Les Repeater ne suivent que des listes d'identifiants et des nombres : relus à l'identique,
@@ -11,7 +12,7 @@ ColumnLayout {
     property bool menuOpen: false
     property real now: Date.now() / 1000
     property int beats: 0
-    readonly property var periods: [["today", "Aujourd'hui"], ["week", "7 jours"], ["month", "30 jours"]]
+    readonly property var periods: [["today", qsTr("Today")], ["week", qsTr("7 days")], ["month", qsTr("30 days")]]
     readonly property string periodName: periods.find(p => p[0] === period)[1]
     readonly property string infoText: JSON.stringify(Saturn.state("agents", Saturn.statesRevision))
     readonly property var info: JSON.parse(infoText)
@@ -27,20 +28,15 @@ ColumnLayout {
     spacing: 10
 
     function tool(id) { return tools.find(t => t.id === id) || null }
-    function tokens(value) {
-        if (value >= 1e9) return Number(value / 1e9).toLocaleString(Qt.locale("fr_FR"), "f", 1) + " Md"
-        if (value >= 1e6) return Number(value / 1e6).toLocaleString(Qt.locale("fr_FR"), "f", 1) + " M"
-        return value >= 1000 ? Math.round(value / 1000) + " k" : String(value || 0)
-    }
-    function money(value) { return "$" + Number(value || 0).toLocaleString(Qt.locale("fr_FR"), "f", 2) }
+    function tokens(value) { return Format.compact(value) }
+    function money(value) { return "$" + Format.number(value, 2) }
     function ago(unix) {
-        if (!unix) return "jamais"
-        const m = Math.floor((now - unix) / 60), h = Math.floor(m / 60), d = Math.floor(h / 24)
-        return m < 1 ? "à l'instant" : m < 60 ? "il y a " + m + " min" : h < 24 ? "il y a " + h + " h" : d < 14 ? "il y a " + d + " j" : "il y a " + Math.floor(d / 7) + " sem."
+        if (!unix) return qsTr("never")
+        return Format.ago(now - unix)
     }
     function countdown(unix) {
-        const m = Math.max(0, Math.floor((unix - now) / 60)), h = Math.floor(m / 60)
-        return h >= 48 ? Math.floor(h / 24) + " j " + (h % 24) + "h" : h > 0 ? h + "h " + String(m % 60).padStart(2, "0") + "min" : m + "min"
+        const s = Math.max(0, unix - now), h = Math.floor(s / 3600)
+        return h >= 48 ? qsTr("%1 d %2h").arg(Math.floor(h / 24)).arg(h % 24) : Format.duration(s)
     }
     // L'icône de l'appli installée, lue dans le thème d'icônes.
     function iconOf(t) {
@@ -52,7 +48,7 @@ ColumnLayout {
     }
     function weekLimit(t) {
         const limits = (t && t.limits) || []
-        return limits.find(l => l.label === "Semaine") || limits[0] || null
+        return limits.find(l => l.label === qsTr("Week")) || limits[0] || null
     }
 
     Component.onCompleted: Saturn.loadState("agents")
@@ -111,7 +107,7 @@ ColumnLayout {
         radius: 10
         color: chooser.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
         Accessible.role: Accessible.Button
-        Accessible.name: "Période"
+        Accessible.name: qsTr("Period")
         Row {
             id: choice
             x: 8; anchors.verticalCenter: parent.verticalCenter
@@ -177,7 +173,7 @@ ColumnLayout {
             DashCard {
                 Layout.fillWidth: true
                 visible: dash.active.length > 0
-                title: "En cours"
+                title: qsTr("Running")
                 iconName: "activity"
                 Repeater {
                     model: JSON.parse(dash.activeText)
@@ -192,7 +188,7 @@ ColumnLayout {
                         Image { visible: line.image !== ""; source: line.image; Layout.preferredWidth: 15; Layout.preferredHeight: 15; sourceSize.width: 30; sourceSize.height: 30 }
                         Icon { visible: line.image === ""; name: "agents"; tint: Theme.textMuted; size: 15 }
                         Label { Layout.fillWidth: true; text: line.t ? line.t.name : ""; color: "#FFFFFF"; size: 13; weight: 600 }
-                        Label { text: line.t && line.t.busy > 0 ? line.t.busy + " en cours" : dash.ago(line.t ? line.t.last_active : 0); color: line.t && line.t.busy > 0 ? "#7FB0FF" : Theme.textFaint; size: 12 }
+                        Label { text: line.t && line.t.busy > 0 ? qsTr("%1 running").arg(line.t.busy) : dash.ago(line.t ? line.t.last_active : 0); color: line.t && line.t.busy > 0 ? "#7FB0FF" : Theme.textFaint; size: 12 }
                     }
                 }
             }
@@ -201,7 +197,7 @@ ColumnLayout {
                 id: trend
                 Layout.fillWidth: true
                 visible: dash.bars.length > 0 && dash.spend !== null
-                title: "Tendance"
+                title: qsTr("Trend")
                 iconName: "chart-column"
                 readonly property bool byCost: dash.bars.some(b => b.cost > 0)
                 readonly property real peak: Math.max(0, ...dash.bars.map(b => byCost ? b.cost : b.tokens))
@@ -246,14 +242,14 @@ ColumnLayout {
                             size: 10
                             color: Theme.textFaint
                             text: dash.bars.length === 24 ? (index % 6 === 0 ? index + "h" : "")
-                                : dash.bars.length === 7 ? ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."][date.getDay()]
-                                : (index % 5 === 4 || index === 0 ? date.getDate() + "/" + (date.getMonth() + 1) : "")
+                                : dash.bars.length === 7 ? Format.date(date, "ddd")
+                                : (index % 5 === 4 || index === 0 ? Format.date(date, qsTr("M/d")) : "")
                         }
                     }
                 }
             }
 
-            Label { visible: dash.tools.length === 0; text: "Aucun agent IA trouvé sur cet ordinateur"; color: Theme.textFaint }
+            Label { visible: dash.tools.length === 0; text: qsTr("No AI agents found on this computer"); color: Theme.textFaint }
         }
     }
 
@@ -286,7 +282,7 @@ ColumnLayout {
                     Label { text: card.limit ? card.limit.label : "" }
                     Icon { name: "refresh-cw"; tint: Theme.textFaint; size: 11 }
                     Label { Layout.fillWidth: true; text: card.limit && card.limit.resets > dash.now ? dash.countdown(card.limit.resets) : ""; color: Theme.textFaint }
-                    Label { text: card.limit ? Math.round(Math.max(0, 100 - card.limit.percent)) + " % restant" : ""; color: "#D6D7DB"; size: 14; weight: 700 }
+                    Label { text: card.limit ? qsTr("%1% left").arg(Math.round(Math.max(0, 100 - card.limit.percent))) : ""; color: "#D6D7DB"; size: 14; weight: 700 }
                 }
                 Bar { value: card.limit ? Math.max(0, 100 - card.limit.percent) / 100 : 0 }
             }
@@ -294,15 +290,15 @@ ColumnLayout {
                 Layout.fillWidth: true
                 visible: card.limit === null
                 spacing: 3
-                Label { text: dash.tokens(card.total ? card.total.tokens : 0) + " jetons"; color: "#FFFFFF"; size: 21; weight: 650 }
-                Label { text: (card.total ? card.total.messages : 0) + ((card.total && card.total.messages > 1) ? " réponses" : " réponse") }
-                Label { Layout.fillWidth: true; text: "Limite non disponible localement"; color: Theme.textFaint }
+                Label { text: qsTr("%1 tokens").arg(dash.tokens(card.total ? card.total.tokens : 0)); color: "#FFFFFF"; size: 21; weight: 650 }
+                Label { text: qsTr("%n reply|%n replies", "", card.total ? card.total.messages : 0) }
+                Label { Layout.fillWidth: true; text: qsTr("Limit not available locally"); color: Theme.textFaint }
             }
             Label {
                 Layout.fillWidth: true
                 color: Theme.textFaint
                 // Sans limite lue, la date est celle de la dernière réponse de l'outil.
-                text: (card.limit ? "Mis à jour " : "Dernière réponse ") + dash.ago(card.t ? card.t.updated : 0)
+                text: (card.limit ? qsTr("Updated %1") : qsTr("Last reply %1")).arg(dash.ago(card.t ? card.t.updated : 0))
             }
         }
     }
@@ -314,22 +310,22 @@ ColumnLayout {
             readonly property var s: dash.spend || ({ cost: 0, tokens: 0, input: 0, cache: 0, unpriced: [] })
             readonly property real share: s.cache + s.input > 0 ? s.cache / (s.cache + s.input) : 0
             readonly property var date: (dash.info.prices_date || "").split("-")
-            title: "Dépenses"
+            title: qsTr("Spending")
             iconName: "coins"
             RowLayout {
                 spacing: 8
                 Label { text: dash.money(money.s.cost); color: "#FFFFFF"; size: 32; weight: 700; elide: Text.ElideNone }
-                Label { Layout.alignment: Qt.AlignBottom; Layout.bottomMargin: 6; text: "valeur API estimée" }
+                Label { Layout.alignment: Qt.AlignBottom; Layout.bottomMargin: 6; text: qsTr("estimated API value") }
             }
             Bar { value: money.share }
-            Label { Layout.fillWidth: true; text: dash.tokens(money.s.tokens) + " jetons · " + Math.round(money.share * 100) + " % depuis le cache" }
+            Label { Layout.fillWidth: true; text: qsTr("%1 tokens · %2% from cache").arg(dash.tokens(money.s.tokens)).arg(Math.round(money.share * 100)) }
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
                 color: Theme.textFaint
-                text: "Estimation aux prix publics du " + Number(money.date[2]) + "/" + money.date[1] + "/" + money.date[0] + ", pas une facture."
-                    + ((money.s.unpriced || []).length ? " " + money.s.unpriced.join(", ") + " non chiffré." : "")
+                text: qsTr("Estimate at public prices of %1, not a bill.").arg(Format.date(new Date(Number(money.date[0]), Number(money.date[1]) - 1, Number(money.date[2])), qsTr("MM/dd/yyyy")))
+                    + ((money.s.unpriced || []).length ? " " + qsTr("%1 not priced.").arg(money.s.unpriced.join(", ")) : "")
             }
         }
     }

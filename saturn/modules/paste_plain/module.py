@@ -16,6 +16,7 @@ from gi.repository import Gio, GLib
 from saturn import dbus_async
 from saturn.desktop import Family
 from saturn.errors import ActionError
+from saturn.i18n import tr, translated
 from saturn.module import Module, action
 from saturn.modules.clipboard.backends import SHELL_BUS_NAME, _feed, _run
 from saturn.modules.clipboard.content import TEXT_MIMES
@@ -61,7 +62,7 @@ async def start_helper(*args: str, data: bytes | None = None) -> tuple[subproces
         return process, json.loads(await asyncio.wait_for(asyncio.to_thread(exchange), HELPER_TIMEOUT))
     except (TimeoutError, ValueError, OSError) as exc:
         process.kill()
-        raise RuntimeError("le processus X11 n'a pas répondu") from exc
+        raise RuntimeError(tr("the X11 process did not respond")) from exc
 
 
 class PastePlainModule(Module):
@@ -91,13 +92,13 @@ class PastePlainModule(Module):
         """
         text = params.get("text")
         if text is not None and (not isinstance(text, str) or not text or len(text) > MAX_TEXT):
-            raise ActionError("« text » : texte vide ou trop long")
+            raise ActionError(tr("“text”: empty or too long"))
         if self._task is not None and not self._task.done():
             return {"started": False}
         env = self.ctx.env
         if env.is_wayland and env.family is Family.GNOME:
             if not await self._shell_present():
-                raise ActionError("L'extension GNOME de Saturn est nécessaire pour coller en texte brut")
+                raise ActionError(tr("Saturn's GNOME extension is needed to paste as plain text"))
             await self._pause_history()
             self._answered.clear()
             self.ctx.emit("paste-request", {
@@ -115,14 +116,14 @@ class PastePlainModule(Module):
         """Remet un presse-papiers à plusieurs formats (appelée par l'extension GNOME)."""
         formats = params.get("formats")
         if not isinstance(formats, dict) or not formats:
-            raise ActionError("Paramètre « formats » (type → données) requis")
+            raise ActionError(tr("Parameter “formats” (type → data) required"))
         payload = {str(mime): base64.b64encode(bytes(data)).decode() for mime, data in formats.items()}
         try:
             self._helper, result = await start_helper("own", data=json.dumps(payload).encode())
         except (RuntimeError, OSError) as exc:
-            raise ActionError(f"Restauration impossible : {exc}") from exc
+            raise ActionError(tr("Can't restore: {error}", error=exc)) from exc
         if result.get("status") != "ok":
-            raise ActionError(str(result.get("message", "Restauration impossible")))
+            raise ActionError(translated(str(result.get("message", ""))) or tr("Can't restore"))
         return {"restored": True}
 
     @action()
@@ -142,23 +143,23 @@ class PastePlainModule(Module):
         env = self.ctx.env
         if data is None and env.is_wayland and env.family is Family.GNOME:
             if not await self._shell_present():
-                raise ActionError("L'extension GNOME de Saturn est nécessaire pour lire l'image copiée")
+                raise ActionError(tr("Saturn's GNOME extension is needed to read the copied image"))
             self.ctx.emit("read-image", {})
             return {"started": True}
         if data is None:
             try:
                 data = await images.read_clipboard_image(str(env.session))
             except (RuntimeError, OSError) as exc:
-                raise ActionError(f"Presse-papiers illisible : {exc}") from exc
+                raise ActionError(tr("Unreadable clipboard: {error}", error=exc)) from exc
         if not data:
-            await notify("Aucune image copiée", "Copiez une image, puis recommencez.", "image-missing-symbolic")
+            await notify(tr("No image copied"), tr("Copy an image, then try again."), "image-missing-symbolic")
             return {"saved": False}
         try:
             png = await asyncio.to_thread(images.to_png, bytes(data))
             path = await asyncio.to_thread(images.save_png, png, images.folder_from(self.ctx.setting("image_folder")))
         except (ValueError, OSError) as exc:
-            raise ActionError(f"Image non enregistrée : {exc}") from exc
-        await notify("Image enregistrée", f"{path.name}\n{path.parent}", "image-x-generic-symbolic")
+            raise ActionError(tr("Image not saved: {error}", error=exc)) from exc
+        await notify(tr("Image saved"), f"{path.name}\n{path.parent}", "image-x-generic-symbolic")
         self.ctx.emit("image-saved", {"path": str(path)})
         return {"saved": True, "path": str(path)}
 
@@ -167,7 +168,7 @@ class PastePlainModule(Module):
             await asyncio.wait_for(self._answered.wait(), SHELL_TIMEOUT)
         except TimeoutError:
             self._emit_result(
-                "error", False, "L'extension GNOME n'a pas répondu : déconnectez-vous puis reconnectez-vous."
+                "error", False, tr("The GNOME extension did not respond: log out, then log in again.")
             )
 
     # -- X11 et Wayland hors GNOME ----------------------------------------------------------
@@ -183,7 +184,7 @@ class PastePlainModule(Module):
             raise
         except Exception as exc:
             self.ctx.log.warning("Collage en texte brut impossible : %s", exc)
-            self._emit_result("error", False, f"Collage impossible : {exc}")
+            self._emit_result("error", False, tr("Can't paste: {error}", error=exc))
 
     async def _paste_x11(self, text: str | None) -> None:
         args = ["paste", "--delay", str(int(self.ctx.setting("restore_delay")) / 1000)]
@@ -195,7 +196,8 @@ class PastePlainModule(Module):
         else:
             self._helper, result = await start_helper(*args)
         self._emit_result(
-            str(result.get("status")), bool(result.get("restored", False)), str(result.get("message", ""))
+            # Messages du processus X11 : en anglais, marqués N_ dans x11_helper.
+            str(result.get("status")), bool(result.get("restored", False)), translated(str(result.get("message", "")))
         )
 
     async def _paste_wayland(self, given: str | None) -> None:
@@ -205,7 +207,7 @@ class PastePlainModule(Module):
         mimes = (await _run("wl-paste", "--list-types")).decode(errors="replace").split()
         mime = next((m for m in TEXT_MIMES if m in mimes), None)
         if mime is None:
-            self._emit_result("empty", False, "Aucun texte à coller")
+            self._emit_result("empty", False, tr("No text to paste"))
             return
         text = (await _run("wl-paste", "--no-newline", "--type", mime)).decode(errors="replace")
         rich = any(m.startswith(("text/html", "text/rtf", "application/", "image/")) for m in mimes)
@@ -222,7 +224,7 @@ class PastePlainModule(Module):
         # wl-copy n'offre qu'un format à la fois : après un collage « riche », la mise en
         # forme d'origine ne peut pas être remise ici. On le dit au lieu de le cacher.
         restored = not rich
-        message = "" if restored else "Mise en forme d'origine non remise (limite de wl-clipboard)"
+        message = "" if restored else tr("Original formatting not restored (wl-clipboard limit)")
         if wtype:
             await _run("wtype", "-M", "ctrl", "v", "-m", "ctrl")
             self._emit_result("ok", restored, message)
@@ -230,7 +232,7 @@ class PastePlainModule(Module):
             await _run("ydotool", "key", "29:1", "47:1", "47:0", "29:0")
             self._emit_result("ok", restored, message)
         else:
-            self._emit_result("ready", restored, "Texte brut prêt : appuyez sur Ctrl+V")
+            self._emit_result("ready", restored, tr("Plain text ready: press Ctrl+V"))
 
     async def _insert_wayland(self, text: str) -> None:
         wtype = shutil.which("wtype") is not None and self.ctx.env.family is Family.WLROOTS
@@ -240,7 +242,7 @@ class PastePlainModule(Module):
             return
         await _feed("wl-copy", "--type", "text/plain;charset=utf-8", data=text.encode())
         await asyncio.sleep(0.05)
-        message = "Le presse-papiers contient maintenant l'extrait (limite de wl-clipboard)"
+        message = tr("The clipboard now holds the snippet (wl-clipboard limit)")
         if wtype:
             await _run("wtype", "-M", "ctrl", "v", "-m", "ctrl")
             self._emit_result("ok", False, message)
@@ -248,7 +250,7 @@ class PastePlainModule(Module):
             await _run("ydotool", "key", "29:1", "47:1", "47:0", "29:0")
             self._emit_result("ok", False, message)
         else:
-            self._emit_result("ready", False, "Extrait prêt : appuyez sur Ctrl+V")
+            self._emit_result("ready", False, tr("Snippet ready: press Ctrl+V"))
 
     # -- interne ------------------------------------------------------------------------
 

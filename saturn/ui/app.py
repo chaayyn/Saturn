@@ -15,6 +15,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from saturn import BUS_NAME, INTERFACE, OBJECT_PATH, __version__
+from saturn.i18n import N_, tr, translated, trn
 from saturn.ui.backend import Backend
 from saturn.ui.client import DaemonClient
 from saturn.ui.theme import Theme, apply_palette, load_bundled_fonts
@@ -53,32 +54,32 @@ QML_PACKAGES_HINT = (
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(prog="saturn", description="Interface de Saturn.")
-    parser.add_argument("--panel", action="store_true", help="ouvrir le panneau au lancement")
-    parser.add_argument("--background", action="store_true", help="démarrer Saturn et son icône, sans rien ouvrir")
+    parser = argparse.ArgumentParser(prog="saturn", description="Saturn interface.")
+    parser.add_argument("--panel", action="store_true", help="open the panel at launch")
+    parser.add_argument("--background", action="store_true", help="start Saturn and its icon, without opening anything")
     parser.add_argument(
-        "--settings", nargs="?", const="", metavar="MODULE", help="ouvrir les réglages"
+        "--settings", nargs="?", const="", metavar="MODULE", help="open the settings"
     )
     parser.add_argument(
-        "--clipboard", action="store_true", help="ouvrir l'historique du presse-papiers"
+        "--clipboard", action="store_true", help="open the clipboard history"
     )
-    parser.add_argument("--scratchpad", action="store_true", help="ouvrir le bloc-notes")
-    parser.add_argument("--open", nargs="+", metavar=("FENÊTRE", "ARGUMENT"),
-                        help="ouvrir une fenêtre : shelf (étagère), editor IMAGE, media (outils médias)")
-    parser.add_argument("--island", action="store_true", help="ouvrir ou fermer l'îlot (hors GNOME)")
-    parser.add_argument("--command", action="store_true", help="ouvrir la barre de commande")
-    parser.add_argument("--clean", action="store_true", help="lancer le mode nettoyage")
+    parser.add_argument("--scratchpad", action="store_true", help="open the scratchpad")
+    parser.add_argument("--open", nargs="+", metavar=("WINDOW", "ARGUMENT"),
+                        help="open a window: shelf, editor IMAGE, media (media tools)")
+    parser.add_argument("--island", action="store_true", help="open or close the island (outside GNOME)")
+    parser.add_argument("--command", action="store_true", help="open the command bar")
+    parser.add_argument("--clean", action="store_true", help="start cleaning mode")
     parser.add_argument(
         "--action", metavar="ID",
-        help="raccourci rapide : dark_theme, dnd, night_light, mic_mute, lock, eject",
+        help="quick action: dark_theme, dnd, night_light, mic_mute, lock, eject",
     )
-    parser.add_argument("--call", metavar="MODULE.ACTION", help="appeler une action sans paramètre (ex. audio.next_output)")
-    parser.add_argument("--paste-plain", action="store_true", help="coller en texte brut dans l'appli active")
-    parser.add_argument("--pick", action="store_true", help="prélever une couleur à l'écran")
-    parser.add_argument("--export-settings", metavar="FICHIER", help="écrire les réglages dans un fichier JSON (- : sortie)")
-    parser.add_argument("--import-settings", metavar="FICHIER", help="lire des réglages exportés ; montre les changements d'abord")
-    parser.add_argument("--yes", action="store_true", help="avec --import-settings : appliquer sans demander")
-    parser.add_argument("-v", "--verbose", action="store_true", help="journal détaillé")
+    parser.add_argument("--call", metavar="MODULE.ACTION", help="call an action without parameters (e.g. audio.next_output)")
+    parser.add_argument("--paste-plain", action="store_true", help="paste as plain text in the active app")
+    parser.add_argument("--pick", action="store_true", help="pick a color on screen")
+    parser.add_argument("--export-settings", metavar="FILE", help="write the settings to a JSON file (-: standard output)")
+    parser.add_argument("--import-settings", metavar="FILE", help="read exported settings; shows the changes first")
+    parser.add_argument("--yes", action="store_true", help="with --import-settings: apply without asking")
+    parser.add_argument("-v", "--verbose", action="store_true", help="verbose log")
     parser.add_argument("--version", action="version", version=f"saturn {__version__}")
     return parser.parse_args(argv)
 
@@ -170,21 +171,29 @@ def build_tray(app: QApplication, backend: Backend, icon: QIcon) -> QSystemTrayI
     tray = QSystemTrayIcon(icon, app)
     tray.setToolTip("Saturn")
     menu = QMenu()
-    menu.addAction("Ouvrir Saturn", backend.showPanel)
-    menu.addAction("Historique du presse-papiers", backend.openClipboard)
-    menu.addAction("Barre de commande", backend.openCommandBar)
-    menu.addAction("Bloc-notes", backend.openScratchpad)
-    menu.addAction("Îlot", backend.toggleIsland)
+    #: (action, English text): relabelled when the language changes.
+    labels: list[tuple[QAction, str]] = []
+
+    def add(text: str, slot) -> QAction:
+        action_ = menu.addAction(translated(text), slot)
+        labels.append((action_, text))
+        return action_
+
+    add(N_("Open Saturn"), backend.showPanel)
+    add(N_("Clipboard history"), backend.openClipboard)
+    add(N_("Command bar"), backend.openCommandBar)
+    add(N_("Scratchpad"), backend.openScratchpad)
+    add(N_("Island"), backend.toggleIsland)
     awake_menu = build_awake_menu(menu, backend)
-    picker = menu.addAction("Pipette", backend.pickColor)
+    picker = add(N_("Color picker"), backend.pickColor)
     picker.setVisible(backend.pickerAvailable)
     backend.pickerChanged.connect(lambda: picker.setVisible(backend.pickerAvailable))
-    cleaning = menu.addAction("Mode nettoyage", backend.startCleaning)
+    cleaning = add(N_("Cleaning mode"), backend.startCleaning)
     cleaning.setVisible(backend.cleaningAvailable)
     backend.cleaningChanged.connect(lambda: cleaning.setVisible(backend.cleaningAvailable))
-    menu.addAction("Réglages…", lambda: backend.openSettings(""))
+    add(N_("Settings…"), lambda: backend.openSettings(""))
     menu.addSeparator()
-    menu.addAction("Quitter", app.quit)
+    add(N_("Quit"), app.quit)
     tray.setContextMenu(menu)
     tray._menu = menu  # garder une référence Python
     tray._awake_menu = awake_menu
@@ -195,10 +204,17 @@ def build_tray(app: QApplication, backend: Backend, icon: QIcon) -> QSystemTrayI
 
     def update_tooltip(*_args) -> None:
         modules = backend.modules
-        state = f"{modules.activeCount} module(s) actif(s)" if backend.connected else "démon arrêté"
+        state = (trn("{n} active module|{n} active modules", modules.activeCount) if backend.connected
+                 else tr("daemon stopped"))
         tray.setToolTip(f"Saturn — {state}")
 
+    def relabel() -> None:
+        for action_, text in labels:
+            action_.setText(translated(text))
+        update_tooltip()
+
     tray.activated.connect(on_activated)
+    backend.language.changed.connect(relabel)
     backend.connectedChanged.connect(update_tooltip)
     backend.modules.activeCountChanged.connect(update_tooltip)
     update_tooltip()
@@ -207,42 +223,50 @@ def build_tray(app: QApplication, backend: Backend, icon: QIcon) -> QSystemTrayI
 
 
 #: Durées proposées par le menu « Rester éveillé » (minutes, 0 = sans fin).
-AWAKE_DURATIONS = (
-    (0, "Jusqu'à nouvel ordre"),
-    (15, "15 minutes"),
-    (30, "30 minutes"),
-    (60, "1 heure"),
-    (120, "2 heures"),
-    (300, "5 heures"),
-)
+AWAKE_DURATIONS = (0, 15, 30, 60, 120, 300)
+
+
+def awake_label(minutes: int) -> str:
+    if not minutes:
+        return tr("Until further notice")
+    if minutes < 60:
+        return trn("{n} minute|{n} minutes", minutes)
+    return trn("{n} hour|{n} hours", minutes // 60)
 
 
 def build_awake_menu(parent: QMenu, backend: Backend) -> QMenu:
     """Sous-menu « Rester éveillé » : durées cochables et arrêt."""
-    menu = parent.addMenu("Rester éveillé")
+    menu = parent.addMenu(tr("Stay awake"))
     group = QActionGroup(menu)
     group.setExclusive(True)
     durations: list[tuple[int, QAction]] = []
-    for minutes, text in AWAKE_DURATIONS:
-        action_ = menu.addAction(text)
+    for minutes in AWAKE_DURATIONS:
+        action_ = menu.addAction(awake_label(minutes))
         action_.setCheckable(True)
         group.addAction(action_)
         action_.triggered.connect(lambda _checked=False, m=minutes: backend.startAwake(m))
         durations.append((minutes, action_))
     menu.addSeparator()
-    stop = menu.addAction("Arrêter", backend.stopAwake)
+    stop = menu.addAction(tr("Stop"), backend.stopAwake)
 
     def sync() -> None:
         menu.menuAction().setVisible(backend.awakeAvailable)
         active = backend.awakeActive
-        menu.setTitle("Rester éveillé · actif" if active else "Rester éveillé")
+        menu.setTitle(tr("Stay awake · on") if active else tr("Stay awake"))
         stop.setEnabled(active)
         group.setExclusive(False)  # pour pouvoir tout décocher
         for minutes, action_ in durations:
             action_.setChecked(active and backend.awakeSeconds == minutes * 60)
         group.setExclusive(True)
 
+    def relabel() -> None:
+        for minutes, action_ in durations:
+            action_.setText(awake_label(minutes))
+        stop.setText(tr("Stop"))
+        sync()
+
     backend.awakeChanged.connect(sync)
+    backend.language.changed.connect(relabel)
     sync()
     return menu
 
@@ -332,6 +356,7 @@ def main(argv: list[str] | None = None) -> int:
         from saturn.ui import settings_cli
 
         session = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        settings_cli.follow_language(session)
         if args.export_settings:
             return settings_cli.export_settings(session, args.export_settings)
         return settings_cli.import_settings(session, args.import_settings, yes=args.yes)
@@ -394,6 +419,8 @@ def main(argv: list[str] | None = None) -> int:
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("Saturn", backend)
     engine.rootContext().setContextProperty("Theme", theme)
+    engine.rootContext().setContextProperty("Language", backend.language)
+    backend.language.attach(engine)
     engine.rootContext().setContextProperty("SaturnIcon", QUrl.fromLocalFile(str(ICONS_DIR / "saturn-symbolic.svg")))
     engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
     if not engine.rootObjects():

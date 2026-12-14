@@ -10,6 +10,7 @@ from gi.repository import Gio, GLib
 
 from saturn import dbus_async, paths
 from saturn.errors import ActionError
+from saturn.i18n import tr
 from saturn.module import Module, action
 
 MAX_SECONDS = 24 * 3600
@@ -64,7 +65,7 @@ class TimerModule(Module):
     def start_timer(self, params: dict[str, Any]) -> dict[str, Any]:
         seconds = params.get("seconds")
         if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or not 1 <= seconds <= MAX_SECONDS:
-            raise ActionError("« seconds » : de 1 à 86400")
+            raise ActionError(tr("\"seconds\": from 1 to 86400"))
         self._state.update(until=time.time() + seconds, left=0.0, total=int(seconds),
                            label=str(params.get("label") or "")[:60])
         return self._commit()
@@ -86,7 +87,7 @@ class TimerModule(Module):
         """Ajoute (ou retire) des secondes au minuteur en cours."""
         seconds = params.get("seconds")
         if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
-            raise ActionError("« seconds » : nombre attendu")
+            raise ActionError(tr("\"seconds\": a number is expected"))
         s = self._state
         if s["until"]:
             left = min(MAX_SECONDS, max(1.0, s["until"] - time.time() + seconds))
@@ -94,7 +95,7 @@ class TimerModule(Module):
         elif s["left"]:
             s["left"] = min(MAX_SECONDS, max(1.0, s["left"] + seconds))
         else:
-            raise ActionError("Aucun minuteur en cours")
+            raise ActionError(tr("No timer running"))
         return self._commit()
 
     @action("stop")
@@ -117,7 +118,7 @@ class TimerModule(Module):
     def sw_lap(self, _params: dict[str, Any]) -> dict[str, Any]:
         s = self._state
         if not s["started"]:
-            raise ActionError("Le chronomètre est arrêté")
+            raise ActionError(tr("The stopwatch is stopped"))
         s["laps"] = [*s["laps"], s["elapsed"] + time.time() - s["started"]][-MAX_LAPS:]
         return self._commit()
 
@@ -176,7 +177,8 @@ class TimerModule(Module):
 
     async def _notify(self, label: str, total: int) -> None:
         minutes, seconds = divmod(total, 60)
-        length = f"{minutes} min" if minutes and not seconds else f"{minutes} min {seconds} s" if minutes else f"{seconds} s"
+        length = (tr("{n} min", n=minutes) if minutes and not seconds
+                  else tr("{m} min {s} s", m=minutes, s=seconds) if minutes else tr("{n} s", n=seconds))
         hints = {"urgency": GLib.Variant("y", 2), "desktop-entry": GLib.Variant("s", "saturn")}
         if self.ctx.setting("sound"):
             hints["sound-name"] = GLib.Variant("s", "alarm-clock-elapsed")
@@ -185,8 +187,8 @@ class TimerModule(Module):
             await dbus_async.call(
                 bus, "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
                 "org.freedesktop.Notifications", "Notify",
-                GLib.Variant("(susssasa{sv}i)", ("Saturn", 0, "alarm-symbolic", label or "Minuteur terminé",
-                                                 f"Durée : {length}", [], hints, 0)),
+                GLib.Variant("(susssasa{sv}i)", ("Saturn", 0, "alarm-symbolic", label or tr("Timer finished"),
+                                                 tr("Duration: {length}", length=length), [], hints, 0)),
                 auto_start=True,
             )
         except GLib.Error as exc:

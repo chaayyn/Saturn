@@ -156,7 +156,7 @@ def test_timer_battery_and_notice(awake: ModuleManager, run) -> None:
         battery.on_change()
         await asyncio.sleep(0.01)
         assert (await call("keep_awake", "status", {}))["active"] is False
-        with pytest.raises(ActionError, match="Batterie"):
+        with pytest.raises(ActionError, match="Battery too low"):
             await call("keep_awake", "start", {})
         awake.set_setting("keep_awake", "battery_threshold", 0)
         await call("keep_awake", "start", {})
@@ -166,12 +166,12 @@ def test_timer_battery_and_notice(awake: ModuleManager, run) -> None:
         inhibitor.refuse = {LID}
         awake.set_setting("keep_awake", "prevent_lid_sleep", True)
         await call("keep_awake", "start", {})
-        assert "Capot" in awake.state("keep_awake").notice
+        assert "Lid not handled" in awake.state("keep_awake").notice
         await call("keep_awake", "stop", {})
         assert awake.state("keep_awake").notice == ""
 
         inhibitor.unavailable = True
-        with pytest.raises(ActionError, match="Aucun service"):
+        with pytest.raises(ActionError, match="No service"):
             await call("keep_awake", "start", {})
         await awake.stop()
         assert not battery.running
@@ -298,7 +298,7 @@ def test_lid_refused_sets_notice(bus, monkeypatch: pytest.MonkeyPatch) -> None:
         state = _action(connection, "start")
         assert state["active"] and not state["lid"] and state["backends"] == ["gnome-session"]
         (module,) = call_daemon(connection, "GetModule", ("keep_awake",), "(s)")
-        assert "Capot" in module["notice"]
+        assert "Lid not handled" in module["notice"]
         _action(connection, "stop")
         assert not any(_fake_state(connection).values())
     finally:

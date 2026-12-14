@@ -16,7 +16,7 @@ Window {
     height: 700
     minimumWidth: 620
     minimumHeight: 480
-    title: "Réglages de Saturn"
+    title: qsTr("Saturn settings")
     color: Theme.background
 
     function openFor(_moduleId) {
@@ -71,14 +71,14 @@ Window {
                     id: nav
                     anchors.centerIn: parent
                     spacing: 2
-                    IconButton { implicitHeight: 26; icon: "sidebar"; label: "Barre latérale"; onClicked: win.sidebarShown = !win.sidebarShown }
-                    IconButton { implicitHeight: 26; icon: "chevron-left"; label: "Précédent"; enabled: Saturn.canGoBack; onClicked: Saturn.goBack() }
-                    IconButton { implicitHeight: 26; icon: "chevron-right"; label: "Suivant"; enabled: Saturn.canGoForward; onClicked: Saturn.goForward() }
+                    IconButton { implicitHeight: 26; icon: "sidebar"; label: qsTr("Sidebar"); onClicked: win.sidebarShown = !win.sidebarShown }
+                    IconButton { implicitHeight: 26; icon: "chevron-left"; label: qsTr("Back"); enabled: Saturn.canGoBack; onClicked: Saturn.goBack() }
+                    IconButton { implicitHeight: 26; icon: "chevron-right"; label: qsTr("Forward"); enabled: Saturn.canGoForward; onClicked: Saturn.goForward() }
                 }
             }
             Text {
                 Layout.leftMargin: 10
-                text: "Réglages de Saturn"
+                text: qsTr("Saturn settings")
                 color: Theme.text
                 font.family: Theme.displayFont
                 font.pixelSize: 15
@@ -91,7 +91,7 @@ Window {
                 visible: !Saturn.connected
                 status: "error"
                 pending: Saturn.starting
-                labels: ({ "error": "Hors ligne" })
+                labels: ({ "error": qsTr("Offline") })
             }
         }
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.border }
@@ -115,7 +115,7 @@ Window {
             height: 30
             leftPadding: 32
             rightPadding: text ? 28 : 12
-            placeholderText: "Rechercher"
+            placeholderText: qsTr("Search")
             placeholderTextColor: Theme.textMuted
             color: Theme.text
             selectionColor: Theme.accent
@@ -142,7 +142,7 @@ Window {
                 implicitWidth: 24
                 implicitHeight: 24
                 icon: "x"
-                label: "Effacer la recherche"
+                label: qsTr("Clear search")
                 onClicked: search.text = ""
             }
         }
@@ -174,7 +174,7 @@ Window {
                             width: parent.width
                             height: 34
                             Accessible.role: Accessible.Button
-                            Accessible.name: (group.folded ? "Déplier " : "Replier ") + group.modelData.label
+                            Accessible.name: (group.folded ? qsTr("Expand %1") : qsTr("Collapse %1")).arg(group.modelData.label)
                             Icon {
                                 x: 13
                                 anchors.verticalCenter: groupLabel.verticalCenter
@@ -267,7 +267,7 @@ Window {
                     visible: search.text.length > 0 && Saturn.settingsNav.length === 0
                     x: 20
                     topPadding: 18
-                    text: "Aucun résultat"
+                    text: qsTr("No results")
                     color: Theme.textMuted
                     font.family: Theme.displayFont
                     font.variableAxes: ({ "wght": 450 })

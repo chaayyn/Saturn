@@ -20,7 +20,7 @@ Window {
     height: 440
     minimumWidth: 480
     minimumHeight: 400
-    title: "Saturn — Outils médias"
+    title: qsTr("Saturn — Media tools")
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.Window
 
@@ -78,12 +78,12 @@ Window {
                 Layout.fillWidth: true
                 spacing: 10
                 Icon { name: "sliders"; size: 18; tint: Theme.textMuted }
-                Text { text: "Outils médias"; color: "#FFFFFF"; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 700 }); font.pixelSize: 16 }
+                Text { text: qsTr("Media tools"); color: "#FFFFFF"; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 700 }); font.pixelSize: 16 }
                 Item { Layout.fillWidth: true; implicitHeight: 24
                        DragHandler { target: null; onActiveChanged: if (active) win.startSystemMove() } }
-                Chip { Layout.fillWidth: false; icon: "video"; text: "Vidéo"; checked: win.tab === "video"; onClicked: win.tab = "video" }
-                Chip { Layout.fillWidth: false; icon: "file"; text: "Images"; checked: win.tab === "images"; onClicked: win.tab = "images" }
-                IconButton { icon: "x"; label: "Fermer"; onClicked: win.close() }
+                Chip { Layout.fillWidth: false; icon: "video"; text: qsTr("Video"); checked: win.tab === "video"; onClicked: win.tab = "video" }
+                Chip { Layout.fillWidth: false; icon: "file"; text: qsTr("Images"); checked: win.tab === "images"; onClicked: win.tab = "images" }
+                IconButton { icon: "x"; label: qsTr("Close"); onClicked: win.close() }
             }
 
             // -- vidéo --------------------------------------------------------------------------
@@ -95,34 +95,34 @@ Window {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 8
-                        Label { Layout.fillWidth: true; size: 13; color: win.video ? Theme.text : Theme.textFaint; text: win.video ? win.name(win.video) : "Déposez une vidéo ici, ou choisissez-la" }
-                        ActionButton { compact: true; icon: "folder"; text: "Choisir"; onClicked: { const f = Saturn.pickFiles(false); if (f.length) win.video = f[0] } }
-                        ActionButton { compact: true; icon: "video"; text: "Dernier enregistrement"; visible: !!(win.recorder && win.recorder.last); onClicked: win.video = win.recorder.last }
+                        Label { Layout.fillWidth: true; size: 13; color: win.video ? Theme.text : Theme.textFaint; text: win.video ? win.name(win.video) : qsTr("Drop a video here, or choose one") }
+                        ActionButton { compact: true; icon: "folder"; text: qsTr("Choose"); onClicked: { const f = Saturn.pickFiles(false); if (f.length) win.video = f[0] } }
+                        ActionButton { compact: true; icon: "video"; text: qsTr("Latest recording"); visible: !!(win.recorder && win.recorder.last); onClicked: win.video = win.recorder.last }
                     }
                 }
                 Card {
-                    Label { text: "Couper (en secondes, vide = jusqu'au bout)" }
+                    Label { text: qsTr("Trim (in seconds, empty = to the end)") }
                     RowLayout {
                         spacing: 8
-                        Label { text: "Début" }
+                        Label { text: qsTr("From") }
                         Field { id: start; placeholderText: "0" }
-                        Label { text: "Fin" }
-                        Field { id: end; placeholderText: "fin" }
+                        Label { text: qsTr("To") }
+                        Field { id: end; placeholderText: qsTr("end") }
                         Item { Layout.fillWidth: true }
-                        ActionButton { compact: true; text: "Couper"; enabled: !!win.video && !win.info.busy; onClicked: win.run("trim", { path: win.video, start: Number(start.text) || 0, end: Number(end.text) || 0 }) }
+                        ActionButton { compact: true; text: qsTr("Trim"); enabled: !!win.video && !win.info.busy; onClicked: win.run("trim", { path: win.video, start: Number(start.text) || 0, end: Number(end.text) || 0 }) }
                         ActionButton { compact: true; text: "GIF"; enabled: !!win.video && !win.info.busy; onClicked: win.run("gif", { path: win.video, start: Number(start.text) || 0, end: Number(end.text) || 0 }) }
                     }
                 }
                 Card {
-                    Label { text: "Compresser" }
+                    Label { text: qsTr("Compress") }
                     RowLayout {
                         spacing: 6
                         Repeater {
-                            model: [["light", "Légère · 1080p"], ["medium", "Moyenne · 720p"], ["strong", "Forte · 480p"]]
+                            model: [["light", qsTr("Light · 1080p")], ["medium", qsTr("Medium · 720p")], ["strong", qsTr("Strong · 480p")]]
                             delegate: Chip { required property var modelData; Layout.fillWidth: false; text: modelData[1]; checked: win.quality === modelData[0]; onClicked: win.quality = modelData[0] }
                         }
                         Item { Layout.fillWidth: true }
-                        ActionButton { compact: true; variant: "primary"; text: "Compresser"; enabled: !!win.video && !win.info.busy; onClicked: win.run("compress", { path: win.video, quality: win.quality }) }
+                        ActionButton { compact: true; variant: "primary"; text: qsTr("Compress"); enabled: !!win.video && !win.info.busy; onClicked: win.run("compress", { path: win.video, quality: win.quality }) }
                     }
                 }
             }
@@ -137,35 +137,35 @@ Window {
                         Layout.fillWidth: true
                         spacing: 8
                         Label { Layout.fillWidth: true; size: 13; color: win.pictures.length ? Theme.text : Theme.textFaint
-                                text: win.pictures.length === 0 ? "Déposez des images ici, ou choisissez-les" : win.pictures.length === 1 ? win.name(win.pictures[0]) : win.pictures.length + " images" }
-                        ActionButton { compact: true; icon: "folder"; text: "Choisir"; onClicked: { const f = Saturn.pickFiles(true); if (f.length) win.pictures = f } }
+                                text: win.pictures.length === 0 ? qsTr("Drop images here, or choose them") : win.pictures.length === 1 ? win.name(win.pictures[0]) : qsTr("%n image|%n images", "", win.pictures.length) }
+                        ActionButton { compact: true; icon: "folder"; text: qsTr("Choose"); onClicked: { const f = Saturn.pickFiles(true); if (f.length) win.pictures = f } }
                     }
                 }
                 Card {
-                    Label { text: "Convertir" }
+                    Label { text: qsTr("Convert") }
                     RowLayout {
                         spacing: 6
                         Repeater {
                             model: [["jpeg", "JPEG"], ["png", "PNG"], ["webp", "WebP"]]
                             delegate: Chip { required property var modelData; Layout.fillWidth: false; text: modelData[1]; checked: win.format === modelData[0]; onClicked: win.format = modelData[0] }
                         }
-                        Label { text: "  Largeur max." }
-                        Field { id: maxWidth; placeholderText: "aucune"; implicitWidth: 80 }
+                        Label { text: "  " + qsTr("Max width") }
+                        Field { id: maxWidth; placeholderText: qsTr("no limit"); implicitWidth: 80 }
                         Item { Layout.fillWidth: true }
-                        ActionButton { compact: true; text: "Convertir"; enabled: win.pictures.length > 0 && !win.info.busy; onClicked: win.run("convert", { paths: win.pictures, format: win.format, max_width: Number(maxWidth.text) || 0 }) }
+                        ActionButton { compact: true; text: qsTr("Convert"); enabled: win.pictures.length > 0 && !win.info.busy; onClicked: win.run("convert", { paths: win.pictures, format: win.format, max_width: Number(maxWidth.text) || 0 }) }
                     }
                 }
                 Card {
-                    Label { text: "Filigrane" }
+                    Label { text: qsTr("Watermark") }
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 6
-                        Field { id: mark; Layout.fillWidth: true; placeholderText: "Texte du filigrane"; font.family: Theme.displayFont }
+                        Field { id: mark; Layout.fillWidth: true; placeholderText: qsTr("Watermark text"); font.family: Theme.displayFont }
                         Repeater {
                             model: [["top-left", "↖"], ["top-right", "↗"], ["center", "•"], ["bottom-left", "↙"], ["bottom-right", "↘"]]
                             delegate: Chip { required property var modelData; Layout.fillWidth: false; text: modelData[1]; checked: win.position === modelData[0]; onClicked: win.position = modelData[0] }
                         }
-                        ActionButton { compact: true; text: "Appliquer"; enabled: win.pictures.length > 0 && !win.info.busy; onClicked: win.run("watermark", { paths: win.pictures, text: mark.text, position: win.position }) }
+                        ActionButton { compact: true; text: qsTr("Apply"); enabled: win.pictures.length > 0 && !win.info.busy; onClicked: win.run("watermark", { paths: win.pictures, text: mark.text, position: win.position }) }
                     }
                 }
             }
@@ -179,9 +179,9 @@ Window {
                     Layout.fillWidth: true
                     spacing: 8
                     Label { Layout.fillWidth: true; size: 13; color: win.info.error ? Theme.danger : Theme.text
-                            text: win.info.busy ? "Traitement en cours…" : win.info.error ? win.info.error
-                                  : (win.results.length === 1 ? "Prêt : " + win.name(win.results[0]) : win.results.length + " fichiers prêts") }
-                    ActionButton { compact: true; icon: "folder"; text: "Montrer"; visible: !win.info.busy && win.results.length > 0; onClicked: Saturn.revealFile(win.results[0]) }
+                            text: win.info.busy ? qsTr("Processing…") : win.info.error ? win.info.error
+                                  : (win.results.length === 1 ? qsTr("Ready: %1").arg(win.name(win.results[0])) : qsTr("%n file ready|%n files ready", "", win.results.length)) }
+                    ActionButton { compact: true; icon: "folder"; text: qsTr("Show"); visible: !win.info.busy && win.results.length > 0; onClicked: Saturn.revealFile(win.results[0]) }
                 }
             }
         }

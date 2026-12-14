@@ -16,6 +16,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from saturn.i18n import tr, trn
+
 log = logging.getLogger(__name__)
 
 WEEK = 7 * 86400
@@ -305,8 +307,8 @@ class Codex(Tool):
             if not isinstance(window, dict) or not isinstance(window.get("used_percent"), (int, float)):
                 continue
             minutes = count(window.get("window_minutes"))
-            label = ("Semaine" if minutes >= 10000 else f"{round(minutes / 1440)} jours" if minutes >= 1440
-                     else f"{round(minutes / 60)} heures" if minutes else "Limite")
+            label = (tr("Week") if minutes >= 10000 else trn("{n} day|{n} days", round(minutes / 1440)) if minutes >= 1440
+                     else trn("{n} hour|{n} hours", round(minutes / 60)) if minutes else tr("Limit"))
             resets = count(window.get("resets_at")) or (at + count(window.get("resets_in_seconds")))
             # Fenêtre terminée depuis la dernière lecture : le quota est reparti de zéro.
             percent = 0.0 if resets and resets < now else float(window["used_percent"])

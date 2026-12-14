@@ -128,7 +128,7 @@ def test_module_reads_files(env, isolated_xdg: Path, tmp_path: Path, monkeypatch
         state = await manager.call_action("calendar", "upcoming", {})
         # Deux jours possibles si le test tourne tard le soir : « days » couvre la semaine.
         event = state["events"][0]
-        assert event["title"] == "Dentiste" and event["color"] == "#ff0000" and state["source"] == "Fichiers .ics"
+        assert event["title"] == "Dentiste" and event["color"] == "#ff0000" and state["source"] == ".ics files"
         assert abs(event["start"] - soon.timestamp()) < 2
         manager.set_setting("calendar", "files", [])
         assert (await manager.call_action("calendar", "refresh", {}))["events"] == []

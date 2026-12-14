@@ -1,10 +1,11 @@
+from saturn.i18n import N_
 from saturn.module import Category, ModuleInfo
 from saturn.settings import Setting, SettingType
 
 MANIFEST = ModuleInfo(
     id="color_picker",
-    name="Pipette",
-    description="Prélève une couleur n'importe où à l'écran et la copie en HEX, RGB ou HSL.",
+    name=N_("Color picker"),
+    description=N_("Picks a color anywhere on the screen and copies it as HEX, RGB or HSL."),
     category=Category.TOOLS,
     entrypoint=".module:ColorPickerModule",
     default_enabled=True,
@@ -14,17 +15,17 @@ MANIFEST = ModuleInfo(
             "copy_format",
             SettingType.CHOICE,
             "hex",
-            "Format copié",
-            "Ce qui part dans le presse-papiers après un prélèvement.",
+            N_("Copied format"),
+            N_("What goes to the clipboard after a pick."),
             choices=("hex", "rgb", "hsl", "none"),
-            choice_labels=("HEX", "RGB", "HSL", "Ne pas copier"),
+            choice_labels=("HEX", "RGB", "HSL", N_("Don't copy")),
         ),
         Setting(
             "history_size",
             SettingType.INT,
             12,
-            "Couleurs gardées",
-            "Taille du nuancier des derniers prélèvements.",
+            N_("Colors kept"),
+            N_("Size of the palette of recent picks."),
             minimum=1,
             maximum=50,
         ),

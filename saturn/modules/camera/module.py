@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from saturn.i18n import N_, tr, translated
 from saturn.module import Module, action
 
 #: Sans nouvel appel de « start » pendant ce temps, la caméra s'éteint : l'interface a pu planter.
@@ -85,7 +86,7 @@ class CameraModule(Module):
     async def status(self, _params: dict[str, Any]) -> dict[str, Any]:
         devices = await self._devices()
         return {
-            "running": self._running, "ready": self._running and self._shape[0] > 0, "error": self._error,
+            "running": self._running, "ready": self._running and self._shape[0] > 0, "error": translated(self._error),
             "device": self._device, "devices": devices, "path": str(self._frame),
             "width": self._shape[0], "height": self._shape[1], "mirror": self.ctx.setting("mirror"),
         }
@@ -106,7 +107,7 @@ class CameraModule(Module):
                 wanted = ids[0] if ids else ""
             if not wanted:
                 await self._close()
-                self._error = "Aucune caméra"
+                self._error = N_("No camera")
             elif not self._running or wanted != self._device:
                 # Une caméra en panne n'est pas réessayée à chaque rappel.
                 if not self._error or wanted != self._device or params.get("retry"):
@@ -129,7 +130,7 @@ class CameraModule(Module):
 
     async def _devices(self) -> list[dict[str, str]]:
         if self._test:
-            return [{"id": self._test, "label": "Mire"}]
+            return [{"id": self._test, "label": tr("Test pattern")}]
         return await asyncio.to_thread(list_cameras)
 
     async def _open(self, device: str) -> None:
@@ -143,7 +144,7 @@ class CameraModule(Module):
                     [str(Path(__file__).resolve().parents[3]), os.environ.get("PYTHONPATH", "")]).rstrip(os.pathsep)},
             )
         except OSError as exc:
-            self._error = f"Capture impossible : {exc.strerror or exc}"
+            self._error = tr("Capture failed: {error}", error=exc.strerror or exc)
             return
         for coroutine in (self._read(self._process), self._guard(self._process)):
             task = asyncio.get_running_loop().create_task(coroutine)
@@ -166,14 +167,14 @@ class CameraModule(Module):
             self._process, self._shape = None, (0, 0)
             # GStreamer ou son pont Python absent : le processus meurt sans un mot.
             if process.returncode and not self._error:
-                self._error = "GStreamer est introuvable (gir1.2-gstreamer-1.0, gstreamer1.0-plugins-good)"
+                self._error = N_("GStreamer not found (gir1.2-gstreamer-1.0, gstreamer1.0-plugins-good)")
             self.ctx.emit("changed", {})
 
     async def _guard(self, process: asyncio.subprocess.Process) -> None:
         while process.returncode is None and process is self._process:
             await asyncio.sleep(CHECK)
             if asyncio.get_running_loop().time() - self._asked > KEEP:
-                self.ctx.log.info("Miroir : plus personne ne regarde, caméra éteinte")
+                self.ctx.log.info("Mirror: nobody is watching any more, camera off")
                 async with self._lock:
                     if process is self._process:
                         await self._close()

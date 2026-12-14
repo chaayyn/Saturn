@@ -9,7 +9,7 @@ Window {
     readonly property real islandScale: view.layout.scale || 1
     property real reveal: 0
 
-    title: "Saturn — Îlot"
+    title: qsTr("Saturn — Island")
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.Tool | Qt.WindowStaysOnTopHint
     width: Math.round((532 + view.side * 2) * islandScale)

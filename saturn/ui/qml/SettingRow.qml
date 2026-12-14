@@ -66,14 +66,14 @@ Item {
 
             Text {
                 visible: !row.isDefault && row.type !== "shortcut"
-                text: "Rétablir"
+                text: qsTr("Reset")
                 color: resetHover.hovered ? Theme.accent : Theme.textMuted
                 font.family: Theme.displayFont
                 font.variableAxes: ({ "wght": 450 })
                 font.pixelSize: 11
                 font.underline: resetHover.hovered
                 Accessible.role: Accessible.Button
-                Accessible.name: "Rétablir " + row.label
+                Accessible.name: qsTr("Reset %1").arg(row.label)
                 HoverHandler { id: resetHover; cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: Saturn.resetSetting(row.key) }
             }

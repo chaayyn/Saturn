@@ -8,13 +8,14 @@ from typing import Any
 from gi.repository import Gio
 
 from saturn import paths
+from saturn.i18n import N_, tr, translated
 from saturn.managed import GSettingsBackend, ManagedSettings
 from saturn.module import Module, action
 
 A11Y = "org.gnome.desktop.a11y.keyboard"
 SOURCES = "org.gnome.desktop.input-sources"
-NOT_GNOME = ("Sous GNOME seulement. Ailleurs : l'option xkb (par exemple caps:super) se met dans la configuration "
-             "du clavier du bureau, et l'anti-rebond dans ses réglages d'accessibilité.")
+NOT_GNOME = N_("GNOME only. Elsewhere: the xkb option (for example caps:super) goes in the desktop's keyboard "
+                "settings, and debounce in its accessibility settings.")
 #: Option xkb de chaque choix, et les mots qui, dans une autre option, désignent la même touche.
 OPTIONS = {
     "caps": ("caps:super", ("caps",)),
@@ -132,16 +133,18 @@ class KeyboardModule(Module):
         self._notice()
 
     def _notice(self) -> None:
-        lines = [] if self._gnome else [NOT_GNOME]
+        lines = [] if self._gnome else [translated(NOT_GNOME)]
         if self._clash:
-            names = ", ".join(f"« {each} »" for each in self._clash)
-            lines.append(f"Touche Super non appliquée : l'option clavier {names} utilise déjà cette touche. "
-                         "Activez « Remplacer une option clavier en conflit » pour la mettre de côté tant que la "
-                         "fonction est active.")
+            lines.append(tr("Super key not applied: the keyboard option {names} already uses this key. "
+                            "Turn on \"Replace a conflicting keyboard option\" to set it aside while the "
+                            "feature is on.", names=", ".join(self._clash)))
         if self._tap_conflict:
-            lines.append("Une autre extension réagit aussi à l'appui seul sur Super : Saturn la laisse faire et "
-                         "n'applique pas son action. Désactivez-la pour utiliser celle choisie ici.")
+            lines.append(tr("Another extension also reacts to pressing Super alone: Saturn lets it and doesn't "
+                            "apply its own action. Turn it off to use the one chosen here."))
         self.ctx.set_notice("\n".join(lines))
+
+    def on_language_changed(self) -> None:
+        self._notice()
 
     def on_setting_changed(self, key: str, value: Any) -> None:
         if key == "tap_action":

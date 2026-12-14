@@ -1,18 +1,21 @@
+from saturn.i18n import N_
 from saturn.module import Category, ModuleInfo
 from saturn.settings import Setting, SettingType
 
 MANIFEST = ModuleInfo(
     id="agents",
-    name="Agents IA",
-    description="Sessions, jetons et limites de Claude Code, Codex et Gemini CLI, lus dans leurs fichiers "
-    "locaux. Aucun réseau, aucune conversation lue.",
+    name=N_("AI agents"),
+    description=N_(
+        "Sessions, tokens and limits of Claude Code, Codex and Gemini CLI, read from their local "
+        "files. No network, no conversation read."
+    ),
     category=Category.TOOLS,
     entrypoint=".module:AgentsModule",
     default_enabled=True,
     icon="agents",
     settings=(
-        Setting("notify", SettingType.BOOL, True, "Prévenir à la fin d'une longue tâche"),
-        Setting("long_task", SettingType.INT, 2, "Longue à partir de", "En minutes.", minimum=1, maximum=120),
-        Setting("names", SettingType.BOOL, True, "Montrer le nom des sessions", "Sinon, seulement leur dossier."),
+        Setting("notify", SettingType.BOOL, True, N_("Notify at the end of a long task")),
+        Setting("long_task", SettingType.INT, 2, N_("Long from"), N_("In minutes."), minimum=1, maximum=120),
+        Setting("names", SettingType.BOOL, True, N_("Show session names"), N_("Otherwise, only their folder.")),
     ),
 )

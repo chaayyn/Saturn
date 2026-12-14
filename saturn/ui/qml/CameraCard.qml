@@ -22,7 +22,7 @@ ColumnLayout {
         Layout.preferredHeight: width * (card.ready ? card.info.height / card.info.width : 9 / 16)
         radius: 20
         color: "#0C0C0D"
-        Text { anchors.centerIn: parent; visible: !card.ready; width: parent.width - 40; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: card.info.error || "Ouverture de la caméra…"; color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
+        Text { anchors.centerIn: parent; visible: !card.ready; width: parent.width - 40; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: card.info.error || qsTr("Opening camera…"); color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
         CameraFrame {
             anchors.fill: parent
             visible: card.ready
@@ -33,7 +33,7 @@ ColumnLayout {
     }
     RowLayout {
         spacing: 8
-        ActionButton { Layout.fillWidth: true; compact: true; icon: "flip-vertical-2"; text: "Inverser"; onClicked: Saturn.setModuleSetting("camera", "mirror", card.info.mirror === false) }
+        ActionButton { Layout.fillWidth: true; compact: true; icon: "flip-vertical-2"; text: qsTr("Flip"); onClicked: Saturn.setModuleSetting("camera", "mirror", card.info.mirror === false) }
         ActionButton {
             readonly property int at: card.devices.findIndex(d => d.id === card.info.device)
             visible: card.devices.length > 1
@@ -43,6 +43,6 @@ ColumnLayout {
             text: card.devices.length ? card.devices[Math.max(0, at)].label : ""
             onClicked: card.start({ device: card.devices[(at + 1) % card.devices.length].id })
         }
-        ActionButton { visible: (card.info.error || "").length > 0; Layout.fillWidth: true; compact: true; icon: "reset"; text: "Réessayer"; onClicked: card.start({ retry: true }) }
+        ActionButton { visible: (card.info.error || "").length > 0; Layout.fillWidth: true; compact: true; icon: "reset"; text: qsTr("Retry"); onClicked: card.start({ retry: true }) }
     }
 }

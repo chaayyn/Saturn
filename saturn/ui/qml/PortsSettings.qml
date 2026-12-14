@@ -21,8 +21,8 @@ ColumnLayout {
         }
     }
     RowLayout {
-        Text { Layout.fillWidth: true; text: page.ports.length + " en écoute  ·  " + (page.exposed === 0 ? "aucun visible du réseau" : page.exposed === 1 ? "1 visible du réseau" : page.exposed + " visibles du réseau"); color: Theme.text; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 600 }); font.pixelSize: 15 }
-        ActionButton { compact: true; icon: "refresh-cw"; text: "Relire"; onClicked: page.reload() }
+        Text { Layout.fillWidth: true; text: qsTr("%1 listening").arg(page.ports.length) + "  ·  " + (page.exposed === 0 ? qsTr("none visible from the network") : qsTr("%n visible from the network|%n visible from the network", "", page.exposed)); color: Theme.text; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 600 }); font.pixelSize: 15 }
+        ActionButton { compact: true; icon: "refresh-cw"; text: qsTr("Reload"); onClicked: page.reload() }
     }
     Card {
         visible: page.ports.length > 0
@@ -44,14 +44,14 @@ ColumnLayout {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 1
-                        Text { Layout.fillWidth: true; text: entry.modelData.process || "Programme du système"; textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.text; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 500 }); font.pixelSize: 13 }
+                        Text { Layout.fillWidth: true; text: entry.modelData.process || qsTr("System program"); textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.text; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 500 }); font.pixelSize: 13 }
                         Text { Layout.fillWidth: true; text: [entry.modelData.protocol, entry.modelData.addresses.join(", "), entry.modelData.service].filter(t => t).join("  ·  "); textFormat: Text.PlainText; elide: Text.ElideRight; color: Theme.textMuted; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 11 }
                     }
-                    Text { visible: entry.modelData.exposed; text: "Visible du réseau"; color: "#FF9F43"; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 500 }); font.pixelSize: 11 }
-                    ConfirmButton { visible: entry.modelData.mine; label: "Arrêter"; ask: "Fermer " + entry.modelData.process + " ?"; onConfirmed: Saturn.ask("ports", "stop_process", { pid: entry.modelData.pid, port: entry.modelData.port, confirm: true }) }
+                    Text { visible: entry.modelData.exposed; text: qsTr("Visible from the network"); color: "#FF9F43"; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 500 }); font.pixelSize: 11 }
+                    ConfirmButton { visible: entry.modelData.mine; label: qsTr("Stop"); ask: qsTr("Close %1?").arg(entry.modelData.process); onConfirmed: Saturn.ask("ports", "stop_process", { pid: entry.modelData.pid, port: entry.modelData.port, confirm: true }) }
                 }
             }
         }
     }
-    Text { visible: page.ports.length === 0; text: "Aucun programme n'écoute."; color: Theme.textMuted; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 13 }
+    Text { visible: page.ports.length === 0; text: qsTr("No program is listening."); color: Theme.textMuted; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 13 }
 }

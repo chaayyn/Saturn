@@ -53,7 +53,7 @@ def test_missing_requirement_blocks_module(manager, run) -> None:
     gamma = manager.state("gamma")
     assert gamma.enabled and not gamma.running and not gamma.available
     assert gamma.missing == ("saturn-binaire-inexistant (paquet-fictif)",)
-    assert "Dépendances manquantes" in gamma.error
+    assert "Missing dependencies" in gamma.error
     with pytest.raises(ModuleUnavailableError):
         run(manager.set_enabled("gamma", True))
 

@@ -1,10 +1,11 @@
+from saturn.i18n import N_
 from saturn.module import Category, ModuleInfo
 from saturn.settings import Setting, SettingType
 
 MANIFEST = ModuleInfo(
     id="media",
-    name="Média",
-    description="Ce qui joue en ce moment : titre, pochette et commandes, pour tous les lecteurs MPRIS.",
+    name=N_("Media"),
+    description=N_("What is playing now: title, cover and controls, for all MPRIS players."),
     category=Category.SOUND,
     entrypoint=".module:MediaModule",
     default_enabled=True,
@@ -14,8 +15,8 @@ MANIFEST = ModuleInfo(
             "remote_art",
             SettingType.BOOL,
             False,
-            "Télécharger les pochettes en ligne",
-            "Certains lecteurs (Spotify…) ne donnent qu'une adresse web. Désactivé, seules les pochettes locales s'affichent.",
+            N_("Download covers online"),
+            N_("Some players (Spotify…) only give a web address. When off, only local covers are shown."),
         ),
     ),
 )

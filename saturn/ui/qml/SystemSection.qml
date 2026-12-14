@@ -4,7 +4,7 @@ import QtQuick.Layouts
 // Moniteur, réseau et températures, un volet à la fois ; chacun disparaît avec sa fonction.
 ColumnLayout {
     id: section
-    readonly property var all: [["monitor", "Moniteur"], ["network", "Réseau"], ["sensors", "Températures"]]
+    readonly property var all: [["monitor", qsTr("Monitor")], ["network", qsTr("Network")], ["sensors", qsTr("Temperatures")]]
     readonly property string partIds: all.filter(p => Saturn.running(p[0], Saturn.modulesRevision)).map(p => p[0]).join()
     readonly property var parts: partIds ? partIds.split(",") : []
     property string part: ""

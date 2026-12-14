@@ -44,8 +44,8 @@ def test_annotations_are_burnt_in(qt_app, tmp_path: Path) -> None:
     assert reds > 5  # la flèche
     cropped = editor.render(image, [], {"x": 300, "y": 150, "w": -200, "h": -100})  # tracé à l'envers
     assert (cropped.width(), cropped.height()) == (200, 100)
-    original = tmp_path / "Capture du 6.png"
+    original = tmp_path / "Screenshot from 6.png"
     image.save(str(original))
     first, second = editor.save_next_to(original, out), editor.save_next_to(original, out)
-    assert first.name == "Capture du 6 annotée.png" and second.name == "Capture du 6 annotée (2).png"
+    assert first.name == "Screenshot from 6 annotated.png" and second.name == "Screenshot from 6 annotated (2).png"
     assert editor.to_data_url(cropped).startswith("data:image/png;base64,")

@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from saturn.errors import ActionError
+from saturn.i18n import tr, translated
 from saturn.module import Module, action
 from saturn.modules.island.catalog import BY_ID, CATALOG, GNOME_ONLY, PANEL, SLIDERS, TOOL, ZONES, Item, clean_zone
 
@@ -16,6 +17,10 @@ class IslandModule(Module):
     """Disposition de l'îlot. L'affichage est fait par l'extension GNOME ou l'interface Qt."""
 
     def on_setting_changed(self, key: str, value: Any) -> None:
+        self.ctx.emit("changed", {})
+
+    def on_language_changed(self) -> None:
+        # Les interfaces relisent la disposition, avec les libellés dans la nouvelle langue.
         self.ctx.emit("changed", {})
 
     # -- actions ------------------------------------------------------------------------
@@ -57,13 +62,13 @@ class IslandModule(Module):
         """
         item_id, zone = str(params.get("id", "")), str(params.get("zone", ""))
         if zone not in ZONES or item_id not in BY_ID:
-            raise ActionError("Élément ou zone inconnu")
+            raise ActionError(tr("Unknown item or zone"))
         accepted, limit = ZONES[zone]
         if accepted not in BY_ID[item_id].places:
-            raise ActionError(f"« {BY_ID[item_id].label} » ne va pas ici")
+            raise ActionError(tr("“{item}” doesn't go here", item=translated(BY_ID[item_id].label)))
         current = clean_zone(zone, self.ctx.setting(zone))
         if item_id not in current and len(current) >= limit:
-            raise ActionError("Plus de place ici")
+            raise ActionError(tr("No more room here"))
         index = params.get("index")
         current = [i for i in current if i != item_id]
         position = len(current) if not isinstance(index, (int, float)) else max(0, min(len(current), int(index)))
@@ -80,7 +85,7 @@ class IslandModule(Module):
     def remove(self, params: dict[str, Any]) -> dict[str, Any]:
         zone = str(params.get("zone", ""))
         if zone not in ZONES:
-            raise ActionError("Zone inconnue")
+            raise ActionError(tr("Unknown zone"))
         self.ctx.set_setting(zone, [i for i in clean_zone(zone, self.ctx.setting(zone)) if i != params.get("id")])
         return self.layout(params)
 
@@ -99,6 +104,6 @@ class IslandModule(Module):
 
     def _describe(self, item: Item) -> dict[str, Any]:
         return {
-            "id": item.id, "label": item.label, "icon": item.icon, "kind": item.kind, "target": item.target,
+            "id": item.id, "label": translated(item.label), "icon": item.icon, "kind": item.kind, "target": item.target,
             "places": sorted(item.places), "shortcut": self.ctx.shortcut_label(item.shortcut),
         }

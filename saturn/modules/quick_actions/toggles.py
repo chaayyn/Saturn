@@ -11,6 +11,7 @@ from gi.repository import Gio, GLib
 
 from saturn import dbus_async
 from saturn.desktop import Desktop, Environment, Family
+from saturn.i18n import N_, tr
 from saturn.modules.clipboard.backends import _run
 
 INTERFACE = "org.gnome.desktop.interface"
@@ -87,7 +88,7 @@ def _gtk_theme_exists(name: str) -> bool:
 
 
 class DarkTheme(_Settings):
-    id, label = "dark_theme", "Thème sombre"
+    id, label = "dark_theme", N_("Dark theme")
     schema, key = INTERFACE, "color-scheme"
 
     @property
@@ -126,7 +127,7 @@ class DarkTheme(_Settings):
 
 
 class NightLight(_Settings):
-    id, label = "night_light", "Éclairage nocturne"
+    id, label = "night_light", N_("Night light")
     schema, key = COLOR, "night-light-enabled"
 
     @property
@@ -142,7 +143,7 @@ class NightLight(_Settings):
 
 
 class DoNotDisturb(_Settings):
-    id, label = "dnd", "Ne pas déranger"
+    id, label = "dnd", N_("Do not disturb")
     schema, key = NOTIFICATIONS, "show-banners"
 
     #: (programme, lire, activer, couper)
@@ -207,7 +208,7 @@ class DoNotDisturb(_Settings):
         where = ("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications")
         if value and not self._cookie:
             reply = await dbus_async.call(bus, *where, "Inhibit",
-                                          GLib.Variant("(ssa{sv})", ("saturn", "Ne pas déranger", {})), "(u)")
+                                          GLib.Variant("(ssa{sv})", ("saturn", tr("Do not disturb"), {})), "(u)")
             self._cookie = reply.unpack()[0]
         elif not value and self._cookie:
             await dbus_async.call(bus, *where, "UnInhibit", GLib.Variant("(u)", (self._cookie,)))
@@ -220,7 +221,7 @@ class DoNotDisturb(_Settings):
 
 
 class MicMute(Toggle):
-    id, label = "mic_mute", "Couper le micro"
+    id, label = "mic_mute", N_("Mute mic")
 
     @property
     def _tool(self) -> str:

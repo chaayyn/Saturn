@@ -5,6 +5,7 @@ import time
 from typing import Any
 
 from saturn.errors import ActionError
+from saturn.i18n import N_, number, tr, translated
 from saturn.module import Module, action
 from saturn.modules.keep_awake.inhibitors import (
     IDLE,
@@ -17,7 +18,7 @@ from saturn.modules.keep_awake.inhibitors import (
     UPowerWatcher,
 )
 
-REASON = "Mode « Rester éveillé » de Saturn"
+REASON = N_("Saturn's \"Keep awake\" mode")
 
 #: Le minuteur se recale sur l'horloge murale à cet intervalle : après une mise
 #: en veille forcée, l'heure de fin reste juste.
@@ -25,9 +26,9 @@ TICK_SECONDS = 30.0
 
 #: Courts : ils s'affichent sur une ligne dans le menu GNOME et le panneau.
 _UNCOVERED = {
-    LID: "Capot non géré (refusé par logind).",
-    IDLE: "L'écran peut s'éteindre quand même.",
-    SUSPEND: "Veille automatique non bloquée.",
+    LID: N_("Lid not handled (refused by logind)."),
+    IDLE: N_("The screen may still turn off."),
+    SUSPEND: N_("Automatic sleep not blocked."),
 }
 
 
@@ -36,7 +37,7 @@ def _int_param(params: dict[str, Any], key: str) -> int | None:
     if value is None:
         return None
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise ActionError(f"Paramètre « {key} » : entier positif attendu")
+        raise ActionError(tr("Parameter \"{key}\": positive integer expected", key=key))
     return value
 
 
@@ -57,11 +58,12 @@ class KeepAwakeModule(Module):
         self._started = 0.0
         self._until = 0.0
         self._seconds = 0
+        self._uncovered: set[str] = set()
         if self.ctx.setting("activate_on_start"):
             try:
                 await self._activate(None)
             except ActionError as exc:
-                self.ctx.log.warning("Activation au démarrage impossible : %s", exc)
+                self.ctx.log.warning("Could not turn on at startup: %s", exc)
 
     async def stop(self) -> None:
         await self._deactivate("stopped", emit=False)
@@ -126,7 +128,7 @@ class KeepAwakeModule(Module):
                 await self._battery.start()
                 if self._battery_low():
                     await self._battery.stop()
-                    raise ActionError(f"Batterie trop faible ({self._battery.percentage:.0f} %)")
+                    raise ActionError(tr("Battery too low ({percent}%)", percent=number(self._battery.percentage, 0)))
                 try:
                     await self._acquire()
                 except ActionError:
@@ -141,11 +143,19 @@ class KeepAwakeModule(Module):
         self._emit("user")
 
     async def _acquire(self) -> None:
-        leases, uncovered = await self._inhibitor.acquire(self._wanted(), REASON)
+        leases, uncovered = await self._inhibitor.acquire(self._wanted(), translated(REASON))
         if not leases:
-            raise ActionError("Aucun service de ce bureau ne permet d'empêcher la mise en veille")
+            raise ActionError(tr("No service on this desktop can prevent sleep"))
         self._leases = leases
-        self.ctx.set_notice(" ".join(_UNCOVERED[kind] for kind in sorted(uncovered)))
+        self._uncovered = set(uncovered)
+        self._show_notice()
+
+    def _show_notice(self) -> None:
+        self.ctx.set_notice(" ".join(translated(_UNCOVERED[kind]) for kind in sorted(self._uncovered)))
+
+    def on_language_changed(self) -> None:
+        if self._leases:
+            self._show_notice()
 
     async def _release(self) -> None:
         leases, self._leases = self._leases, []
@@ -153,7 +163,7 @@ class KeepAwakeModule(Module):
             try:
                 await lease.release()
             except Exception as exc:  # le service a pu disparaître : l'inhibition est perdue de toute façon
-                self.ctx.log.debug("Libération %s : %s", lease.backend, exc)
+                self.ctx.log.debug("Release %s: %s", lease.backend, exc)
 
     async def _reacquire(self) -> None:
         async with self._lock:
@@ -176,6 +186,7 @@ class KeepAwakeModule(Module):
             await self._release()
             await self._battery.stop()
             self._reset()
+        self._uncovered = set()
         self.ctx.set_notice("")
         if emit and was_active:
             self._emit(reason)

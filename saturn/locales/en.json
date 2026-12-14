@@ -1,0 +1,8 @@
+{
+  "name": "English",
+  "locale": "en_US",
+  "plural_one": [1],
+  "decimal": ".",
+  "group": ",",
+  "strings": {}
+}

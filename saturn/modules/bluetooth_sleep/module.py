@@ -14,6 +14,7 @@ from typing import Any
 from gi.repository import Gio, GLib
 
 from saturn import dbus_async, paths
+from saturn.i18n import tr
 from saturn.module import Module, action
 from saturn.modules.clipboard_clear.watchers import PowerWatcher
 
@@ -26,7 +27,7 @@ class BluetoothSleepModule(Module):
         self._saved = paths.state_dir() / "bluetooth-sleep.json"
         self._tasks: set[asyncio.Task[Any]] = set()
         self._watcher = PowerWatcher(lambda: None, self._sleeping, self._spawn, self.ctx.log,
-                                     on_resume=self._resumed, why="Éteindre le Bluetooth")
+                                     on_resume=self._resumed, why=tr("Turn off Bluetooth"))
         await self._watcher.start()
 
     async def stop(self) -> None:
@@ -78,7 +79,7 @@ class BluetoothSleepModule(Module):
                 await self._power(path, False)
                 switched.append(path)
             except GLib.Error as exc:
-                self.ctx.log.warning("Bluetooth non éteint (%s) : %s", path, exc.message)
+                self.ctx.log.warning("Bluetooth not turned off (%s): %s", path, exc.message)
         if switched:
             self._saved.parent.mkdir(parents=True, exist_ok=True)
             self._saved.write_text(json.dumps(switched))
@@ -90,7 +91,7 @@ class BluetoothSleepModule(Module):
             try:
                 await self._power(path, True)
             except GLib.Error as exc:
-                self.ctx.log.warning("Bluetooth non rallumé (%s) : %s", path, exc.message)
+                self.ctx.log.warning("Bluetooth not turned back on (%s): %s", path, exc.message)
         self._saved.unlink(missing_ok=True)
         if switched:
             self.ctx.emit("changed", {"switched_off": []})

@@ -1,10 +1,11 @@
+from saturn.i18n import N_
 from saturn.module import Category, ModuleInfo, Requirement
 from saturn.settings import Setting, SettingType
 
 MANIFEST = ModuleInfo(
     id="paste_plain",
-    name="Coller en texte brut",
-    description="Colle sans mise en forme, puis remet le contenu d'origine dans le presse-papiers.",
+    name=N_("Paste as plain text"),
+    description=N_("Pastes without formatting, then puts the original content back in the clipboard."),
     category=Category.CLIPBOARD,
     entrypoint=".module:PastePlainModule",
     default_enabled=True,
@@ -19,8 +20,8 @@ MANIFEST = ModuleInfo(
             "restore_delay",
             SettingType.INT,
             500,
-            "Délai avant de remettre l'original",
-            "En millisecondes. À augmenter si une appli lente colle quand même la mise en forme.",
+            N_("Delay before restoring the original"),
+            N_("In milliseconds. Increase it if a slow app still pastes the formatting."),
             minimum=100,
             maximum=3000,
         ),
@@ -31,10 +32,10 @@ MANIFEST = ModuleInfo(
                 "terminal", "ptyxis", "konsole", "kitty", "alacritty", "foot", "wezterm",
                 "ghostty", "tilix", "terminator", "xterm", "console",
             ],
-            "Terminaux",
-            "Dans ces applis, Saturn envoie Ctrl+Maj+V au lieu de Ctrl+V (GNOME et X11).",
+            N_("Terminals"),
+            N_("In these apps, Saturn sends Ctrl+Shift+V instead of Ctrl+V (GNOME and X11)."),
         ),
-        Setting("image_folder", SettingType.STRING, "", "Dossier des images collées",
-                "Pour « Enregistrer l'image copiée ». Vide : « Images collées », dans vos images."),
+        Setting("image_folder", SettingType.STRING, "", N_("Folder for pasted images"),
+                N_("For “Save the copied image”. Empty: “Pasted images”, in your Pictures.")),
     ),
 )

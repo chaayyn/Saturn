@@ -11,6 +11,8 @@ from typing import Any
 
 from saturn import terminal
 from saturn.errors import ActionError
+from saturn import i18n
+from saturn.i18n import N_, tr, translated, trn
 from saturn.module import Module, action
 from saturn.modules.apps.sources import output
 
@@ -31,22 +33,22 @@ class Cache:
 #: Seulement des caches connus. Le reste de ~/.cache n'est pas proposé : certaines
 #: applications y rangent des téléchargements longs à refaire.
 CACHES = (
-    Cache("thumbnails", "Vignettes d'images", "thumbnails"),
+    Cache("thumbnails", N_("Image thumbnails"), "thumbnails"),
     Cache("firefox", "Firefox", "mozilla/firefox", ("firefox", "firefox-esr")),
     Cache("chromium", "Chromium", "chromium", ("chromium",)),
     Cache("chrome", "Google Chrome", "google-chrome", ("chrome",)),
     Cache("brave", "Brave", "BraveSoftware", ("brave",)),
     Cache("edge", "Microsoft Edge", "microsoft-edge", ("msedge",)),
-    Cache("shaders", "Cache graphique", "mesa_shader_cache"),
+    Cache("shaders", N_("Graphics cache"), "mesa_shader_cache"),
     Cache("pip", "Python (pip)", "pip", ("pip", "pip3")),
     Cache("yarn", "Yarn", "yarn", ("yarn",)),
     Cache("go", "Go", "go-build", ("go",)),
 )
 SYSTEM = {
-    "apt": ("Paquets téléchargés (apt)", ["sudo", "apt", "clean"]),
-    "orphans": ("Paquets devenus inutiles", ["sudo", "apt", "autoremove"]),
-    "flatpak": ("Environnements Flatpak inutilisés", ["flatpak", "uninstall", "--unused"]),
-    "journal": ("Journaux système", ["sudo", "journalctl", "--vacuum-size=200M"]),
+    "apt": (N_("Downloaded packages (apt)"), ["sudo", "apt", "clean"]),
+    "orphans": (N_("Packages no longer needed"), ["sudo", "apt", "autoremove"]),
+    "flatpak": (N_("Unused Flatpak runtimes"), ["flatpak", "uninstall", "--unused"]),
+    "journal": (N_("System logs"), ["sudo", "journalctl", "--vacuum-size=200M"]),
 }
 JOURNAL_SIZE = re.compile(r"take up ([\d.]+)([KMGT]?)", re.IGNORECASE)
 
@@ -118,19 +120,19 @@ class CleanerModule(Module):
         """Vide un cache connu (``id``), après confirmation."""
         cache = next((c for c in CACHES if c.id == params.get("id")), None)
         if cache is None:
-            raise ActionError("Cache inconnu")
+            raise ActionError(tr("Unknown cache"))
         if params.get("confirm") is not True:
-            raise ActionError("Confirmation requise")
+            raise ActionError(tr("Confirmation required"))
         opened = await asyncio.to_thread(running_programs, self.proc) & set(cache.programs)
         if opened:
-            raise ActionError(f"Fermez d'abord {cache.name}")
+            raise ActionError(tr("Close {name} first", name=translated(cache.name)))
         target = self._path(cache)
         if target is None:
-            raise ActionError("Rien à nettoyer")
+            raise ActionError(tr("Nothing to clean"))
         before, _ = await asyncio.to_thread(size_of, target)
         await asyncio.to_thread(empty, target)
         after, _ = await asyncio.to_thread(size_of, target)
-        self.ctx.log.info("Nettoyeur : %s, %d octets libérés", cache.id, before - after)
+        self.ctx.log.info("Cleaner: %s, %d bytes freed", cache.id, before - after)
         return {"freed": float(max(0, before - after)), **await self.scan({})}
 
     @action()
@@ -138,11 +140,11 @@ class CleanerModule(Module):
         """Nettoyage qui demande des droits : ouvert dans un terminal, après confirmation."""
         entry = SYSTEM.get(str(params.get("id") or ""))
         if entry is None:
-            raise ActionError("Nettoyage inconnu")
+            raise ActionError(tr("Unknown cleanup"))
         if params.get("confirm") is not True:
-            raise ActionError("Confirmation requise")
+            raise ActionError(tr("Confirmation required"))
         if not terminal.run(entry[1]):
-            raise ActionError("Aucun terminal trouvé. Commande : " + " ".join(entry[1]))
+            raise ActionError(tr("No terminal found. Command: {command}", command=" ".join(entry[1])))
         return {"started": True}
 
     # -- interne ------------------------------------------------------------------------------
@@ -168,7 +170,7 @@ class CleanerModule(Module):
                 continue
             size, files = size_of(target)
             if size >= 1_000_000:
-                found.append({"id": cache.id, "name": cache.name, "size": float(size), "files": files, "programs": cache.programs})
+                found.append({"id": cache.id, "name": translated(cache.name), "size": float(size), "files": files, "programs": cache.programs})
         return sorted(found, key=lambda entry: -entry["size"])
 
     async def _system(self) -> list[dict[str, Any]]:
@@ -176,21 +178,21 @@ class CleanerModule(Module):
 
         def add(entry_id: str, size: float, detail: str = "") -> None:
             name, command = SYSTEM[entry_id]
-            found.append({"id": entry_id, "name": name, "size": float(size), "detail": detail, "command": " ".join(command)})
+            found.append({"id": entry_id, "name": translated(name), "size": float(size), "detail": detail, "command": " ".join(command)})
 
         if shutil.which("apt"):
             size, files = await asyncio.to_thread(size_of, Path("/var/cache/apt/archives"))
             if size > 1_000_000:
-                add("apt", size, f"{files} fichiers")
+                add("apt", size, trn("{n} file|{n} files", files))
             orphans = [line for line in (await output("apt-get", "-s", "autoremove")).splitlines() if line.startswith("Remv ")]
             if orphans:
-                add("orphans", 0, f"{len(orphans)} paquets" if len(orphans) > 1 else "1 paquet")
+                add("orphans", 0, trn("{n} package|{n} packages", len(orphans)))
         if shutil.which("journalctl"):
             match = JOURNAL_SIZE.search(await output("journalctl", "--disk-usage"))
             if match:
                 size = float(match[1]) * 1024 ** ("KMGT".find(match[2].upper()) + 1 if match[2] else 0)
                 if size > 300 * 1024**2:
-                    add("journal", size, "garde les 200 Mo les plus récents")
+                    add("journal", size, tr("keeps the newest {size}", size=i18n.size(200_000_000)))
         if shutil.which("flatpak"):
-            add("flatpak", 0, "la liste s'affiche avant d'être retirée")
+            add("flatpak", 0, tr("the list is shown before removal"))
         return found

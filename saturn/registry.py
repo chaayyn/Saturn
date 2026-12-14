@@ -60,7 +60,7 @@ class Registry:
         python_module = importlib.import_module(module_path, self._packages[module_id])
         cls = getattr(python_module, class_name, None)
         if not (isinstance(cls, type) and issubclass(cls, Module)):
-            raise ManifestError(f"{info.entrypoint} n'est pas une sous-classe de Module")
+            raise ManifestError(f"{info.entrypoint} is not a subclass of Module")
         return cls
 
 
@@ -68,5 +68,5 @@ def _read_manifest(package_name: str) -> ModuleInfo:
     package = importlib.import_module(package_name)
     info = getattr(package, "MANIFEST", None)
     if not isinstance(info, ModuleInfo):
-        raise ManifestError(f"{package_name} ne définit pas de MANIFEST")
+        raise ManifestError(f"{package_name} defines no MANIFEST")
     return info

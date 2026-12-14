@@ -77,13 +77,13 @@ class DBusInhibitor:
             try:
                 session = await dbus_async.get_bus(Gio.BusType.SESSION)
             except GLib.Error as exc:
-                self.log.warning("Bus de session indisponible : %s", exc.message)
+                self.log.warning("Session bus unavailable: %s", exc.message)
             else:
                 for attempt in (self._gnome_session, self._portal, self._screensaver):
                     try:
                         lease = await attempt(session, session_kinds, reason)
                     except GLib.Error as exc:
-                        self.log.debug("%s : %s", attempt.__name__, exc.message)
+                        self.log.debug("%s: %s", attempt.__name__, exc.message)
                         continue
                     leases.append(lease)
                     remaining -= lease.covers
@@ -93,7 +93,7 @@ class DBusInhibitor:
             try:
                 lease = await self._logind(remaining, reason)
             except GLib.Error as exc:
-                self.log.warning("systemd-logind a refusé l'inhibition : %s", exc.message)
+                self.log.warning("systemd-logind refused the inhibition: %s", exc.message)
             else:
                 leases.append(lease)
                 remaining -= lease.covers
@@ -147,7 +147,7 @@ class DBusInhibitor:
             except TimeoutError:
                 code = 0
             if code != 0:
-                raise GLib.Error(f"Le portail a refusé l'inhibition (réponse {code})")
+                raise GLib.Error(f"The portal refused the inhibition (response {code})")
             # Lève une erreur si la requête n'est plus exportée (service en échec).
             await dbus_async.call(
                 bus, name, handle, "org.freedesktop.DBus.Properties", "GetAll",
@@ -163,7 +163,7 @@ class DBusInhibitor:
 
     async def _screensaver(self, bus: Gio.DBusConnection, kinds: set[str], reason: str) -> Lease:
         if IDLE not in kinds:
-            raise GLib.Error("org.freedesktop.ScreenSaver ne gère que l'écran")
+            raise GLib.Error("org.freedesktop.ScreenSaver only handles the screen")
         name = "org.freedesktop.ScreenSaver"
         path = "/org/freedesktop/ScreenSaver"
         reply = await dbus_async.call(
@@ -240,7 +240,7 @@ class UPowerWatcher:
             on_battery = await self._get(self.ROOT, "org.freedesktop.UPower", "OnBattery")
             percentage = await self._get(self.DEVICE, "org.freedesktop.UPower.Device", "Percentage")
         except GLib.Error as exc:
-            self.log.info("UPower indisponible, pas de surveillance de la batterie : %s", exc.message)
+            self.log.info("UPower unavailable, battery not watched: %s", exc.message)
             self._bus = None
             return
         self.on_battery, self.percentage = bool(on_battery), float(percentage)

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "Format.js" as Format
 
 // Tuiles du moniteur. Une mesure absente fait disparaître sa tuile.
 ColumnLayout {
@@ -9,9 +10,9 @@ ColumnLayout {
     readonly property var sample: Saturn.state("monitor", Saturn.statesRevision)
     readonly property var tiles: [
         { key: "cpu", icon: "cpu", name: "CPU" }, { key: "gpu", icon: "gpu", name: "GPU" },
-        { key: "memory", icon: "memory", name: "Mémoire" }, { key: "battery", icon: "battery", name: "Batterie" },
-        { key: "down", icon: "globe", name: "Réseau" }, { key: "disk_free", icon: "disk", name: "Disponible" },
-        { key: "power", icon: "plug", name: "Énergie" }
+        { key: "memory", icon: "memory", name: qsTr("Memory") }, { key: "battery", icon: "battery", name: qsTr("Battery") },
+        { key: "down", icon: "globe", name: qsTr("Network") }, { key: "disk_free", icon: "disk", name: qsTr("Free") },
+        { key: "power", icon: "plug", name: qsTr("Power") }
     ].filter(t => sample[t.key] !== undefined)
     readonly property string shape: tiles.map(t => t.key).join()
     property var rows: []
@@ -26,22 +27,17 @@ ColumnLayout {
     Component.onCompleted: Saturn.loadState("monitor")
     Timer { interval: 1500; repeat: true; running: grid.visible; onTriggered: Saturn.loadState("monitor") }
 
-    function bytes(v, suffix) {
-        const units = ["o", "ko", "Mo", "Go", "To"]
-        let i = 0
-        while (v >= 1000 && i < 4) { v /= 1000; i++ }
-        return v.toLocaleString(Qt.locale("fr_FR"), "f", v < 10 && i > 1 ? 1 : 0) + " " + units[i] + (suffix || "")
-    }
+    function bytes(v, suffix) { return Format.size(v, suffix) }
     function percent(v) { return Math.round(v * 100) + "%" }
     function main(k) {
         switch (k) {
         case "down": return "↓ " + bytes(sample.down, "/s")
         case "disk_free": return bytes(sample.disk_free)
-        case "power": return Number(sample.power).toLocaleString(Qt.locale("fr_FR"), "f", 1) + " W"
+        case "power": return Format.number(sample.power, 1) + " W"
         default: return percent(sample[k])
         }
     }
-    function sub(k) { return k === "down" ? "↑ " + bytes(sample.up, "/s") : k === "power" ? (sample.charging ? "En charge" : "Sur batterie") : "" }
+    function sub(k) { return k === "down" ? "↑ " + bytes(sample.up, "/s") : k === "power" ? (sample.charging ? qsTr("Charging") : qsTr("On battery")) : "" }
     function level(k) { return k === "disk_free" ? 1 - sample.disk_free / sample.disk_total : sample[k] }
 
     Repeater {

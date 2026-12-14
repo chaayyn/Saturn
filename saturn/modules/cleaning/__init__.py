@@ -1,10 +1,11 @@
+from saturn.i18n import N_
 from saturn.module import Category, ModuleInfo
 from saturn.settings import Setting, SettingType
 
 MANIFEST = ModuleInfo(
     id="cleaning",
-    name="Mode nettoyage",
-    description="Écran noir qui bloque le clavier, le temps de nettoyer l'écran et les touches.",
+    name=N_("Cleaning mode"),
+    description=N_("A black screen that locks the keyboard while you clean the screen and keys."),
     category=Category.TOOLS,
     entrypoint=".module:CleaningModule",
     default_enabled=True,
@@ -14,8 +15,8 @@ MANIFEST = ModuleInfo(
             "duration",
             SettingType.INT,
             60,
-            "Durée maximale",
-            "En secondes : le mode s'arrête tout seul au bout de ce délai.",
+            N_("Maximum duration"),
+            N_("In seconds: the mode stops on its own after this time."),
             minimum=10,
             maximum=600,
         ),
@@ -23,8 +24,8 @@ MANIFEST = ModuleInfo(
             "block_pointer",
             SettingType.BOOL,
             False,
-            "Bloquer aussi la souris",
-            "Pour nettoyer le pavé tactile. Seule la fin du délai fait alors sortir du mode.",
+            N_("Lock the mouse too"),
+            N_("To clean the touchpad. Only the end of the delay then exits the mode."),
         ),
     ),
 )

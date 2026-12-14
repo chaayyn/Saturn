@@ -51,6 +51,7 @@ class DaemonClient:
         self.on_module_changed: Callable[[str, dict[str, Any]], None] | None = None
         self.on_setting_changed: Callable[[str, str, Any], None] | None = None
         self.on_module_event: Callable[[str, str, dict[str, Any]], None] | None = None
+        self.on_language_changed: Callable[[str], None] | None = None
 
         self._watch_id = Gio.bus_watch_name_on_connection(
             connection,
@@ -225,6 +226,8 @@ class DaemonClient:
             self.on_setting_changed(*args)
         elif signal == "ModuleEvent" and self.on_module_event is not None:
             self.on_module_event(*args)
+        elif signal == "LanguageChanged" and self.on_language_changed is not None:
+            self.on_language_changed(*args)
 
 
 def _to_call_error(exc: GLib.Error) -> CallError:

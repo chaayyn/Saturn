@@ -24,7 +24,7 @@ Window {
     height: 620
     minimumWidth: 560
     minimumHeight: 380
-    title: "Saturn — Bloc-notes"
+    title: qsTr("Saturn — Scratchpad")
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.Window
 
@@ -132,7 +132,7 @@ Window {
                         font.variableAxes: ({ "wght": 600 })
                     }
                     Text {
-                        text: "/  Bloc-notes"
+                        text: "/  " + qsTr("Scratchpad")
                         color: Theme.textMuted
                         font.family: Theme.monoFont
                         font.pixelSize: 11
@@ -145,7 +145,7 @@ Window {
                     Row {
                         spacing: 4
                         Repeater {
-                            model: [["edit", "Éditer"], ["split", "Les deux"], ["preview", "Aperçu"]]
+                            model: [["edit", qsTr("Edit")], ["split", qsTr("Both")], ["preview", qsTr("Preview")]]
                             delegate: ActionButton {
                                 required property var modelData
                                 text: modelData[1]
@@ -164,7 +164,7 @@ Window {
                         border.width: 1
                         border.color: closeHover.hovered ? Theme.borderStrong : "transparent"
                         Accessible.role: Accessible.Button
-                        Accessible.name: "Fermer"
+                        Accessible.name: qsTr("Close")
                         Text {
                             anchors.centerIn: parent
                             text: "×"
@@ -232,7 +232,7 @@ Window {
                             anchors.rightMargin: 6
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.verticalCenterOffset: 3
-                            text: tab.confirming ? "Supprimer ?" : tab.title
+                            text: tab.confirming ? qsTr("Delete?") : tab.title
                             color: tab.confirming ? Theme.danger : (tab.selected || tabHover.hovered ? Theme.text : Theme.textMuted)
                             font.family: Theme.displayFont
                             font.variableAxes: ({ "wght": 450 })
@@ -251,7 +251,7 @@ Window {
                             font.family: Theme.monoFont
                             font.pixelSize: 14
                             Accessible.role: Accessible.Button
-                            Accessible.name: "Supprimer la note " + tab.title
+                            Accessible.name: qsTr("Delete note %1").arg(tab.title)
                             HoverHandler { id: closeHover2; cursorShape: Qt.PointingHandCursor }
                             TapHandler {
                                 onTapped: {
@@ -284,7 +284,7 @@ Window {
                     border.width: 1
                     border.color: addHover.hovered ? Theme.borderStrong : Theme.border
                     Accessible.role: Accessible.Button
-                    Accessible.name: "Nouvelle note"
+                    Accessible.name: qsTr("New note")
                     Text {
                         anchors.centerIn: parent
                         text: "+"
@@ -308,7 +308,7 @@ Window {
                     width: Math.min(parent.width - 96, 440)
                     spacing: 14
                     Text {
-                        text: Saturn.connected ? "Module désactivé" : "Hors ligne"
+                        text: Saturn.connected ? qsTr("Module disabled") : qsTr("Offline")
                         color: Theme.danger
                         font.family: Theme.monoFont
                         font.pixelSize: 11
@@ -317,7 +317,7 @@ Window {
                     }
                     Text {
                         width: parent.width
-                        text: Saturn.connected ? "Le bloc-notes est éteint." : "Le démon n'est pas lancé."
+                        text: Saturn.connected ? qsTr("The scratchpad is off.") : qsTr("The daemon isn't running.")
                         color: Theme.text
                         font.family: Theme.displayFont
                         font.pixelSize: 28
@@ -327,7 +327,7 @@ Window {
                         wrapMode: Text.WordWrap
                     }
                     ActionButton {
-                        text: Saturn.connected ? "Activer le bloc-notes" : "Démarrer saturnd"
+                        text: Saturn.connected ? qsTr("Turn on scratchpad") : qsTr("Start saturnd")
                         variant: "primary"
                         busy: Saturn.starting
                         onClicked: Saturn.connected ? Saturn.setModuleEnabled("scratchpad", true) : Saturn.startDaemon()
@@ -357,7 +357,7 @@ Window {
                             wrapMode: TextEdit.Wrap
                             selectByMouse: true
                             persistentSelection: true
-                            placeholderText: "Commencez à écrire…"
+                            placeholderText: qsTr("Start writing…")
                             placeholderTextColor: Theme.textFaint
                             color: Theme.text
                             selectionColor: Theme.accent
@@ -423,7 +423,7 @@ Window {
                 spacing: 12
 
                 Text {
-                    text: (win.current.words ?? 0) + " mots  ·  " + (win.current.updatedLabel ?? "")
+                    text: qsTr("%n word|%n words", "", win.current.words ?? 0) + "  ·  " + (win.current.updatedLabel ?? "")
                     color: Theme.textFaint
                     font.family: Theme.monoFont
                     font.pixelSize: 10
@@ -432,11 +432,11 @@ Window {
                 }
                 StatusPill {
                     status: Saturn.noteSaving || saveTimer.running ? "starting" : "running"
-                    labels: ({ "starting": "Enregistrement", "running": "Enregistré" })
+                    labels: ({ "starting": qsTr("Saving"), "running": qsTr("Saved") })
                 }
                 Item { Layout.fillWidth: true }
                 Text {
-                    text: "ctrl+n nouvelle    ctrl+e aperçu"
+                    text: qsTr("ctrl+n new    ctrl+e preview")
                     color: Theme.textFaint
                     font.family: Theme.monoFont
                     font.pixelSize: 10
@@ -444,7 +444,7 @@ Window {
                     font.capitalization: Font.AllUppercase
                 }
                 ActionButton {
-                    text: "Exporter .md"
+                    text: qsTr("Export .md")
                     compact: true
                     enabled: win.editingId >= 0
                     onClicked: { win.flush(); Saturn.exportNote(win.editingId) }

@@ -14,6 +14,7 @@ from gi.repository import Gio, GLib
 
 from saturn import dbus_async
 from saturn.errors import ActionError
+from saturn.i18n import tr
 from saturn.module import Module, action
 from saturn.modules.color_picker.copier import copy_text
 
@@ -65,7 +66,7 @@ class ShelfModule(Module):
     def _find(self, params: dict[str, Any]) -> dict[str, Any]:
         item = next((each for each in self._items if each["id"] == str(params.get("id", ""))), None)
         if item is None:
-            raise ActionError("Élément introuvable sur l'étagère")
+            raise ActionError(tr("Item not found on the shelf"))
         return item
 
     # -- actions ---------------------------------------------------------------------------
@@ -84,11 +85,11 @@ class ShelfModule(Module):
         text = params.get("text")
         if isinstance(text, str) and text.strip():
             if len(text) > MAX_TEXT:
-                raise ActionError("Texte trop long pour l'étagère")
+                raise ActionError(tr("Text too long for the shelf"))
             kind, value = classify(text)
             added.append({"kind": kind, "value": value})
         if not added:
-            raise ActionError("Rien à poser : « uris » ou « text » requis")
+            raise ActionError(tr("Nothing to add: \"uris\" or \"text\" required"))
         known = {(each["kind"], each["value"]) for each in self._items}
         fresh = [dict(entry, id=uuid.uuid4().hex[:12], added=time.time())
                  for entry in added if (entry["kind"], entry["value"]) not in known]
@@ -114,19 +115,19 @@ class ShelfModule(Module):
         """Texte et liens tels quels ; un fichier, par son chemin."""
         item = self._find(params)
         if not await copy_text(self.ctx, item["value"]):
-            raise ActionError("Rien ne permet d'écrire le presse-papiers ici")
+            raise ActionError(tr("Nothing can write to the clipboard here"))
         return {"copied": True}
 
     @action()
     def open(self, params: dict[str, Any]) -> dict[str, Any]:
         item = self._find(params)
         if item["kind"] == "text":
-            raise ActionError("Un texte ne s'ouvre pas : copiez-le")
+            raise ActionError(tr("A text can't be opened: copy it"))
         uri = item["value"] if item["kind"] == "link" else Gio.File.new_for_path(item["value"]).get_uri()
         try:
             Gio.AppInfo.launch_default_for_uri(uri, None)
         except GLib.Error as exc:
-            raise ActionError(f"Ouverture impossible : {exc.message}") from exc
+            raise ActionError(tr("Could not open: {error}", error=exc.message)) from exc
         return {"opened": True}
 
     @action()
@@ -134,7 +135,7 @@ class ShelfModule(Module):
         """Montre le fichier dans le gestionnaire de fichiers (interface FileManager1)."""
         item = self._find(params)
         if item["kind"] != "file":
-            raise ActionError("Seul un fichier se montre dans son dossier")
+            raise ActionError(tr("Only a file can be shown in its folder"))
         uri = Gio.File.new_for_path(item["value"]).get_uri()
         try:
             bus = await dbus_async.get_bus(Gio.BusType.SESSION)

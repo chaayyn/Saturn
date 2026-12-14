@@ -17,8 +17,8 @@ from saturn.storage import Database
     [
         ("# Courses\n- pain", "Courses"),
         ("\n\n   Idée du jour  \nsuite", "Idée du jour"),
-        ("### ", "Sans titre"),
-        ("", "Sans titre"),
+        ("### ", "Untitled"),
+        ("", "Untitled"),
         ("x" * 100, "x" * 60),
     ],
 )
@@ -66,7 +66,7 @@ def test_module_actions(pad: ModuleManager, run, isolated_xdg: Path) -> None:
         assert pad.is_running("scratchpad")  # actif par défaut
         call = pad.call_action
         notes = (await call("scratchpad", "list", {}))["notes"]
-        assert [n["title"] for n in notes] == ["Bienvenue dans le bloc-notes"]
+        assert [n["title"] for n in notes] == ["Welcome to the notepad"]
 
         new = (await call("scratchpad", "create", {"origin": "ui-1"}))["id"]
         saved = await call("scratchpad", "save", {"id": new, "body": "# Plan\nÉtape 1", "origin": "ui-1"})
@@ -87,7 +87,7 @@ def test_module_actions(pad: ModuleManager, run, isolated_xdg: Path) -> None:
         for note in (await call("scratchpad", "list", {}))["notes"]:
             await call("scratchpad", "delete", {"id": note["id"]})
         remaining = (await call("scratchpad", "list", {}))["notes"]
-        assert [n["title"] for n in remaining] == ["Sans titre"]
+        assert [n["title"] for n in remaining] == ["Untitled"]
 
         with pytest.raises(ActionError):
             await call("scratchpad", "save", {"id": 999, "body": "x"})

@@ -14,6 +14,8 @@ from gi.repository import Gio, GLib
 from saturn import dbus_async, paths
 from saturn.desktop import Family
 from saturn.errors import ActionError
+from saturn.i18n import N_, tr
+from saturn.i18n import folder as language_folder
 from saturn.module import Module, action
 from saturn.ui_link import open_window, ui_present
 from saturn.modules.capture import ocr
@@ -53,8 +55,11 @@ class CaptureModule(Module):
     def _ocr_ready(self) -> bool:
         """Tesseract présent ? L'avertissement suit une installation faite pendant que Saturn tourne."""
         ready = ocr.available()
-        self.ctx.set_notice("" if ready else f"Lire le texte à l'écran demande Tesseract (paquet {ocr.PACKAGE}).")
+        self.ctx.set_notice("" if ready else tr("Reading text on screen needs Tesseract (package {package}).", package=ocr.PACKAGE))
         return ready
+
+    def on_language_changed(self) -> None:
+        self._ocr_ready()
 
     async def stop(self) -> None:
         if self._task is not None:
@@ -81,7 +86,7 @@ class CaptureModule(Module):
     def text(self, _params: dict[str, Any]) -> dict[str, Any]:
         """Lit le texte d'une zone et le copie."""
         if not self._ocr_ready():
-            raise ActionError(f"Tesseract n'est pas installé (paquet {ocr.PACKAGE})")
+            raise ActionError(tr("Tesseract is not installed (package {package})", package=ocr.PACKAGE))
         return self._begin("text")
 
     @action()
@@ -89,9 +94,9 @@ class CaptureModule(Module):
         """Ouvre l'éditeur (annoter, recadrer, flouter, épingler) sur une image ou la dernière capture."""
         path = Path(str(params.get("path") or self._last or ""))
         if not str(path) or not path.is_file():
-            raise ActionError("Aucune capture à annoter : faites-en une d'abord")
+            raise ActionError(tr("No screenshot to annotate: take one first"))
         if not await open_window("editor", str(path)):
-            raise ActionError("Interface de Saturn introuvable")
+            raise ActionError(tr("Saturn's interface not found"))
         return {"opened": str(path)}
 
     @action()
@@ -138,7 +143,7 @@ class CaptureModule(Module):
             raise
         except Exception as exc:
             self.ctx.log.warning("Capture : %s", exc)
-            self._fail(str(exc) or "Capture impossible")
+            self._fail(str(exc) or tr("Can't take the screenshot"))
         finally:
             if image is not None:
                 image.unlink(missing_ok=True)
@@ -169,7 +174,7 @@ class CaptureModule(Module):
             try:
                 await asyncio.wait_for(self._ack.wait(), ACK_TIMEOUT)
             except TimeoutError:
-                self.ctx.log.info("Pas de réponse pour capturer (%s) : passage par le portail", by)
+                self.ctx.log.info("No answer to capture (%s): using the portal", by)
             else:
                 try:
                     return await self._from_shell(target)
@@ -187,13 +192,13 @@ class CaptureModule(Module):
         if answer.get("status") == "cancelled":
             raise CaptureCancelled
         if answer.get("status") != "ok":
-            raise RuntimeError(str(answer.get("message") or "Capture impossible"))
+            raise RuntimeError(str(answer.get("message") or tr("Can't take the screenshot")))
         return self._checked(target)
 
     def _checked(self, path: Path) -> Path:
         with open(path, "rb") as file:
             if file.read(8) != PNG or path.stat().st_size > MAX_IMAGE:
-                raise RuntimeError("Image illisible")
+                raise RuntimeError(tr("Unreadable image"))
         return path
 
     async def _portal(self) -> Path:
@@ -218,7 +223,7 @@ class CaptureModule(Module):
             raise CaptureCancelled from None
         except GLib.Error as exc:
             Gio.DBusError.strip_remote_error(exc)
-            raise RuntimeError(f"Ce bureau ne sait pas capturer l'écran : {exc.message}") from exc
+            raise RuntimeError(tr("This desktop can't take screenshots: {error}", error=exc.message)) from exc
         finally:
             bus.signal_unsubscribe(subscription)
         if code != 0:
@@ -226,7 +231,7 @@ class CaptureModule(Module):
         parts = urlsplit(str(results.get("uri", "")))
         source = Path(unquote(parts.path))
         if parts.scheme != "file" or not source.is_file():
-            raise RuntimeError("Le bureau n'a rendu aucune image")
+            raise RuntimeError(tr("The desktop returned no image"))
         # On travaille sur une copie : le fichier du portail, dans les images de
         # l'utilisateur, n'est jamais effacé.
         target = self._folder / f"capture-{uuid.uuid4().hex}.png"
@@ -247,7 +252,7 @@ class CaptureModule(Module):
         if chosen:
             return Path(os.path.expanduser(chosen))
         pictures = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) or str(Path.home())
-        return Path(pictures) / "Captures d'écran"
+        return language_folder(Path(pictures), N_("Screenshots"))
 
     async def _keep(self, image: Path) -> None:
         saved = self._portal_file
@@ -256,7 +261,8 @@ class CaptureModule(Module):
             folder.mkdir(parents=True, exist_ok=True)
             stamp = time.strftime("%Y-%m-%d %H-%M-%S")
             for number in range(1, 100):
-                target = folder / (f"Capture du {stamp}.png" if number == 1 else f"Capture du {stamp} ({number}).png")
+                name = tr("Screenshot from {stamp}", stamp=stamp)
+                target = folder / (f"{name}.png" if number == 1 else f"{name} ({number}).png")
                 try:
                     with open(target, "xb") as out, open(image, "rb") as source:
                         shutil.copyfileobj(source, out)
@@ -268,14 +274,14 @@ class CaptureModule(Module):
         if self.ctx.setting("copy"):
             copied = await self._copy_image(image)
         if not saved and not copied:
-            raise RuntimeError("Ni copie ni enregistrement : activez-en un dans les Réglages")
+            raise RuntimeError(tr("Neither copied nor saved: turn one on in Settings"))
         self.ctx.emit("captured", {"status": "ok", "path": saved, "copied": copied})
         self._last = Path(saved) if saved else self._cache_copy(image)
         if self.ctx.setting("editor"):
             await open_window("editor", str(self._last))
             return
-        title = "Capture copiée" if copied else "Capture enregistrée"
-        await self._notify(title, "Cliquez pour l'ouvrir." if saved else "", saved)
+        title = tr("Screenshot copied") if copied else tr("Screenshot saved")
+        await self._notify(title, tr("Click to open it.") if saved else "", saved)
 
     def _cache_copy(self, image: Path) -> Path:
         """Une capture seulement copiée reste annotable : une copie privée, la dernière seulement."""
@@ -307,13 +313,13 @@ class CaptureModule(Module):
         text = await ocr.read(image, self.ctx.setting("languages"), bool(self.ctx.setting("keep_lines")))
         if not text:
             self.ctx.emit("captured", {"status": "empty"})
-            await self._notify("Aucun texte trouvé", "", "")
+            await self._notify(tr("No text found"), "", "")
             return
         if not await copy_text(self.ctx, text):
-            raise RuntimeError("Rien ne permet d'écrire le presse-papiers ici")
+            raise RuntimeError(tr("Nothing can write to the clipboard here"))
         self.ctx.emit("captured", {"status": "ok", "text": True, "length": len(text)})
         first = " ".join(text.split())
-        await self._notify("Texte copié", first[:120] + ("…" if len(first) > 120 else ""), "")
+        await self._notify(tr("Text copied"), first[:120] + ("…" if len(first) > 120 else ""), "")
 
     # -- interne ----------------------------------------------------------------------------------
 
@@ -328,7 +334,7 @@ class CaptureModule(Module):
                 bus, "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "Notify",
                 GLib.Variant("(susssasa{sv}i)", ("Saturn", 0, "camera-photo-symbolic", title,
                                                  body.replace("&", "&amp;").replace("<", "&lt;"),
-                                                 ["default", "Ouvrir"] if path else [], hints, -1)), auto_start=True)
+                                                 ["default", tr("Open")] if path else [], hints, -1)), auto_start=True)
             if path:
                 self._opened[reply.unpack()[0]] = path
                 for old in list(self._opened)[:-20]:

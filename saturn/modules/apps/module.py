@@ -10,6 +10,7 @@ from gi.repository import Gio
 
 from saturn import terminal
 from saturn.errors import ActionError
+from saturn.i18n import tr
 from saturn.module import Module, action
 from saturn.modules.apps import sources
 
@@ -30,7 +31,7 @@ class AppsModule(Module):
         groups = []
         command = await sources.apt_update_command() if apt else sources.UPDATE["apt"]
         if shutil.which("apt"):
-            groups.append({"id": "apt", "name": "Système (apt)", "updates": apt, "command": " ".join(command),
+            groups.append({"id": "apt", "name": tr("System (apt)"), "updates": apt, "command": " ".join(command),
                            "age": sources.apt_lists_age(Path("/"), time.time())})
         if shutil.which("flatpak"):
             groups.append({"id": "flatpak", "name": "Flatpak", "updates": flatpak, "command": " ".join(sources.UPDATE["flatpak"]), "age": -1.0})
@@ -74,7 +75,7 @@ class AppsModule(Module):
         app = await self._find(params)
         removed = await sources.apt_removal(app["package"]) if app["source"] == "apt" else [app["package"]]
         if not removed:
-            raise ActionError("apt ne sait pas retirer cette application")
+            raise ActionError(tr("apt cannot remove this application"))
         protected: list[str] = []
         if app["source"] == "apt":
             details = await sources.dpkg_details(removed)
@@ -91,9 +92,10 @@ class AppsModule(Module):
     async def uninstall(self, params: dict[str, Any]) -> dict[str, Any]:
         plan = await self.preview(params)
         if params.get("confirm") is not True:
-            raise ActionError("Confirmation requise")
+            raise ActionError(tr("Confirmation required"))
         if plan["protected"]:
-            raise ActionError(f"Refusé : cela retirerait {', '.join(plan['protected'][:3])}, nécessaire au système")
+            raise ActionError(tr("Refused: this would remove {packages}, needed by the system",
+                                packages=", ".join(plan["protected"][:3])))
         self._run(sources.commands(plan["source"], plan["package"]))
         return {"started": True}
 
@@ -101,9 +103,9 @@ class AppsModule(Module):
     async def update(self, params: dict[str, Any]) -> dict[str, Any]:
         source = str(params.get("source") or "")
         if source not in sources.UPDATE or shutil.which(source) is None:
-            raise ActionError("« source » : apt, flatpak ou snap")
+            raise ActionError(tr("\"source\": apt, flatpak or snap"))
         if params.get("confirm") is not True:
-            raise ActionError("Confirmation requise")
+            raise ActionError(tr("Confirmation required"))
         self._run(await sources.apt_update_command() if source == "apt" else sources.UPDATE[source])
         return {"started": True}
 
@@ -111,19 +113,19 @@ class AppsModule(Module):
     def refresh(self, params: dict[str, Any]) -> dict[str, Any]:
         """Actualise les listes d'apt : c'est la seule opération qui va sur Internet."""
         if params.get("confirm") is not True:
-            raise ActionError("Confirmation requise")
+            raise ActionError(tr("Confirmation required"))
         self._run(sources.REFRESH)
         return {"started": True}
 
     def _run(self, command: list[str]) -> None:
         if not terminal.run(command):
-            raise ActionError("Aucun terminal trouvé. Commande : " + " ".join(command))
+            raise ActionError(tr("No terminal found. Command: {command}", command=" ".join(command)))
 
     async def _find(self, params: dict[str, Any]) -> dict[str, Any]:
         apps = (await self.list_apps({}))["apps"]
         app = next((app for app in apps if app["id"] == params.get("id")), None)
         if app is None:
-            raise ActionError("Application introuvable")
+            raise ActionError(tr("Application not found"))
         if not app["removable"] or not sources.NAME.match(app["package"]):
-            raise ActionError("Cette application ne se désinstalle pas d'ici")
+            raise ActionError(tr("This application cannot be uninstalled from here"))
         return app

@@ -4,25 +4,32 @@ import time
 from typing import Any
 
 from saturn.errors import ActionError
+from saturn.i18n import N_, number, tr, translated
 from saturn.module import Module, action
 from saturn.modules.color_picker.copier import copy_text
 
 MAX_SNIPPETS = 500
 MAX_TITLE, MAX_TRIGGER, MAX_BODY = 80, 32, 20000
-DAYS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
-MONTHS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
-          "novembre", "décembre")
+DAYS = (N_("Monday"), N_("Tuesday"), N_("Wednesday"), N_("Thursday"), N_("Friday"), N_("Saturday"), N_("Sunday"))
+MONTHS = (N_("January"), N_("February"), N_("March"), N_("April"), N_("May"), N_("June"), N_("July"),
+          N_("August"), N_("September"), N_("October"), N_("November"), N_("December"))
 SCHEMA = """CREATE TABLE IF NOT EXISTS snippets (
     id INTEGER PRIMARY KEY, title TEXT NOT NULL, trigger TEXT NOT NULL DEFAULT '', body TEXT NOT NULL,
     updated REAL NOT NULL)"""
 
 
 def expand(body: str, now: time.struct_time) -> str:
-    """Remplace les variables. Une accolade inconnue reste telle quelle."""
+    """Remplace les variables. Une accolade inconnue reste telle quelle.
+
+    {heure} and {jour}, the original French names, stay accepted: saved snippets use them."""
+    clock = time.strftime("%H:%M", now)
+    day = f"{translated(DAYS[now.tm_wday])} {now.tm_mday} {translated(MONTHS[now.tm_mon - 1])} {now.tm_year}"
     values = {
         "{date}": time.strftime("%d/%m/%Y", now),
-        "{heure}": time.strftime("%H:%M", now),
-        "{jour}": f"{DAYS[now.tm_wday]} {now.tm_mday} {MONTHS[now.tm_mon - 1]} {now.tm_year}",
+        "{time}": clock,
+        "{day}": day,
+        "{heure}": clock,  # i18n: input
+        "{jour}": day,  # i18n: input
         "{date-iso}": time.strftime("%Y-%m-%d", now),
     }
     for name, value in values.items():
@@ -49,11 +56,11 @@ class SnippetsModule(Module):
         trigger = str(params.get("trigger") or "").strip()[:MAX_TRIGGER]
         body = str(params.get("body") or "")
         if not body.strip():
-            raise ActionError("Le texte est vide")
+            raise ActionError(tr("The text is empty"))
         if len(body) > MAX_BODY:
-            raise ActionError(f"Texte trop long ({MAX_BODY} caractères au plus)")
+            raise ActionError(tr("Text too long ({max} characters at most)", max=number(MAX_BODY)))
         if any(char.isspace() for char in trigger):
-            raise ActionError("L'abréviation ne contient pas d'espace")
+            raise ActionError(tr("The abbreviation can't contain spaces"))
         title = title or body.strip().splitlines()[0][:MAX_TITLE]
         snippet_id = params.get("id")
         if snippet_id is not None:
@@ -61,11 +68,11 @@ class SnippetsModule(Module):
         if trigger:
             other = self._db.execute("SELECT id FROM snippets WHERE trigger = ? COLLATE NOCASE", (trigger,)).fetchone()
             if other is not None and other["id"] != snippet_id:
-                raise ActionError(f"« {trigger} » sert déjà à un autre extrait")
+                raise ActionError(tr("\"{trigger}\" is already used by another snippet", trigger=trigger))
         with self._db:
             if snippet_id is None:
                 if self._db.execute("SELECT count(*) FROM snippets").fetchone()[0] >= MAX_SNIPPETS:
-                    raise ActionError(f"{MAX_SNIPPETS} extraits au plus")
+                    raise ActionError(tr("{max} snippets at most", max=number(MAX_SNIPPETS)))
                 cursor = self._db.execute("INSERT INTO snippets (title, trigger, body, updated) VALUES (?, ?, ?, ?)",
                                           (title, trigger, body, time.time()))
                 snippet_id = cursor.lastrowid
@@ -87,7 +94,7 @@ class SnippetsModule(Module):
     async def copy(self, params: dict[str, Any]) -> dict[str, Any]:
         snippet = self._get(params.get("id"))
         if not await copy_text(self.ctx, expand(snippet["body"], time.localtime())):
-            raise ActionError("Rien ne permet d'écrire le presse-papiers ici")
+            raise ActionError(tr("Nothing can write to the clipboard here"))
         return {"text": snippet["title"]}
 
     @action()
@@ -106,5 +113,5 @@ class SnippetsModule(Module):
         if isinstance(snippet_id, int) and not isinstance(snippet_id, bool):
             row = self._db.execute("SELECT * FROM snippets WHERE id = ?", (snippet_id,)).fetchone()
         if row is None:
-            raise ActionError("Extrait introuvable")
+            raise ActionError(tr("Snippet not found"))
         return dict(row)

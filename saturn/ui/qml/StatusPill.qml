@@ -9,11 +9,11 @@ Row {
     property bool showLabel: true
 
     property var labels: ({
-        "running": "Actif",
-        "off": "Désactivé",
-        "starting": "Démarrage",
-        "error": "Erreur",
-        "unavailable": "Indisponible"
+        "running": qsTr("Active"),
+        "off": qsTr("Off"),
+        "starting": qsTr("Starting"),
+        "error": qsTr("Error"),
+        "unavailable": qsTr("Unavailable")
     })
     readonly property color tone: status === "running" ? Theme.accent
                                   : (status === "error" || status === "unavailable") ? Theme.danger

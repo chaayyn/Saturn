@@ -1,22 +1,23 @@
+from saturn.i18n import N_
 from saturn.module import Category, ModuleInfo, Requirement
 from saturn.settings import Setting, SettingType
 
 MANIFEST = ModuleInfo(
     id="recorder",
-    name="Enregistrement d'écran",
-    description="Vidéo de l'écran ou d'une zone, avec le son du système et le micro sur des pistes séparées, "
-    "puis coupe et GIF. Sous GNOME, par le service d'enregistrement du bureau.",
+    name=N_("Screen recording"),
+    description=N_("Video of the screen or an area, with system sound and the mic on separate tracks, "
+    "then trim and GIF. On GNOME, through the desktop's recording service."),
     category=Category.CAPTURE,
     entrypoint=".module:RecorderModule",
     default_enabled=True,
     icon="video",
     requirements=(Requirement.binary("pw-record", "pipewire-bin"),),
     settings=(
-        Setting("system_audio", SettingType.BOOL, True, "Son du système", "Ce que vous entendez, sur sa propre piste."),
-        Setting("microphone", SettingType.BOOL, False, "Micro", "Sur une autre piste, pour régler les deux séparément."),
-        Setting("cursor", SettingType.BOOL, True, "Montrer le pointeur"),
-        Setting("framerate", SettingType.INT, 30, "Images par seconde", minimum=10, maximum=60),
-        Setting("gif", SettingType.BOOL, False, "Faire aussi un GIF", "Les 30 premières secondes, 10 images par seconde."),
-        Setting("folder", SettingType.STRING, "", "Dossier", "Vide : « Enregistrements d'écran », dans vos vidéos."),
+        Setting("system_audio", SettingType.BOOL, True, N_("System sound"), N_("What you hear, on its own track.")),
+        Setting("microphone", SettingType.BOOL, False, N_("Microphone"), N_("On another track, to adjust both separately.")),
+        Setting("cursor", SettingType.BOOL, True, N_("Show the pointer")),
+        Setting("framerate", SettingType.INT, 30, N_("Frames per second"), minimum=10, maximum=60),
+        Setting("gif", SettingType.BOOL, False, N_("Also make a GIF"), N_("The first 30 seconds, at 10 frames per second.")),
+        Setting("folder", SettingType.STRING, "", N_("Folder"), N_("Empty: \"Screen recordings\", in your Videos folder.")),
     ),
 )

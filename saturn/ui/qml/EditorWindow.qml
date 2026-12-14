@@ -15,14 +15,14 @@ Window {
     property string rendered: ""
     property string message: ""
     readonly property real ratio: preview.paintedWidth > 0 && preview.sourceSize.width > 0 ? preview.paintedWidth / preview.sourceSize.width : 1
-    readonly property var tools: [["arrow", "arrow-up-right", "Flèche"], ["rect", "square", "Cadre"], ["text", "type", "Texte"],
-                                  ["blur", "scan", "Flou"], ["hide", "eye-off", "Masque"], ["crop", "crop", "Recadrer"]]
+    readonly property var tools: [["arrow", "arrow-up-right", qsTr("Arrow")], ["rect", "square", qsTr("Box")], ["text", "type", qsTr("Text")],
+                                  ["blur", "scan", qsTr("Blur")], ["hide", "eye-off", qsTr("Mask")], ["crop", "crop", qsTr("Crop")]]
 
     width: 1040
     height: 720
     minimumWidth: 640
     minimumHeight: 420
-    title: "Saturn — Éditeur de capture"
+    title: qsTr("Saturn — Screenshot editor")
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.Window
 
@@ -52,7 +52,7 @@ Window {
     }
     function finish(mode) {
         const result = Saturn.exportEdit(path, JSON.stringify(ops), crop ? JSON.stringify(crop) : "", mode)
-        message = !result ? "Image illisible" : mode === "copy" ? "Image copiée" : mode === "pin" ? "Épinglée à l'écran" : "Enregistrée : " + result.split("/").pop()
+        message = !result ? qsTr("Unreadable image") : mode === "copy" ? qsTr("Image copied") : mode === "pin" ? qsTr("Pinned to screen") : qsTr("Saved: %1").arg(result.split("/").pop())
         if (mode === "pin") win.close()
     }
 
@@ -96,8 +96,8 @@ Window {
                 }
                 Item { Layout.fillWidth: true
                        DragHandler { target: null; onActiveChanged: if (active) win.startSystemMove() } }
-                IconButton { icon: "undo"; label: "Annuler"; onClicked: win.undo() }
-                IconButton { icon: "x"; label: "Fermer"; onClicked: win.close() }
+                IconButton { icon: "undo"; label: qsTr("Undo"); onClicked: win.undo() }
+                IconButton { icon: "x"; label: qsTr("Close"); onClicked: win.close() }
             }
 
             Rectangle {
@@ -192,7 +192,7 @@ Window {
                     color: win.ink
                     font.family: Theme.displayFont
                     font.pixelSize: 18
-                    placeholderText: "Texte, puis Entrée"
+                    placeholderText: qsTr("Text, then Enter")
                     background: Rectangle { radius: 8; color: Qt.rgba(0, 0, 0, 0.7); border.color: Theme.borderStrong }
                     onAccepted: {
                         if (text.trim() && anchor) { win.push({ type: "text", x: anchor.x, y: anchor.y + 28, text: text, size: 28, color: win.ink.toString() }); win.lastWasCrop = false }
@@ -204,10 +204,10 @@ Window {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
-                Text { Layout.fillWidth: true; text: win.message || (win.ops.length + (win.ops.length > 1 ? " annotations" : " annotation") + (win.crop ? " · recadrée" : "")); elide: Text.ElideRight; color: Theme.textMuted; font.family: Theme.displayFont; font.pixelSize: 12 }
-                ActionButton { compact: true; icon: "pin"; text: "Épingler"; onClicked: win.finish("pin") }
-                ActionButton { compact: true; icon: "download"; text: "Enregistrer"; onClicked: win.finish("save") }
-                ActionButton { compact: true; variant: "primary"; icon: "copy"; text: "Copier"; onClicked: win.finish("copy") }
+                Text { Layout.fillWidth: true; text: win.message || (qsTr("%n annotation|%n annotations", "", win.ops.length) + (win.crop ? " · " + qsTr("cropped") : "")); elide: Text.ElideRight; color: Theme.textMuted; font.family: Theme.displayFont; font.pixelSize: 12 }
+                ActionButton { compact: true; icon: "pin"; text: qsTr("Pin"); onClicked: win.finish("pin") }
+                ActionButton { compact: true; icon: "download"; text: qsTr("Save"); onClicked: win.finish("save") }
+                ActionButton { compact: true; variant: "primary"; icon: "copy"; text: qsTr("Copy"); onClicked: win.finish("copy") }
             }
         }
     }

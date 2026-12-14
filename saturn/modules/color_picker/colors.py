@@ -5,6 +5,8 @@ from __future__ import annotations
 import colorsys
 import re
 
+from saturn.i18n import tr
+
 RGB = tuple[int, int, int]
 
 _HEX = re.compile(r"^#?([0-9a-fA-F]{6})$")
@@ -17,7 +19,7 @@ def to_hex(rgb: RGB) -> str:
 def parse_hex(value: str) -> RGB:
     match = _HEX.match(value.strip())
     if not match:
-        raise ValueError(f"Couleur HEX invalide : {value!r}")
+        raise ValueError(tr("Invalid HEX color: {value}", value=repr(value)))
     digits = match.group(1)
     return int(digits[0:2], 16), int(digits[2:4], 16), int(digits[4:6], 16)
 

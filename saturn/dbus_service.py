@@ -12,13 +12,14 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import json
 import logging
 from collections.abc import Callable, Mapping
 from typing import Any
 
 from gi.repository import Gio, GLib
 
-from saturn import BUS_NAME, INTERFACE, OBJECT_PATH, __version__, profiles
+from saturn import BUS_NAME, INTERFACE, OBJECT_PATH, __version__, i18n, profiles
 from saturn.desktop import Environment
 from saturn.errors import SaturnError
 from saturn.manager import ModuleManager, ModuleState
@@ -30,13 +31,13 @@ log = logging.getLogger(__name__)
 INTROSPECTION_XML = f"""
 <node>
   <interface name="{INTERFACE}">
-    <!-- Bureau et type de session détectés : desktop, family, session, raw_desktop. -->
+    <!-- Detected desktop and session type: desktop, family, session, raw_desktop. -->
     <method name="GetEnvironment">
       <arg name="environment" type="a{{sv}}" direction="out"/>
     </method>
-    <!-- Chaque entrée : id, name, description, category, enabled, running,
+    <!-- Each entry: id, name, description, category, enabled, running,
          available, missing (as), error, actions (as). -->
-    <!-- Arrête le démon. -->
+    <!-- Stops the daemon. -->
     <method name="Quit"/>
     <method name="ListModules">
       <arg name="modules" type="aa{{sv}}" direction="out"/>
@@ -50,8 +51,8 @@ INTROSPECTION_XML = f"""
       <arg name="enabled" type="b" direction="in"/>
       <arg name="module" type="a{{sv}}" direction="out"/>
     </method>
-    <!-- Chaque entrée : key, type, signature, label, description, default,
-         et selon le type choices, minimum, maximum. -->
+    <!-- Each entry: key, type, signature, label, description, default,
+         and depending on the type choices, minimum, maximum. -->
     <method name="GetSettingsSchema">
       <arg name="id" type="s" direction="in"/>
       <arg name="schema" type="aa{{sv}}" direction="out"/>
@@ -75,17 +76,17 @@ INTROSPECTION_XML = f"""
       <arg name="params" type="a{{sv}}" direction="in"/>
       <arg name="result" type="a{{sv}}" direction="out"/>
     </method>
-    <!-- Profils de départ : id, name, description, modules (as). -->
+    <!-- Starting presets: id, name, description, modules (as). -->
     <method name="ListPresets">
       <arg name="presets" type="aa{{sv}}" direction="out"/>
     </method>
-    <!-- apply=false : seulement ce qui changerait (enable, disable, settings, skipped, changes). -->
+    <!-- apply=false: only what would change (enable, disable, settings, skipped, changes). -->
     <method name="ApplyPreset">
       <arg name="id" type="s" direction="in"/>
       <arg name="apply" type="b" direction="in"/>
       <arg name="summary" type="a{{sv}}" direction="out"/>
     </method>
-    <!-- Fonctions actives et réglages modifiés, en JSON. -->
+    <!-- Enabled features and changed settings, as JSON. -->
     <method name="ExportSettings">
       <arg name="json" type="s" direction="out"/>
     </method>
@@ -93,6 +94,19 @@ INTROSPECTION_XML = f"""
       <arg name="json" type="s" direction="in"/>
       <arg name="apply" type="b" direction="in"/>
       <arg name="summary" type="a{{sv}}" direction="out"/>
+    </method>
+    <!-- Interface language: current code and the available ones (id, name). -->
+    <method name="GetLanguage">
+      <arg name="language" type="s" direction="out"/>
+      <arg name="languages" type="aa{{sv}}" direction="out"/>
+    </method>
+    <method name="SetLanguage">
+      <arg name="language" type="s" direction="in"/>
+    </method>
+    <!-- Catalog of a language, in JSON (name, locale, plural_one, decimal, group, strings). -->
+    <method name="GetTranslations">
+      <arg name="language" type="s" direction="in"/>
+      <arg name="json" type="s" direction="out"/>
     </method>
     <property name="Version" type="s" access="read"/>
     <signal name="ModuleStateChanged">
@@ -103,6 +117,9 @@ INTROSPECTION_XML = f"""
       <arg name="id" type="s"/>
       <arg name="key" type="s"/>
       <arg name="value" type="v"/>
+    </signal>
+    <signal name="LanguageChanged">
+      <arg name="language" type="s"/>
     </signal>
     <signal name="ModuleEvent">
       <arg name="id" type="s"/>
@@ -152,6 +169,10 @@ class DBusService:
             "ApplyPreset": self._apply_preset,
             "ExportSettings": lambda: (profiles.export_settings(self.manager),),
             "ImportSettings": self._import_settings,
+            "GetLanguage": lambda: (self.manager.language, [vardict(lang) for lang in i18n.available()]),
+            "SetLanguage": lambda code: None if self.manager.set_language(code) else None,
+            "GetTranslations": lambda code: (json.dumps(i18n.catalog(code if i18n.is_available(code) else i18n.DEFAULT),
+                                                        ensure_ascii=False),),
         }
 
     # -- cycle de vie --------------------------------------------------------------
@@ -179,11 +200,11 @@ class DBusService:
         def on_name_lost(connection: Gio.DBusConnection | None, name: str) -> None:
             if not acquired.done():
                 reason = (
-                    "bus de session injoignable"
+                    "session bus unreachable"
                     if connection is None
-                    else "une autre instance tourne déjà (relancer avec --replace)"
+                    else "another instance is already running (restart with --replace)"
                 )
-                acquired.set_exception(BusNameTakenError(f"Impossible d'obtenir {name} : {reason}"))
+                acquired.set_exception(BusNameTakenError(f"Could not own {name}: {reason}"))
                 return
             if connection is None or connection.is_closed():
                 log.warning("Connexion au bus de session perdue")
@@ -207,12 +228,14 @@ class DBusService:
         self.manager.state_listeners.append(self._emit_state_changed)
         self.manager.setting_listeners.append(self._emit_setting_changed)
         self.manager.event_listeners.append(self._emit_module_event)
+        self.manager.language_listeners.append(self._emit_language_changed)
 
     def stop(self) -> None:
         for listeners, callback in (
             (self.manager.state_listeners, self._emit_state_changed),
             (self.manager.setting_listeners, self._emit_setting_changed),
             (self.manager.event_listeners, self._emit_module_event),
+            (self.manager.language_listeners, self._emit_language_changed),
         ):
             if callback in listeners:
                 listeners.remove(callback)
@@ -291,6 +314,9 @@ class DBusService:
     def _emit_module_event(self, module_id: str, event: str, data: dict[str, Any]) -> None:
         self._emit("ModuleEvent", "(ssa{sv})", (module_id, event, vardict(data)))
 
+    def _emit_language_changed(self, code: str) -> None:
+        self._emit("LanguageChanged", "(s)", (code,))
+
     def _emit(self, name: str, signature: str, args: tuple[Any, ...]) -> None:
         if self._connection is None:
             return
@@ -320,7 +346,7 @@ class DBusService:
         handler = self._methods.get(method)
         if handler is None:
             invocation.return_dbus_error(
-                "org.freedesktop.DBus.Error.UnknownMethod", f"Méthode inconnue : {method}"
+                "org.freedesktop.DBus.Error.UnknownMethod", f"Unknown method: {method}"
             )
             return
         out_signature = self._out_signature(method)
@@ -346,7 +372,7 @@ class DBusService:
         try:
             result = await pending
         except asyncio.CancelledError:
-            invocation.return_dbus_error("org.saturn.Error.Cancelled", "Le démon s'arrête")
+            invocation.return_dbus_error("org.saturn.Error.Cancelled", i18n.tr("Saturn is shutting down"))
             raise
         except Exception as exc:
             self._reply_error(invocation, method, exc)
@@ -373,4 +399,4 @@ class DBusService:
             invocation.return_dbus_error("org.freedesktop.DBus.Error.InvalidArgs", str(exc))
         else:
             log.exception("Erreur interne pendant %s", method)
-            invocation.return_dbus_error("org.saturn.Error.Failed", "Erreur interne du démon")
+            invocation.return_dbus_error("org.saturn.Error.Failed", i18n.tr("Internal Saturn error"))

@@ -50,6 +50,8 @@ def test_main_qml_loads_without_warnings(private_bus) -> None:
         context = engine.rootContext()
         context.setContextProperty("Saturn", backend)
         context.setContextProperty("Theme", theme)
+        context.setContextProperty("Language", backend.language)
+        backend.language.attach(engine)
         context.setContextProperty("SaturnIcon", QUrl.fromLocalFile(str(ui_app.ICONS_DIR / "saturn-symbolic.svg")))
         engine.load(QUrl.fromLocalFile(str(ui_app.QML_DIR / "Main.qml")))
         for _ in range(10):

@@ -12,7 +12,7 @@ ColumnLayout {
     onShapeChanged: ids = streams.map(s => s.id)
     spacing: 6
 
-    Text { visible: mixer.streams.length === 0; text: "Aucune application ne joue de son"; color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
+    Text { visible: mixer.streams.length === 0; text: qsTr("No app is playing sound"); color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
     Repeater {
         model: mixer.ids
         delegate: ColumnLayout {
@@ -30,7 +30,7 @@ ColumnLayout {
                     visible: mixer.outputs.length > 1
                     Layout.fillWidth: false
                     implicitHeight: 22
-                    text: line.output ? line.output.label : "Par défaut"
+                    text: line.output ? line.output.label : qsTr("Default")
                     onClicked: {
                         const all = [""].concat(mixer.outputs.map(o => o.id))
                         Saturn.act("audio", "route", { target: line.modelData, output: all[(all.indexOf(line.stream.output) + 1) % all.length] })

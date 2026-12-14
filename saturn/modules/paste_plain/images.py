@@ -10,6 +10,8 @@ from pathlib import Path
 
 from gi.repository import GLib
 
+from saturn.i18n import N_, tr
+from saturn.i18n import folder as language_folder
 from saturn.modules.clipboard.backends import _run
 
 #: Formats d'image qu'on sait lire, du plus fidèle au moins fidèle.
@@ -19,7 +21,7 @@ MAX_BYTES = 64 * 1024 * 1024
 
 def default_folder() -> Path:
     pictures = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) or str(Path.home())
-    return Path(pictures) / "Images collées"
+    return language_folder(Path(pictures), N_("Pasted images"))
 
 
 def folder_from(setting: str) -> Path:
@@ -29,7 +31,7 @@ def folder_from(setting: str) -> Path:
 def to_png(data: bytes) -> bytes:
     """Convertit en PNG (lève ValueError si ce n'est pas une image)."""
     if not data or len(data) > MAX_BYTES:
-        raise ValueError("image vide ou trop grande")
+        raise ValueError(tr("empty or too large image"))
     from PIL import Image, UnidentifiedImageError
 
     try:
@@ -41,15 +43,15 @@ def to_png(data: bytes) -> bytes:
             (image if image.mode in ("RGB", "RGBA", "L", "LA", "P") else image.convert("RGBA")).save(out, "PNG")
             return out.getvalue()
     except (UnidentifiedImageError, OSError) as exc:
-        raise ValueError("ce n'est pas une image lisible") from exc
+        raise ValueError(tr("not a readable image")) from exc
 
 
 def save_png(data: bytes, folder: Path) -> Path:
     """Écrit l'image sous un nom daté, sans jamais remplacer un fichier."""
     folder.mkdir(parents=True, exist_ok=True)
-    stamp = time.strftime("%Y-%m-%d à %H.%M.%S")
+    stamp = time.strftime(tr("%Y-%m-%d at %H.%M.%S"))
     for number in range(1, 1000):
-        name = f"Image collée {stamp}.png" if number == 1 else f"Image collée {stamp} ({number}).png"
+        name = tr("Pasted image {stamp}", stamp=stamp) + (".png" if number == 1 else f" ({number}).png")
         target = folder / name
         try:
             with open(target, "xb") as file:
@@ -57,7 +59,7 @@ def save_png(data: bytes, folder: Path) -> Path:
             return target
         except FileExistsError:
             continue
-    raise OSError("aucun nom libre")
+    raise OSError(tr("no free name"))
 
 
 async def read_clipboard_image(session: str) -> bytes | None:

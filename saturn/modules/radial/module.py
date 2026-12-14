@@ -17,6 +17,7 @@ from urllib.parse import urlparse
 from gi.repository import Gio
 
 from saturn.errors import ActionError
+from saturn.i18n import N_, tr, translated
 from saturn.module import Module, action
 from saturn.modules.island.catalog import BY_ID, CATALOG, GNOME_ONLY, TOOL
 
@@ -44,11 +45,17 @@ def _icon(app: Gio.AppInfo) -> str:
 
 class RadialModule(Module):
     async def start(self) -> None:
-        if str(self.ctx.env.family) != "gnome":
-            self.ctx.set_notice("Sous GNOME seulement : ailleurs, une appli ne peut ni lire la position du pointeur "
-                                "ni poser une fenêtre dessous sous Wayland.")
+        self._notice()
         self._path = self.ctx.data_dir / "profiles.json"
         self._profiles = self._load()
+
+    def _notice(self) -> None:
+        if str(self.ctx.env.family) != "gnome":
+            self.ctx.set_notice(tr("GNOME only: elsewhere, an app can neither read the pointer position "
+                                   "nor place a window under it on Wayland."))
+
+    def on_language_changed(self) -> None:
+        self._notice()
 
     # -- profils ----------------------------------------------------------------------------
 
@@ -62,12 +69,12 @@ class RadialModule(Module):
         browser = Gio.AppInfo.get_default_for_type("x-scheme-handler/https", False)
         if browser is not None and browser.get_id():
             items.append({"kind": "app", "target": browser.get_id()})
-        downloads = Path.home() / "Téléchargements"
+        downloads = Path.home() / "Téléchargements"  # i18n: input (dossier existant)
         downloads = downloads if downloads.is_dir() else Path.home() / "Downloads"
         if downloads.is_dir():
             items.append({"kind": "file", "target": str(downloads)})
         items += [{"kind": "tool", "target": t} for t in ("capture_area", "pipette", "notes", "shelf")]
-        return [{"id": "general", "name": "Général", "apps": [], "items": items[:MAX_ITEMS]}]
+        return [{"id": "general", "name": N_("General"), "apps": [], "items": items[:MAX_ITEMS]}]
 
     def _load(self) -> list[dict[str, Any]]:
         try:
@@ -79,12 +86,12 @@ class RadialModule(Module):
     def _clean(self, profiles: Any) -> list[dict[str, Any]]:
         """Vérifie tout ce qui vient d'un fichier ou d'une interface ; refuse plutôt que de deviner."""
         if not isinstance(profiles, list) or not profiles or len(profiles) > MAX_PROFILES:
-            raise ActionError(f"De 1 à {MAX_PROFILES} profils")
+            raise ActionError(tr("From 1 to {count} profiles", count=MAX_PROFILES))
         clean, seen = [], set()
         for profile in profiles:
             if not isinstance(profile, dict):
-                raise ActionError("Profil illisible")
-            name = " ".join(str(profile.get("name", "")).split())[:40] or "Profil"
+                raise ActionError(tr("Unreadable profile"))
+            name = " ".join(str(profile.get("name", "")).split())[:40] or tr("Profile")
             pid = str(profile.get("id") or uuid.uuid4().hex[:8])
             if pid in seen:
                 pid = uuid.uuid4().hex[:8]
@@ -92,23 +99,23 @@ class RadialModule(Module):
             apps = [str(a) for a in profile.get("apps", []) if isinstance(a, str) and a.strip()][:40]
             items = profile.get("items", [])
             if not isinstance(items, list) or len(items) > MAX_ITEMS:
-                raise ActionError(f"{MAX_ITEMS} éléments au plus par roue")
+                raise ActionError(tr("At most {count} items per wheel", count=MAX_ITEMS))
             clean.append({"id": pid, "name": name, "apps": apps, "items": [self._clean_item(i) for i in items]})
         return clean
 
     @staticmethod
     def _clean_item(item: Any) -> dict[str, Any]:
         if not isinstance(item, dict) or item.get("kind") not in KINDS or not isinstance(item.get("target"), str):
-            raise ActionError("Élément illisible")
+            raise ActionError(tr("Unreadable item"))
         kind, target = item["kind"], item["target"].strip()
         if kind == "file" and not Path(target).expanduser().is_absolute():
-            raise ActionError("Un fichier se donne par son chemin complet")
+            raise ActionError(tr("A file is given by its full path"))
         if kind == "url" and urlparse(target).scheme not in ("http", "https", "mailto"):
-            raise ActionError("Un lien commence par http://, https:// ou mailto:")
+            raise ActionError(tr("A link starts with http://, https:// or mailto:"))
         if kind == "keys" and not KEYS.match(target):
-            raise ActionError("Raccourci au format <Control><Shift>t")
+            raise ActionError(tr("Shortcut in the format <Control><Shift>t"))
         if kind == "tool" and (target not in BY_ID or BY_ID[target].kind not in TOOL_KINDS):
-            raise ActionError("Outil inconnu")
+            raise ActionError(tr("Unknown tool"))
         clean = {"kind": kind, "target": str(Path(target).expanduser()) if kind == "file" else target}
         label = " ".join(str(item.get("label", "")).split())[:40]
         if label:
@@ -148,8 +155,8 @@ class RadialModule(Module):
         if not self._tool_ok(target):
             return None
         tool = BY_ID[target]
-        return {**item, "label": label or tool.label, "icon": tool.icon,
-                "run": {"id": tool.id, "kind": tool.kind, "target": tool.target, "icon": tool.icon, "label": tool.label}}
+        return {**item, "label": label or translated(tool.label), "icon": tool.icon,
+                "run": {"id": tool.id, "kind": tool.kind, "target": tool.target, "icon": tool.icon, "label": translated(tool.label)}}
 
     def _pick(self, params: dict[str, Any]) -> dict[str, Any]:
         wanted, app_id = params.get("profile"), str(params.get("app", ""))
@@ -169,8 +176,8 @@ class RadialModule(Module):
         profile = self._pick(params)
         apps = _apps()
         items = [r for r in (self._resolve(i, apps) for i in profile["items"]) if r is not None]
-        return {"profile": {"id": profile["id"], "name": profile["name"]},
-                "profiles": [{"id": p["id"], "name": p["name"]} for p in self._profiles], "items": items}
+        return {"profile": {"id": profile["id"], "name": translated(profile["name"])},
+                "profiles": [{"id": p["id"], "name": translated(p["name"])} for p in self._profiles], "items": items}
 
     @action()
     def profiles(self, _params: dict[str, Any]) -> dict[str, Any]:
@@ -181,12 +188,12 @@ class RadialModule(Module):
                                                   "missing": True}
             return {**found, "custom": item.get("label", "")}  # le nom choisi, à renvoyer tel quel
 
-        resolved = [{**p, "items": [describe(i) for i in p["items"]]} for p in self._profiles]
+        resolved = [{**p, "name": translated(p["name"]), "items": [describe(i) for i in p["items"]]} for p in self._profiles]
         def fold(text: str) -> str:
             return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c)).casefold()
 
         shown = sorted(((a.get_name(), i) for i, a in apps.items() if a.should_show()), key=lambda x: fold(x[0]))
-        tools = [{"id": t.id, "label": t.label, "icon": t.icon} for t in CATALOG
+        tools = [{"id": t.id, "label": translated(t.label), "icon": t.icon} for t in CATALOG
                  if TOOL in t.places and t.kind in TOOL_KINDS and self._tool_ok(t.id)]
         return {"profiles": resolved, "apps": [{"id": i, "name": n} for n, i in shown], "tools": tools,
                 "max_items": MAX_ITEMS, "max_profiles": MAX_PROFILES}
@@ -197,7 +204,7 @@ class RadialModule(Module):
         try:
             profiles = json.loads(str(params.get("profiles", "")))
         except ValueError as exc:
-            raise ActionError("Profils illisibles") from exc
+            raise ActionError(tr("Unreadable profiles")) from exc
         self._profiles = self._clean(profiles)
         self._save()
         self.ctx.emit("changed", {})

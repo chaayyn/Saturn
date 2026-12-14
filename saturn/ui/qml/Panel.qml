@@ -11,16 +11,16 @@ Window {
     property real lastAutoHide: 0
     property string tab: ""
     readonly property var allTabs: [
-        { id: "awake", icon: "moon", title: "Rester éveillé", modules: ["keep_awake"], source: "AwakeSection.qml" },
-        { id: "display", icon: "sun", title: "Écran", modules: ["brightness"], source: "DisplaySection.qml", state: "brightness" },
-        { id: "sound", icon: "volume", title: "Son", modules: ["audio", "media"], source: "SoundSection.qml" },
-        { id: "system", icon: "cpu", title: "Système", modules: ["monitor", "network", "sensors"], source: "SystemSection.qml", bare: true },
-        { id: "timer", icon: "timer", title: "Minuteur", modules: ["timer"], source: "TimerCard.qml" },
-        { id: "calendar", icon: "calendar", title: "Calendrier", modules: ["calendar"], source: "CalendarCard.qml" },
-        { id: "agents", icon: "agents", title: "Agents IA", modules: ["agents"], source: "AgentsCard.qml", shown: s => (s.tools || []).length > 0 },
-        { id: "clipboard", icon: "clipboard", title: "Presse-papiers", modules: ["clipboard", "paste_plain", "clipboard_clear", "snippets"], source: "ClipboardSection.qml" },
-        { id: "tools", icon: "wrench", title: "Outils", modules: ["color_picker", "capture", "cleaning", "scratchpad", "camera"], source: "ToolsSection.qml" },
-        { id: "quick", icon: "toggles", title: "Raccourcis rapides", modules: ["quick_actions"], source: "QuickSection.qml" }
+        { id: "awake", icon: "moon", title: qsTr("Stay awake"), modules: ["keep_awake"], source: "AwakeSection.qml" },
+        { id: "display", icon: "sun", title: qsTr("Display"), modules: ["brightness"], source: "DisplaySection.qml", state: "brightness" },
+        { id: "sound", icon: "volume", title: qsTr("Sound"), modules: ["audio", "media"], source: "SoundSection.qml" },
+        { id: "system", icon: "cpu", title: qsTr("System"), modules: ["monitor", "network", "sensors"], source: "SystemSection.qml", bare: true },
+        { id: "timer", icon: "timer", title: qsTr("Timer"), modules: ["timer"], source: "TimerCard.qml" },
+        { id: "calendar", icon: "calendar", title: qsTr("Calendar"), modules: ["calendar"], source: "CalendarCard.qml" },
+        { id: "agents", icon: "agents", title: qsTr("AI agents"), modules: ["agents"], source: "AgentsCard.qml", shown: s => (s.tools || []).length > 0 },
+        { id: "clipboard", icon: "clipboard", title: qsTr("Clipboard"), modules: ["clipboard", "paste_plain", "clipboard_clear", "snippets"], source: "ClipboardSection.qml" },
+        { id: "tools", icon: "wrench", title: qsTr("Tools"), modules: ["color_picker", "capture", "cleaning", "scratchpad", "camera"], source: "ToolsSection.qml" },
+        { id: "quick", icon: "toggles", title: qsTr("Quick actions"), modules: ["quick_actions"], source: "QuickSection.qml" }
     ]
     readonly property string tabIds: allTabs.filter(t => t.modules.some(m => Saturn.running(m, Saturn.modulesRevision))
                                                         && (!t.state || Saturn.state(t.state, Saturn.statesRevision).available === true)
@@ -175,8 +175,8 @@ Window {
                 Layout.fillWidth: true
                 Layout.topMargin: 16
                 spacing: 8
-                ActionButton { Layout.fillWidth: true; compact: true; icon: "settings"; text: "Réglages"; onClicked: Saturn.openSettings("") }
-                ActionButton { Layout.fillWidth: true; compact: true; icon: "power"; text: "Quitter"; onClicked: Saturn.quit() }
+                ActionButton { Layout.fillWidth: true; compact: true; icon: "settings"; text: qsTr("Settings"); onClicked: Saturn.openSettings("") }
+                ActionButton { Layout.fillWidth: true; compact: true; icon: "power"; text: qsTr("Quit"); onClicked: Saturn.quit() }
             }
         }
         Toast { id: toast }

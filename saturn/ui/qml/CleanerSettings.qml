@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "Format.js" as Format
 
 // Place prise par les caches. Rien n'est effacé sans confirmation.
 ColumnLayout {
@@ -11,12 +12,7 @@ ColumnLayout {
     property bool loading: true
     spacing: 16
 
-    function bytes(v) {
-        const units = ["o", "ko", "Mo", "Go"]
-        let i = 0
-        while (v >= 1000 && i < 3) { v /= 1000; i++ }
-        return Number(v || 0).toLocaleString(Qt.locale("fr_FR"), "f", v < 10 && i > 1 ? 1 : 0) + " " + units[i]
-    }
+    function bytes(v) { return Format.size(v) }
     function scan() { loading = true; Saturn.ask("cleaner", "scan", {}) }
     Component.onCompleted: scan()
     Connections {
@@ -38,8 +34,8 @@ ColumnLayout {
         property string title: ""
         property string detail: ""
         property string amount: ""
-        property string ask: "Confirmer"
-        property string action: "Vider"
+        property string ask: qsTr("Confirm")
+        property string action: qsTr("Empty")
         property bool first: false
         property bool usable: true
         signal confirmed()
@@ -63,9 +59,9 @@ ColumnLayout {
     }
 
     RowLayout {
-        Title { Layout.fillWidth: true; text: page.loading ? "Mesure en cours…" : "Caches  ·  " + page.bytes(page.total) }
-        Text { visible: page.freed > 0; text: page.bytes(page.freed) + " libérés"; color: Theme.accent; font.family: Theme.monoFont; font.pixelSize: 12 }
-        ActionButton { compact: true; icon: "refresh-cw"; text: "Mesurer"; onClicked: page.scan() }
+        Title { Layout.fillWidth: true; text: page.loading ? qsTr("Measuring…") : qsTr("Caches  ·  %1").arg(page.bytes(page.total)) }
+        Text { visible: page.freed > 0; text: qsTr("%1 freed").arg(page.bytes(page.freed)); color: Theme.accent; font.family: Theme.monoFont; font.pixelSize: 12 }
+        ActionButton { compact: true; icon: "refresh-cw"; text: qsTr("Measure"); onClicked: page.scan() }
     }
     Card {
         visible: page.caches.length > 0
@@ -76,17 +72,17 @@ ColumnLayout {
                 required property int index
                 first: index === 0
                 title: modelData.name
-                detail: modelData.open.length ? "Ouvert : fermez-le pour vider son cache" : modelData.files + " fichiers, refaits au besoin"
+                detail: modelData.open.length ? qsTr("Open: close it to empty its cache") : qsTr("%n file, rebuilt when needed|%n files, rebuilt when needed", "", modelData.files)
                 amount: page.bytes(modelData.size)
                 usable: modelData.open.length === 0
-                ask: "Effacer " + page.bytes(modelData.size) + " ?"
+                ask: qsTr("Delete %1?").arg(page.bytes(modelData.size))
                 onConfirmed: Saturn.ask("cleaner", "clean", { id: modelData.id, confirm: true })
             }
         }
     }
-    Note { visible: !page.loading && page.caches.length === 0; text: "Aucun cache connu ne prend de place." }
-    Title { visible: page.system.length > 0; text: "Système" }
-    Note { visible: page.system.length > 0; text: "Ces commandes s'ouvrent dans un terminal, qui demande votre mot de passe." }
+    Note { visible: !page.loading && page.caches.length === 0; text: qsTr("No known cache takes up space.") }
+    Title { visible: page.system.length > 0; text: qsTr("System") }
+    Note { visible: page.system.length > 0; text: qsTr("These commands open in a terminal, which asks for your password.") }
     Card {
         visible: page.system.length > 0
         Repeater {
@@ -98,8 +94,8 @@ ColumnLayout {
                 title: modelData.name
                 detail: modelData.command + (modelData.detail ? "  ·  " + modelData.detail : "")
                 amount: modelData.size > 0 ? page.bytes(modelData.size) : ""
-                action: "Ouvrir…"
-                ask: "Ouvrir le terminal ?"
+                action: qsTr("Open…")
+                ask: qsTr("Open the terminal?")
                 onConfirmed: Saturn.ask("cleaner", "system", { id: modelData.id, confirm: true })
             }
         }

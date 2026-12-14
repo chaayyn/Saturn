@@ -63,10 +63,10 @@ def test_default_wheel_and_profiles_by_app(env, apps, tmp_path: Path) -> None:
         wheel = await call("wheel")
         kinds = [(i["kind"], i["target"]) for i in wheel["items"]]
         assert ("app", "org.gnome.Nautilus.desktop") in kinds and ("app", "org.gnome.Console.desktop") in kinds
-        assert ("tool", "capture_area") in kinds and wheel["profile"]["name"] == "Général"
+        assert ("tool", "capture_area") in kinds and wheel["profile"]["name"] == "General"
         tool = next(i for i in wheel["items"] if i["kind"] == "tool" and i["target"] == "capture_area")
         assert tool["run"] == {"id": "capture_area", "kind": "call", "target": "capture.area", "icon": "crop",
-                               "label": "Capturer une zone"}
+                               "label": "Capture an area"}
 
         edited = await call("profiles")
         assert [a["name"] for a in edited["apps"]] == ["Console", "Éditeur de texte", "Fichiers"]  # pas les cachées
@@ -87,7 +87,7 @@ def test_default_wheel_and_profiles_by_app(env, apps, tmp_path: Path) -> None:
         assert wheel["profile"]["name"] == "Écriture"
         assert [i["label"] for i in wheel["items"]] == ["Projets", "Docs", "Onglet rouvert"]  # l'appli absente sautée
         assert wheel["items"][0]["uri"] == folder.as_uri() and wheel["items"][0]["icon"] == "folder"
-        assert (await call("wheel", app="org.gnome.Console.desktop"))["profile"]["name"] == "Général"
+        assert (await call("wheel", app="org.gnome.Console.desktop"))["profile"]["name"] == "General"
         assert (await call("wheel", profile=wheel["profiles"][1]["id"]))["profile"]["name"] == "Écriture"
 
         await manager.set_enabled("capture", False)  # un outil dont le module est éteint disparaît
@@ -100,11 +100,11 @@ def test_default_wheel_and_profiles_by_app(env, apps, tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("item, message", [
-    ({"kind": "file", "target": "relatif/chemin"}, "chemin complet"),
+    ({"kind": "file", "target": "relatif/chemin"}, "full path"),
     ({"kind": "url", "target": "javascript:alert(1)"}, "http"),
-    ({"kind": "keys", "target": "rm -rf /"}, "Raccourci"),
-    ({"kind": "tool", "target": "home"}, "Outil inconnu"),  # une page de l'îlot n'a rien à faire dans la roue
-    ({"kind": "shell", "target": "ls"}, "illisible"),
+    ({"kind": "keys", "target": "rm -rf /"}, "Shortcut in the format"),
+    ({"kind": "tool", "target": "home"}, "Unknown tool"),  # une page de l'îlot n'a rien à faire dans la roue
+    ({"kind": "shell", "target": "ls"}, "Unreadable item"),
 ])
 def test_rejects_bad_items(env, apps, item, message) -> None:
     async def scenario(_manager, call) -> None:
@@ -117,9 +117,9 @@ def test_rejects_bad_items(env, apps, item, message) -> None:
 def test_limits_and_persistence(env, apps) -> None:
     async def scenario(manager, call) -> None:
         nine = [{"kind": "url", "target": f"https://example.org/{n}"} for n in range(9)]
-        with pytest.raises(ActionError, match="8 éléments"):
+        with pytest.raises(ActionError, match="8 items"):
             await call("save", profiles=json.dumps([{"name": "x", "items": nine}]))
-        with pytest.raises(ActionError, match="profils"):
+        with pytest.raises(ActionError, match="profiles"):
             await call("save", profiles=json.dumps([]))
         await call("save", profiles=json.dumps([{"name": "Seul", "items": nine[:2]}]))
         await manager.set_enabled("radial", False)
@@ -136,7 +136,7 @@ def test_notice_outside_gnome(apps) -> None:
         manager = ModuleManager(Registry(), Config.load(), sway)
         manager.discover()
         await manager.set_enabled("radial", True)
-        assert "GNOME seulement" in manager.state("radial").notice
+        assert "GNOME only" in manager.state("radial").notice
         await manager.stop()
 
     asyncio.run(main())

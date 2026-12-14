@@ -7,6 +7,7 @@ from typing import Any
 from gi.repository import Gio
 
 from saturn.desktop import Family
+from saturn.i18n import N_, tr, translated
 from saturn.module import Module, action
 from saturn.modules.clipboard import backends
 from saturn.modules.clipboard_clear.watchers import PowerWatcher
@@ -40,9 +41,14 @@ class _Shell(backends.ClipboardBackend):
 
     name = "gnome-shell"
 
-    MISSING = ("L'extension GNOME de Saturn est nécessaire : "
-               "activez « Saturn » dans l'application Extensions.")
-    OUTDATED = "Extension GNOME trop ancienne : déconnectez-vous puis reconnectez-vous."
+    MISSING = N_("Saturn's GNOME extension is needed: turn on \"Saturn\" in the Extensions app.")
+    OUTDATED = N_("GNOME extension too old: log out and log back in.")
+    notice = ""
+
+    def set_notice(self, text: str) -> None:
+        """``text`` is an English key, translated here and again when the language changes."""
+        self.notice = text
+        self.ctx.set_notice(translated(text) if text else "")
 
     async def start(self) -> None:
         self.present = False
@@ -65,7 +71,7 @@ class _Shell(backends.ClipboardBackend):
         self.present = True
         # Une extension restée chargée d'une version précédente tient le nom sans savoir vider.
         self._hello = asyncio.get_running_loop().call_later(
-            HELLO_SECONDS, lambda: self.ctx.set_notice(self.OUTDATED)
+            HELLO_SECONDS, lambda: self.set_notice(self.OUTDATED)
         )
         if self.pending:
             self.pending = False
@@ -75,23 +81,23 @@ class _Shell(backends.ClipboardBackend):
         self.present = False
         if self._hello is not None:
             self._hello.cancel()
-        self.ctx.set_notice(self.MISSING)
+        self.set_notice(self.MISSING)
 
     def hello(self) -> None:
         if self._hello is not None:
             self._hello.cancel()
-        self.ctx.set_notice("")
+        self.set_notice("")
 
     async def clear(self) -> None:
         self.ack.clear()
         if not self.present:
             self.pending = True
-            raise RuntimeError("extension GNOME absente, vidage fait à son retour")
+            raise RuntimeError("GNOME extension missing, clearing when it comes back")
         self.ctx.emit("clear", {})
         try:
             await asyncio.wait_for(self.ack.wait(), ACK_SECONDS)
         except TimeoutError:
-            raise RuntimeError("l'extension GNOME n'a pas confirmé") from None
+            raise RuntimeError("the GNOME extension did not confirm") from None
 
 
 def make_backend(ctx, on_copy) -> backends.ClipboardBackend:
@@ -101,7 +107,7 @@ def make_backend(ctx, on_copy) -> backends.ClipboardBackend:
         return _Shell(ctx, on_copy)
     if ctx.env.is_wayland:
         return _Wl(ctx, on_copy)
-    raise RuntimeError(f"Session {ctx.env.session} non prise en charge")
+    raise RuntimeError(tr("Session {session} not supported", session=ctx.env.session))
 
 
 class ClipboardClearModule(Module):
@@ -127,6 +133,10 @@ class ClipboardClearModule(Module):
         for task in list(self._tasks):
             task.cancel()
         await self.backend.stop()
+
+    def on_language_changed(self) -> None:
+        if isinstance(self.backend, _Shell) and self.backend.notice:
+            self.backend.set_notice(self.backend.notice)
 
     def on_setting_changed(self, key: str, value: Any) -> None:
         if key == "delay" and self._timer is not None:
@@ -197,7 +207,7 @@ class ClipboardClearModule(Module):
         try:
             await self.backend.clear()
         except Exception as exc:
-            self.ctx.log.warning("Vidage impossible : %s", exc)
+            self.ctx.log.warning("Clearing failed: %s", exc)
             return
         self._ignore_until = time.monotonic() + ECHO_SECONDS
         self.ctx.emit("cleared", {"reason": reason})

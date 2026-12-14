@@ -10,7 +10,7 @@ ColumnLayout {
     property string appQuery: ""
     property string ownerQuery: ""
     readonly property var profile: wheel.profiles[current] || ({ name: "", apps: [], items: [] })
-    readonly property var kinds: ({ app: "Appli", file: "Fichier", url: "Lien", keys: "Raccourci", tool: "Outil" })
+    readonly property var kinds: ({ app: qsTr("Application"), file: qsTr("File"), url: qsTr("Link"), keys: qsTr("Shortcut"), tool: qsTr("Tool") })
     spacing: 14
 
     Component.onCompleted: Saturn.ask("radial", "profiles", {})
@@ -48,7 +48,7 @@ ColumnLayout {
     }
 
     Caption {
-        text: "Super + Maj + A ouvre la roue autour du pointeur. Visez un élément puis cliquez, ou gardez Super enfoncé et relâchez-le sur l'élément. Chiffres 1 à 8 au clavier, Tab pour changer de profil."
+        text: qsTr("Super + Shift + A opens the wheel around the pointer. Aim at an item and click, or hold Super and release it on the item. Keys 1 to 8 on the keyboard, Tab to switch profiles.")
     }
 
     // -- profils ------------------------------------------------------------------------
@@ -66,11 +66,11 @@ ColumnLayout {
             }
         }
         ActionButton {
-            compact: true; icon: "plus"; text: "Profil"
+            compact: true; icon: "plus"; text: qsTr("Profile")
             visible: page.wheel.profiles.length < page.wheel.max_profiles
             onClicked: {
                 const profiles = JSON.parse(JSON.stringify(page.wheel.profiles))
-                profiles.push({ name: "Profil " + (profiles.length + 1), apps: [], items: [] })
+                profiles.push({ name: qsTr("Profile %1").arg(profiles.length + 1), apps: [], items: [] })
                 page.current = profiles.length - 1
                 page.save(profiles)
             }
@@ -93,7 +93,7 @@ ColumnLayout {
             }
             ConfirmButton {
                 visible: page.wheel.profiles.length > 1
-                label: "Supprimer"; ask: "Supprimer ?"
+                label: qsTr("Delete"); ask: qsTr("Delete?")
                 onConfirmed: {
                     const profiles = JSON.parse(JSON.stringify(page.wheel.profiles))
                     profiles.splice(page.current, 1)
@@ -104,8 +104,8 @@ ColumnLayout {
         }
         Caption {
             text: page.current === 0
-                  ? "Profil par défaut : il sert quand aucun autre profil ne correspond à l'appli au premier plan."
-                  : "Ce profil s'ouvre quand l'une de ces applis est au premier plan :"
+                  ? qsTr("Default profile: used when no other profile matches the app in front.")
+                  : qsTr("This profile opens when one of these apps is in front:")
         }
         Flow {
             Layout.fillWidth: true
@@ -124,7 +124,7 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: page.current > 0
             font.family: Theme.displayFont
-            placeholderText: "Associer une appli…"
+            placeholderText: qsTr("Link an app…")
             text: page.ownerQuery
             onTextEdited: page.ownerQuery = text
         }
@@ -140,7 +140,7 @@ ColumnLayout {
     }
 
     // -- éléments de la roue -------------------------------------------------------------
-    Heading { text: "Roue · " + page.profile.items.length + " / " + page.wheel.max_items }
+    Heading { text: qsTr("Wheel · %1 / %2").arg(page.profile.items.length).arg(page.wheel.max_items) }
     Card {
         visible: page.profile.items.length > 0
         Repeater {
@@ -172,14 +172,14 @@ ColumnLayout {
                                font.family: Theme.displayFont; font.pixelSize: 13 }
                         Text { Layout.fillWidth: true; elide: Text.ElideMiddle; font.family: Theme.displayFont; font.pixelSize: 10
                                color: entry.modelData.missing ? Theme.danger : Theme.textFaint
-                               text: (page.kinds[entry.modelData.kind] || "") + (entry.modelData.missing ? " · introuvable" : "")
+                               text: (page.kinds[entry.modelData.kind] || "") + (entry.modelData.missing ? " · " + qsTr("not found") : "")
                                      + (entry.modelData.kind === "file" || entry.modelData.kind === "url" || entry.modelData.kind === "keys" ? " · " + entry.modelData.target : "") }
                     }
-                    IconButton { icon: "chevron-left"; label: "Plus tôt"; rotation: 90; enabled: entry.index > 0
+                    IconButton { icon: "chevron-left"; label: qsTr("Earlier"); rotation: 90; enabled: entry.index > 0
                                  onClicked: page.edit(p => p.items.splice(entry.index - 1, 0, p.items.splice(entry.index, 1)[0])) }
-                    IconButton { icon: "chevron-right"; label: "Plus tard"; rotation: 90; enabled: entry.index < page.profile.items.length - 1
+                    IconButton { icon: "chevron-right"; label: qsTr("Later"); rotation: 90; enabled: entry.index < page.profile.items.length - 1
                                  onClicked: page.edit(p => p.items.splice(entry.index + 1, 0, p.items.splice(entry.index, 1)[0])) }
-                    IconButton { icon: "x"; label: "Retirer"; onClicked: page.edit(p => p.items.splice(entry.index, 1)) }
+                    IconButton { icon: "x"; label: qsTr("Remove"); onClicked: page.edit(p => p.items.splice(entry.index, 1)) }
                 }
             }
         }
@@ -190,12 +190,12 @@ ColumnLayout {
         visible: page.profile.items.length < page.wheel.max_items
         padding: 16
         spacing: 10
-        Heading { text: "Ajouter" }
+        Heading { text: qsTr("Add") }
         Flow {
             Layout.fillWidth: true
             spacing: 6
             Repeater {
-                model: [["app", "Appli"], ["file", "Fichier ou dossier"], ["url", "Lien"], ["keys", "Raccourci clavier"], ["tool", "Outil"]]
+                model: [["app", qsTr("Application")], ["file", qsTr("File or folder")], ["url", qsTr("Link")], ["keys", qsTr("Keyboard shortcut")], ["tool", qsTr("Tool")]]
                 delegate: Chip { required property var modelData; text: modelData[1]; checked: page.adding === modelData[0]; onClicked: page.adding = modelData[0] }
             }
         }
@@ -204,7 +204,7 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: page.adding === "app"
             font.family: Theme.displayFont
-            placeholderText: "Chercher une appli"
+            placeholderText: qsTr("Search apps")
             text: page.appQuery
             onTextEdited: page.appQuery = text
         }
@@ -226,8 +226,8 @@ ColumnLayout {
         RowLayout {
             visible: page.adding === "file"
             spacing: 8
-            ActionButton { compact: true; icon: "file"; text: "Fichier…"; onClicked: { const f = Saturn.pickPath(false); if (f) page.addItem({ kind: "file", target: f }) } }
-            ActionButton { compact: true; icon: "folder"; text: "Dossier…"; onClicked: { const f = Saturn.pickPath(true); if (f) page.addItem({ kind: "file", target: f }) } }
+            ActionButton { compact: true; icon: "file"; text: qsTr("File…"); onClicked: { const f = Saturn.pickPath(false); if (f) page.addItem({ kind: "file", target: f }) } }
+            ActionButton { compact: true; icon: "folder"; text: qsTr("Folder…"); onClicked: { const f = Saturn.pickPath(true); if (f) page.addItem({ kind: "file", target: f }) } }
         }
         // Lien ou raccourci
         RowLayout {
@@ -243,11 +243,11 @@ ColumnLayout {
                 id: caption
                 Layout.preferredWidth: 160
                 font.family: Theme.displayFont
-                placeholderText: "Nom (facultatif)"
+                placeholderText: qsTr("Name (optional)")
                 maximumLength: 40
             }
             ActionButton {
-                compact: true; variant: "primary"; text: "Ajouter"; enabled: target.text.trim().length > 0
+                compact: true; variant: "primary"; text: qsTr("Add"); enabled: target.text.trim().length > 0
                 onClicked: {
                     page.addItem(Object.assign({ kind: page.adding, target: target.text.trim() }, caption.text.trim() ? { label: caption.text.trim() } : {}))
                     target.text = ""; caption.text = ""
@@ -256,7 +256,7 @@ ColumnLayout {
         }
         Caption {
             visible: page.adding === "keys"
-            text: "Tapé dans l'appli au premier plan à la place du clavier. Modificateurs : <Control>, <Shift>, <Alt>, <Super>. Touches : lettres, chiffres, F1 à F12, Return, Tab, Left…"
+            text: qsTr("Typed into the app in front, as if from the keyboard. Modifiers: <Control>, <Shift>, <Alt>, <Super>. Keys: letters, digits, F1 to F12, Return, Tab, Left…")
         }
         // Outil de Saturn
         Flow {
@@ -276,6 +276,6 @@ ColumnLayout {
 
     RowLayout {
         Item { Layout.fillWidth: true }
-        ConfirmButton { label: "Revenir à la roue d'origine"; ask: "Tout remplacer ?"; onConfirmed: { page.current = 0; Saturn.ask("radial", "reset", {}) } }
+        ConfirmButton { label: qsTr("Restore the original wheel"); ask: qsTr("Replace everything?"); onConfirmed: { page.current = 0; Saturn.ask("radial", "reset", {}) } }
     }
 }

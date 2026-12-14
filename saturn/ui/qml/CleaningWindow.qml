@@ -14,7 +14,7 @@ Window {
     readonly property real titleSize: Math.max(72, Math.min(160, width * 0.095))
 
     objectName: "saturnCleaning"
-    title: "Saturn — Nettoyage"
+    title: qsTr("Saturn — Cleaning")
     color: "#000000"
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
     visibility: Window.FullScreen
@@ -85,7 +85,7 @@ Window {
             spacing: 0
 
             Text {
-                text: "Saturn  ·  Mode nettoyage"
+                text: qsTr("Saturn  ·  Cleaning mode")
                 color: Theme.accent
                 font.family: Theme.monoFont
                 font.pixelSize: 12
@@ -95,7 +95,7 @@ Window {
             Text {
                 topPadding: 18
                 bottomPadding: 10
-                text: "Nettoyez."
+                text: qsTr("Clean up.")
                 color: Theme.text
                 font.family: Theme.displayFont
                 font.pixelSize: veil.titleSize
@@ -106,8 +106,8 @@ Window {
             }
             Text {
                 text: Saturn.cleaningPointerBlocked
-                      ? "Clavier et souris bloqués  ·  sortie à la fin du délai"
-                      : "Clavier bloqué  ·  maintenez le bouton pour sortir"
+                      ? qsTr("Keyboard and mouse locked  ·  exits when time is up")
+                      : qsTr("Keyboard locked  ·  hold the button to exit")
                 color: Theme.textFaint
                 font.family: Theme.monoFont
                 font.pixelSize: 12
@@ -150,7 +150,7 @@ Window {
                 }
                 Text {
                     anchors.centerIn: parent
-                    text: veil.hold >= 1 ? "À bientôt" : "Maintenir pour sortir"
+                    text: veil.hold >= 1 ? qsTr("See you") : qsTr("Hold to exit")
                     color: Theme.text
                     font.family: Theme.monoFont
                     font.pixelSize: 11

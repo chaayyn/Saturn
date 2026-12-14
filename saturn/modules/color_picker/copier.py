@@ -42,5 +42,5 @@ async def copy_text(ctx: ModuleContext, text: str) -> bool:
             await _feed("xsel", "--clipboard", "--input", data=text.encode())
             return True
     except (OSError, TimeoutError) as exc:
-        ctx.log.warning("Copie impossible : %s", exc)
+        ctx.log.warning("Copy failed: %s", exc)
     return False

@@ -28,11 +28,11 @@ log = logging.getLogger("saturn")
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(prog="saturnd", description="Démon de Saturn.")
+    parser = argparse.ArgumentParser(prog="saturnd", description="Saturn daemon.")
     parser.add_argument(
-        "--replace", action="store_true", help="remplacer une instance déjà lancée"
+        "--replace", action="store_true", help="replace an instance already running"
     )
-    parser.add_argument("-v", "--verbose", action="store_true", help="journal détaillé")
+    parser.add_argument("-v", "--verbose", action="store_true", help="verbose log")
     parser.add_argument("--version", action="version", version=f"saturnd {__version__}")
     return parser.parse_args(argv)
 

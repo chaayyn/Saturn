@@ -9,6 +9,7 @@ from typing import Any
 from gi.repository import Gio, GLib
 
 from saturn import dbus_async
+from saturn.i18n import duration, tr
 from saturn.module import Module, action
 from saturn.modules.agents import pricing
 from saturn.modules.agents.tools import Session, Tool, Usage, all_tools, day_start, midnight, summary, totals
@@ -39,6 +40,9 @@ class AgentsModule(Module):
 
     def on_setting_changed(self, key: str, value: Any) -> None:
         self.ctx.emit("changed", {})
+
+    def on_language_changed(self) -> None:
+        self.ctx.emit("changed", {})  # libellés des limites, relus dans la nouvelle langue
 
     # -- actions ----------------------------------------------------------------------------
 
@@ -101,10 +105,10 @@ class AgentsModule(Module):
         label = self._label(session)
         self.ctx.emit("finished", {"tool": tool.id, "label": label, "seconds": int(seconds), "waiting": session.waiting})
         if self.ctx.setting("notify") and seconds >= self.ctx.setting("long_task") * 60:
-            verb = "attend votre réponse" if session.waiting else "a terminé"
-            minutes = max(1, round(seconds / 60))
-            length = f"{minutes // 60} h {minutes % 60:02d}" if minutes >= 60 else f"{minutes} min"
-            task = asyncio.get_running_loop().create_task(self._notify(f"{tool.name} {verb}", f"{label}  ·  {length}"))
+            title = (tr("{tool} is waiting for your reply", tool=tool.name) if session.waiting
+                     else tr("{tool} has finished", tool=tool.name))
+            length = duration(max(1, round(seconds / 60)) * 60)
+            task = asyncio.get_running_loop().create_task(self._notify(title, f"{label}  ·  {length}"))
             task.add_done_callback(lambda done: done.cancelled() or done.exception())
 
     async def _notify(self, title: str, body: str) -> None:
@@ -123,7 +127,7 @@ class AgentsModule(Module):
     # -- description ------------------------------------------------------------------------------
 
     def _label(self, session: Session) -> str:
-        folder = Path(session.folder).name or "Session"
+        folder = Path(session.folder).name or tr("Session")
         return (session.name if self.ctx.setting("names") else "") or folder
 
     def _describe(self) -> dict[str, Any]:

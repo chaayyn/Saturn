@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from saturn.i18n import tr
+
 
 class SaturnError(Exception):
     """Erreur de base. ``dbus_name`` est renvoyé tel quel aux clients D-Bus."""
@@ -13,7 +15,7 @@ class UnknownModuleError(SaturnError):
     dbus_name = "org.saturn.Error.UnknownModule"
 
     def __init__(self, module_id: str) -> None:
-        super().__init__(f"Module inconnu : {module_id!r}")
+        super().__init__(tr("Unknown module: {module}", module=repr(module_id)))
         self.module_id = module_id
 
 

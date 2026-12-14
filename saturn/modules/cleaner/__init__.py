@@ -1,10 +1,13 @@
+from saturn.i18n import N_
 from saturn.module import Category, ModuleInfo
 
 MANIFEST = ModuleInfo(
     id="cleaner",
-    name="Nettoyeur",
-    description="Place prise par les caches, et de quoi la libérer. Rien n'est effacé sans confirmation ; vos "
-    "documents ne sont jamais touchés.",
+    name=N_("Cleaner"),
+    description=N_(
+        "Space taken by caches, and a way to free it. Nothing is deleted without confirmation; your "
+        "documents are never touched."
+    ),
     category=Category.SYSTEM,
     entrypoint=".module:CleanerModule",
     default_enabled=True,

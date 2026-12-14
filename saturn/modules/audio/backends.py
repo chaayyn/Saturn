@@ -12,6 +12,7 @@ import re
 import shutil
 from typing import Any, Protocol
 
+from saturn.i18n import tr
 from saturn.modules.clipboard.backends import _run
 
 
@@ -158,7 +159,7 @@ class PipeWire:
             return
         serial = next((o["serial"] for o in (await self.snapshot())["outputs"] if o["id"] == output), None)
         if serial is None:
-            raise RuntimeError("Sortie introuvable")
+            raise RuntimeError(tr("Output not found"))
         await _run("pw-metadata", "-n", "default", stream, "target.object", serial, "Spa:Id")
 
 

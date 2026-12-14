@@ -9,6 +9,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from saturn import i18n
 from saturn.config import Config
 from saturn.desktop import Environment
 from saturn.errors import InvalidSettingError, ModuleNotRunningError, ModuleUnavailableError
@@ -36,8 +37,8 @@ class ModuleState:
     def to_dict(self) -> dict[str, Any]:
         return {
             "id": self.info.id,
-            "name": self.info.name,
-            "description": self.info.description,
+            "name": i18n.translated(self.info.name),
+            "description": i18n.translated(self.info.description),
             "category": str(self.info.category),
             "icon": self.info.icon,
             "enabled": self.enabled,
@@ -65,6 +66,8 @@ class ModuleManager:
         self.state_listeners: list[StateListener] = []
         self.setting_listeners: list[SettingListener] = []
         self.event_listeners: list[EventListener] = []
+        self.language_listeners: list[Callable[[str], None]] = []
+        i18n.set_language(config.language)
         self._running: dict[str, tuple[Module, ModuleContext]] = {}
         self._errors: dict[str, str] = {}
         self._notices: dict[str, str] = {}
@@ -90,6 +93,30 @@ class ModuleManager:
             async with self._locks[module_id]:
                 if module_id in self._running:
                     await self._stop(module_id)
+
+    # -- langue ----------------------------------------------------------------
+
+    @property
+    def language(self) -> str:
+        return i18n.language()
+
+    def set_language(self, code: str) -> str:
+        """Saves and applies the interface language; every client follows the signal."""
+        if not i18n.is_available(code):
+            raise InvalidSettingError(i18n.tr("Unknown language: {code}", code=code))
+        self.config.language = code
+        self.config.save()
+        if i18n.language() != code:
+            i18n.set_language(code)
+            self._notify(self.language_listeners, code)
+            for state in self.states():
+                self._notify(self.state_listeners, state)
+            for module_id, (module, _ctx) in list(self._running.items()):
+                try:
+                    module.on_language_changed()
+                except Exception:
+                    log.exception("%s: language change failed", module_id)
+        return code
 
     # -- état ------------------------------------------------------------------
 
@@ -124,8 +151,11 @@ class ModuleManager:
                 missing = info.missing_requirements(self.env)
                 if missing:
                     raise ModuleUnavailableError(
-                        f"Impossible d'activer {info.name} : il manque "
-                        + ", ".join(req.describe() for req in missing)
+                        i18n.tr(
+                            "Can't turn on {module}: missing {missing}",
+                            module=i18n.translated(info.name),
+                            missing=", ".join(req.describe() for req in missing),
+                        )
                     )
             self.config.set_module_enabled(module_id, enabled)
             self.config.save()
@@ -180,7 +210,9 @@ class ModuleManager:
         info = self.registry.info(module_id)
         running = self._running.get(module_id)
         if running is None:
-            raise ModuleNotRunningError(f"Le module {info.name} n'est pas actif")
+            raise ModuleNotRunningError(
+                i18n.tr("The {module} module is not running", module=i18n.translated(info.name))
+            )
         return await running[0].call_action(action, dict(params))
 
     # -- interne -----------------------------------------------------------------
@@ -189,8 +221,8 @@ class ModuleManager:
         info = self.registry.info(module_id)
         missing = info.missing_requirements(self.env)
         if missing:
-            self._errors[module_id] = "Dépendances manquantes : " + ", ".join(
-                req.describe() for req in missing
+            self._errors[module_id] = i18n.tr(
+                "Missing dependencies: {missing}", missing=", ".join(req.describe() for req in missing)
             )
             log.warning("%s non démarré : %s", module_id, self._errors[module_id])
             return False

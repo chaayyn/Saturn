@@ -5,13 +5,15 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from saturn.i18n import N_, tr, translated
+
 #: Pilotes connus : (nom affiché, rang). Le rang choisit la température « du processeur ».
 CHIPS = {
-    "k10temp": ("Processeur", 0), "coretemp": ("Processeur", 0), "zenpower": ("Processeur", 0),
-    "cpu_thermal": ("Processeur", 0), "amdgpu": ("Puce graphique", 1), "nouveau": ("Puce graphique", 1),
-    "radeon": ("Puce graphique", 1), "i915": ("Puce graphique", 1), "nvme": ("SSD", 2), "drivetemp": ("Disque", 2),
-    "iwlwifi_1": ("Wi-Fi", 3), "iwlwifi": ("Wi-Fi", 3), "acpitz": ("Carte mère", 4), "thinkpad": ("ThinkPad", 4),
-    "asus": ("Asus", 4), "dell_smm": ("Dell", 4), "applesmc": ("Mac", 4),
+    "k10temp": (N_("CPU"), 0), "coretemp": (N_("CPU"), 0), "zenpower": (N_("CPU"), 0),
+    "cpu_thermal": (N_("CPU"), 0), "amdgpu": (N_("Graphics chip"), 1), "nouveau": (N_("Graphics chip"), 1),
+    "radeon": (N_("Graphics chip"), 1), "i915": (N_("Graphics chip"), 1), "nvme": ("SSD", 2), "drivetemp": (N_("Disk"), 2),
+    "iwlwifi_1": ("Wi-Fi", 3), "iwlwifi": ("Wi-Fi", 3), "acpitz": (N_("Motherboard"), 4), "thinkpad": ("ThinkPad", 4),
+    "asus": ("Asus", 4), "dell_smm": ("Dell", 4), "applesmc": ("Apple SMC", 4),
 }
 #: Au-delà, ce n'est plus une mesure mais un capteur absent ou en panne.
 MIN, MAX = -20.0, 150.0
@@ -47,7 +49,7 @@ def temperatures(root: Path) -> list[dict[str, Any]]:
             label = _read(chip / f"{base}_label")
             critical = _number(chip / f"{base}_crit")
             found.append({
-                "id": f"{driver}/{chip.name}/{base}", "chip": name, "part": label, "value": value / 1000, "rank": rank,
+                "id": f"{driver}/{chip.name}/{base}", "chip": translated(name), "part": label, "value": value / 1000, "rank": rank,
                 "critical": critical / 1000 if critical is not None and 40 < critical / 1000 < MAX else 0.0,
             })
     if not found:
@@ -55,7 +57,7 @@ def temperatures(root: Path) -> list[dict[str, Any]]:
             value = _number(zone / "temp")
             if value is not None and MIN < value / 1000 < MAX and value != 0:
                 name, rank = CHIPS.get(_read(zone / "type"), (_read(zone / "type"), 9))
-                found.append({"id": zone.name, "chip": name, "part": "", "value": value / 1000, "rank": rank, "critical": 0.0})
+                found.append({"id": zone.name, "chip": translated(name), "part": "", "value": value / 1000, "rank": rank, "critical": 0.0})
     return _simplify(found)
 
 
@@ -88,7 +90,7 @@ def fans(root: Path) -> list[dict[str, Any]]:
             base = path.name.removesuffix("_input")
             found.append({"id": f"{chip.name}/{base}", "label": _read(chip / f"{base}_label"), "rpm": value})
     for number, fan in enumerate(found, 1):
-        fan["label"] = fan["label"] or ("Ventilateur" if len(found) == 1 else f"Ventilateur {number}")
+        fan["label"] = fan["label"] or (tr("Fan") if len(found) == 1 else tr("Fan {n}", n=number))
     return found
 
 

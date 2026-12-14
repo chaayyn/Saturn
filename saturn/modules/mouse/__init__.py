@@ -1,3 +1,4 @@
+from saturn.i18n import N_
 from saturn.module import Category, ModuleInfo
 from saturn.settings import Setting, SettingType
 
@@ -5,37 +6,37 @@ _TRI = ("system", "on", "off")
 
 MANIFEST = ModuleInfo(
     id="mouse",
-    name="Souris",
-    description="Sens du défilement, accélération et vitesse du pointeur, clic du milieu, défilement en maintenant "
-    "un bouton. Chaque réglage reste celui du système tant qu'on ne le change pas, et revient à la désactivation.",
+    name=N_("Mouse"),
+    description=N_("Scroll direction, pointer acceleration and speed, middle click, scrolling while holding a "
+                   "button. Each setting stays the system's until you change it, and comes back when turned off."),
     category=Category.INPUT,
     entrypoint=".module:MouseModule",
     default_enabled=False,
     icon="mouse",
     settings=(
-        Setting("scroll", SettingType.CHOICE, "system", "Sens du défilement de la souris",
-                "Le pavé tactile garde le sien.",
+        Setting("scroll", SettingType.CHOICE, "system", N_("Mouse scroll direction"),
+                N_("The touchpad keeps its own."),
                 choices=("system", "natural", "classic"),
-                choice_labels=("Système", "Naturel : le contenu suit la molette", "Classique")),
-        Setting("accel", SettingType.CHOICE, "system", "Accélération du pointeur",
-                "Sans accélération, le pointeur parcourt toujours la même distance pour un même geste.",
+                choice_labels=(N_("System"), N_("Natural: content follows the wheel"), N_("Classic"))),
+        Setting("accel", SettingType.CHOICE, "system", N_("Pointer acceleration"),
+                N_("Without acceleration, the pointer always travels the same distance for the same gesture."),
                 choices=("system", "flat", "adaptive"),
-                choice_labels=("Système", "Désactivée : mouvement linéaire", "Adaptative")),
-        Setting("speed", SettingType.CHOICE, "system", "Vitesse du pointeur",
+                choice_labels=(N_("System"), N_("Off: linear movement"), N_("Adaptive"))),
+        Setting("speed", SettingType.CHOICE, "system", N_("Pointer speed"),
                 choices=("system", "-60", "-30", "0", "30", "60"),
-                choice_labels=("Système", "Très lente", "Lente", "Moyenne", "Rapide", "Très rapide")),
-        Setting("middle_emulation", SettingType.CHOICE, "system", "Clic du milieu avec gauche + droit",
-                "Appuyer sur les deux boutons ensemble fait un clic du milieu. Pour une souris sans molette cliquable.",
-                choices=_TRI, choice_labels=("Système", "Activé", "Désactivé")),
-        Setting("middle_paste", SettingType.CHOICE, "system", "Coller la sélection au clic du milieu",
-                "Le texte sélectionné se colle là où l'on clique avec le bouton du milieu. GNOME seulement.",
-                choices=_TRI, choice_labels=("Système", "Activé", "Désactivé")),
-        Setting("scroll_button", SettingType.CHOICE, "system", "Défiler en maintenant un bouton",
-                "En maintenant ce bouton, bouger la souris fait défiler ; un appui bref reste un clic. Donner une autre "
-                "action aux boutons latéraux n'est pas possible proprement sous Wayland : GNOME transmet le clic à "
-                "l'appli même si une extension l'intercepte (il faudrait un service système comme input-remapper).",
+                choice_labels=(N_("System"), N_("Very slow"), N_("Slow"), N_("Medium"), N_("Fast"), N_("Very fast"))),
+        Setting("middle_emulation", SettingType.CHOICE, "system", N_("Middle click with left + right"),
+                N_("Pressing both buttons together makes a middle click. For a mouse without a clickable wheel."),
+                choices=_TRI, choice_labels=(N_("System"), N_("On"), N_("Off"))),
+        Setting("middle_paste", SettingType.CHOICE, "system", N_("Paste the selection with middle click"),
+                N_("Selected text is pasted where you click with the middle button. GNOME only."),
+                choices=_TRI, choice_labels=(N_("System"), N_("On"), N_("Off"))),
+        Setting("scroll_button", SettingType.CHOICE, "system", N_("Scroll while holding a button"),
+                N_("While holding this button, moving the mouse scrolls; a short press stays a click. Giving side "
+                   "buttons another action isn't cleanly possible under Wayland: GNOME passes the click to the app "
+                   "even if an extension intercepts it (it would take a system service like input-remapper)."),
                 choices=("system", "off", "8", "9", "2"),
-                choice_labels=("Système", "Non", "Bouton latéral arrière", "Bouton latéral avant",
-                               "Bouton du milieu")),
+                choice_labels=(N_("System"), N_("No"), N_("Back side button"), N_("Forward side button"),
+                               N_("Middle button"))),
     ),
 )

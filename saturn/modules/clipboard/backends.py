@@ -16,6 +16,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from saturn.desktop import Family
+from saturn.i18n import tr
 from saturn.modules.clipboard.content import (
     URI_LIST,
     ClipContent,
@@ -56,6 +57,13 @@ class ClipboardBackend:
     async def clear(self) -> None:
         raise NotImplementedError
 
+    def notice(self) -> str:
+        """Avertissement à montrer sous le module, dans la langue actuelle ("" : aucun)."""
+        return ""
+
+    def show_notice(self) -> None:
+        self.ctx.set_notice(self.notice())
+
     def _wanted_mime(self, mimes: list[str]) -> str | None:
         settings = self.ctx.settings
         return choose_mime(mimes, settings["store_images"], settings["store_files"])
@@ -70,16 +78,24 @@ class ShellBackend(ClipboardBackend):
     async def start(self) -> None:
         from gi.repository import Gio
 
+        self._missing = False
         self._watch = Gio.bus_watch_name(
             Gio.BusType.SESSION,
             SHELL_BUS_NAME,
             Gio.BusNameWatcherFlags.NONE,
-            lambda *_: self.ctx.set_notice(""),
-            lambda *_: self.ctx.set_notice(
-                "L'extension GNOME de Saturn est nécessaire pour suivre le presse-papiers : "
-                "activez « Saturn » dans l'application Extensions."
-            ),
+            lambda *_: self._set_missing(False),
+            lambda *_: self._set_missing(True),
         )
+
+    def _set_missing(self, missing: bool) -> None:
+        self._missing = missing
+        self.show_notice()
+
+    def notice(self) -> str:
+        if not getattr(self, "_missing", False):
+            return ""
+        return tr("Saturn's GNOME extension is needed to follow the clipboard: "
+                  "turn on “Saturn” in the Extensions app.")
 
     async def stop(self) -> None:
         from gi.repository import Gio
@@ -121,7 +137,7 @@ async def _run(*argv: str, data: bytes | None = None) -> bytes:
         process.kill()
         raise
     if process.returncode != 0:
-        raise RuntimeError(f"{argv[0]} : {err.decode(errors='replace').strip() or process.returncode}")
+        raise RuntimeError(f"{argv[0]}: {err.decode(errors='replace').strip() or process.returncode}")
     return out
 
 
@@ -149,6 +165,15 @@ class WlClipboardBackend(ClipboardBackend):
         self._process: asyncio.subprocess.Process | None = None
         self._reader: asyncio.Task[None] | None = None
         self._stopping = False
+        #: Raison de l'arrêt de wl-paste (None tant qu'il tourne).
+        self._failure: str | None = None
+
+    def notice(self) -> str:
+        if self._failure is None:
+            return ""
+        if not self._failure:
+            return tr("Clipboard tracking stopped (wl-paste quit).")
+        return tr("Clipboard tracking stopped (wl-paste: {error}).", error=self._failure)
 
     async def start(self) -> None:
         # wl-paste lance « echo » à chaque changement : une ligne = une nouvelle copie.
@@ -183,7 +208,8 @@ class WlClipboardBackend(ClipboardBackend):
             assert self._process.stderr is not None
             error = (await self._process.stderr.read()).decode(errors="replace").strip()
             log.error("wl-paste s'est arrêté : %s", error or self._process.returncode)
-            self.ctx.set_notice(f"Suivi du presse-papiers interrompu (wl-paste : {error or 'arrêt'}).")
+            self._failure = error
+            self.show_notice()
 
     async def _capture(self) -> None:
         mimes = (await _run("wl-paste", "--list-types")).decode(errors="replace").split()
@@ -222,7 +248,7 @@ class X11Backend(ClipboardBackend):
         from gi.repository import Gdk, Gtk
 
         if not Gtk.init_check(None)[0]:
-            raise RuntimeError("Gtk ne peut pas ouvrir l'affichage X11")
+            raise RuntimeError(tr("Gtk can't open the X11 display"))
         self._Gdk = Gdk
         self._clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
         self._handler = self._clipboard.connect("owner-change", self._on_owner_change)
@@ -291,4 +317,4 @@ def make_backend(ctx: ModuleContext, on_content: ContentCallback) -> ClipboardBa
         return ShellBackend(ctx, on_content)
     if env.is_wayland:
         return WlClipboardBackend(ctx, on_content)
-    raise RuntimeError(f"Session {env.session} non prise en charge pour le presse-papiers")
+    raise RuntimeError(tr("Session {session} not supported for the clipboard", session=env.session))

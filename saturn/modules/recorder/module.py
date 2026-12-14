@@ -16,6 +16,8 @@ from gi.repository import GLib
 
 from saturn.desktop import Family
 from saturn.errors import ActionError
+from saturn.i18n import N_, tr
+from saturn.i18n import folder as language_folder
 from saturn.module import Module, action
 from saturn.notify import notify
 
@@ -90,7 +92,7 @@ class RecorderModule(Module):
             return {"started": False}
         env = self.ctx.env
         if not (env.is_wayland and env.family is Family.GNOME):
-            raise ActionError("L'enregistrement d'écran passe pour l'instant par GNOME seulement")
+            raise ActionError(tr("Screen recording only works on GNOME for now"))
         self._work.mkdir(parents=True, exist_ok=True)
         os.chmod(self._work, 0o700)
         stamp = time.strftime("%Y-%m-%d %H-%M-%S")
@@ -105,7 +107,7 @@ class RecorderModule(Module):
         try:
             answer = await asyncio.wait_for(self._answer, SHELL_TIMEOUT if mode == "screen" else 300)
         except TimeoutError:
-            answer = {"error": "L'extension GNOME n'a pas répondu"}
+            answer = {"error": tr("The GNOME extension did not answer")}
         if answer.get("error") or answer.get("cancelled"):
             self._state = "idle"
             self._changed()
@@ -123,9 +125,9 @@ class RecorderModule(Module):
     async def _start_audio(self, stamp: str) -> None:
         sources = []
         if self.ctx.setting("system_audio"):
-            sources.append(("système", ["-P", "{ stream.capture.sink=true }"]))
+            sources.append(("system", ["-P", "{ stream.capture.sink=true }"]))
         if self.ctx.setting("microphone"):
-            sources.append(("micro", []))
+            sources.append(("mic", []))
         for name, extra in sources:
             target = self._work / f"{name} {stamp}.wav"
             try:
@@ -133,7 +135,7 @@ class RecorderModule(Module):
                     "pw-record", *extra, str(target), stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
                 self._audio.append((process, target))
             except OSError as exc:
-                self.ctx.log.warning("Son %s non enregistré : %s", name, exc)
+                self.ctx.log.warning("Sound %s not recorded: %s", name, exc)
 
     async def _stop_audio(self) -> list[Path]:
         kept = []
@@ -174,25 +176,26 @@ class RecorderModule(Module):
                 last = size
                 await asyncio.sleep(0.3)
             if not video.exists():
-                raise gst.MediaError("Vidéo introuvable")
+                raise gst.MediaError(tr("Video not found"))
+            name = tr("Recording {stamp}", stamp=stamp)
             if audio:
-                target = gst.free_name(folder, f"Enregistrement du {stamp}", ".mkv")
+                target = gst.free_name(folder, name, ".mkv")
                 await asyncio.to_thread(gst.mux, video, audio, target)
             else:
-                target = gst.free_name(folder, f"Enregistrement du {stamp}", ".webm")
+                target = gst.free_name(folder, name, ".webm")
                 await asyncio.to_thread(shutil.move, video, target)
             gif = ""
             if self.ctx.setting("gif"):
-                gif_target = gst.free_name(folder, f"Enregistrement du {stamp}", ".gif")
+                gif_target = gst.free_name(folder, name, ".gif")
                 await asyncio.to_thread(gst.to_gif, target, gif_target)
                 gif = str(gif_target)
             self._last = str(target)
             self.ctx.emit("finished", {"path": str(target), "gif": gif, "tracks": len(audio)})
-            await notify("Enregistrement terminé", f"{target.name}\n{folder}", "media-record-symbolic")
+            await notify(tr("Recording finished"), f"{target.name}\n{folder}", "media-record-symbolic")
         except Exception as exc:  # noqa: BLE001 - tout échec est rapporté, rien n'est perdu
-            self.ctx.log.warning("Enregistrement : %s", exc)
+            self.ctx.log.warning("Recording: %s", exc)
             self.ctx.emit("finished", {"error": str(exc)})
-            await notify("Enregistrement non terminé", str(exc), "dialog-warning-symbolic")
+            await notify(tr("Recording failed"), str(exc), "dialog-warning-symbolic")
         finally:
             for leftover in [video, *audio]:
                 if leftover.exists() and leftover.parent == self._work:
@@ -206,7 +209,7 @@ class RecorderModule(Module):
         if chosen:
             return Path(os.path.expanduser(chosen))
         videos = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_VIDEOS) or str(Path.home())
-        return Path(videos) / "Enregistrements d'écran"
+        return language_folder(Path(videos), N_("Screen recordings"))
 
     def _changed(self) -> None:
         self.ctx.emit("changed", self.status({}))

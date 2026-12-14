@@ -24,11 +24,13 @@ from PySide6.QtGui import QCursor, QDesktopServices, QGuiApplication, QIcon, QIm
 from PySide6.QtQuick import QQuickWindow
 
 from saturn import paths
+from saturn.i18n import N_, tr, translated, trn
 from saturn import shortcuts as shortcut_table
 from saturn.ui import camera_view  # noqa: F401  (type QML)
 from saturn.ui import grabber
 from saturn.shell_extension import ShellWatch
 from saturn.ui.client import CallError, DaemonClient
+from saturn.ui.language import Language
 from saturn.ui.settings_nav import build_nav, fold
 from saturn.ui.models import ClipboardModel, ModuleListModel, NotesModel, SettingsModel, module_status
 
@@ -72,7 +74,7 @@ def coerce_setting(signature: str, value: Any) -> Any:
         case "x":
             number = float(value)
             if not number.is_integer():
-                raise ValueError(f"{value} n'est pas un nombre entier")
+                raise ValueError(tr("{value} is not a whole number", value=value))
             return int(number)
         case "d":
             return float(value)
@@ -80,9 +82,9 @@ def coerce_setting(signature: str, value: Any) -> Any:
             return str(value)
         case "as":
             if isinstance(value, str) or not isinstance(value, (list, tuple, type(None))):
-                raise ValueError(f"{value!r} n'est pas une liste")
+                raise ValueError(tr("{value} is not a list", value=repr(value)))
             return [str(item) for item in (value or [])]
-    raise ValueError(f"Type de réglage inconnu : {signature}")
+    raise ValueError(tr("Unknown setting type: {type}", type=signature))
 
 
 #: Marge après la fin annoncée du nettoyage avant de retirer le voile sans le démon.
@@ -90,9 +92,9 @@ CLEANING_SAFETY_MS = 5000
 
 #: Pourquoi le mode « Rester éveillé » s'est arrêté sans qu'on le demande.
 AWAKE_STOP_MESSAGES = {
-    "timer": "Durée écoulée : la mise en veille est de nouveau permise.",
-    "battery": "Batterie faible : « Rester éveillé » s'est arrêté.",
-    "error": "« Rester éveillé » s'est arrêté : plus aucun service ne bloque la veille.",
+    "timer": N_("Time is up: the computer may sleep again."),
+    "battery": N_("Low battery: “Stay awake” has stopped."),
+    "error": N_("“Stay awake” has stopped: no service blocks sleep anymore."),
 }
 
 
@@ -180,6 +182,7 @@ class Backend(QObject):
     def __init__(self, client: DaemonClient, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self.client = client
+        self._language = Language(self)
         self._modules = ModuleListModel(self)
         self._settings = SettingsModel(self)
         self._clipboard = ClipboardModel(self)
@@ -254,6 +257,8 @@ class Backend(QObject):
         client.on_module_changed = self._on_module_changed
         client.on_setting_changed = self._on_setting_changed
         client.on_module_event = self._on_module_event
+        if hasattr(client, "on_language_changed"):
+            client.on_language_changed = self._on_language_changed
         if client.available:
             self._on_available_changed(True)
 
@@ -278,6 +283,39 @@ class Backend(QObject):
     @Property(bool, notify=startingChanged)
     def starting(self) -> bool:
         return self._starting
+
+    @Property(QObject, constant=True)
+    def language(self) -> Language:
+        return self._language
+
+    @Slot(str)
+    def setLanguage(self, code: str) -> None:  # noqa: N802 - Qt API
+        self.client.call("SetLanguage", GLib.Variant("(s)", (code,)), None, self._report)
+
+    def _load_language(self) -> None:
+        def got(language: str, _languages: list[dict[str, Any]]) -> None:
+            self._on_language_changed(language)
+
+        # An older daemon has no languages: the interface stays in English.
+        self.client.call("GetLanguage", None, lambda result: got(*result), lambda _error: None)
+
+    def _on_language_changed(self, code: str) -> None:
+        if code == self._language.code:
+            return
+        self._language.apply(code)
+        # Names, descriptions and setting labels come translated from the daemon.
+        self._schemas.clear()
+        self.refresh()
+        self.navChanged.emit()
+        if self._presets:
+            self.loadPresets()
+        # States with labels computed by the daemon (island, menu bar, quick actions…).
+        self.refreshQuick()
+        for module_id in self._live | {"island", "menubar"}:
+            self.loadState(module_id)
+        self.refreshShortcuts()
+        if self._current_id:
+            self._load_settings(self._current_id)
 
     @Property(QObject, constant=True)
     def modules(self) -> ModuleListModel:
@@ -521,7 +559,7 @@ class Backend(QObject):
                 continue
             value = self._shortcut_values.get((item.module, item.key), item.default)
             rows.append({
-                "module": item.module, "key": item.key, "label": item.label,
+                "module": item.module, "key": item.key, "label": translated(item.label),
                 "moduleName": module.get("name", item.module), "icon": module.get("icon", "command"),
                 "enabled": bool(module.get("isEnabled")), "value": value, "defaultValue": item.default,
                 "display": shortcut_table.display(value), "command": item.command,
@@ -664,7 +702,7 @@ class Backend(QObject):
     @Slot()
     def openCommandBar(self) -> None:
         if not self.running("command_bar"):
-            self.notify.emit("La barre de commande est désactivée", "error")
+            self.notify.emit(tr("The command bar is off"), "error")
             return
         self.client.call_action("command_bar", "prepare", {}, None, None)
         self.commandBarRequested.emit()
@@ -681,7 +719,7 @@ class Backend(QObject):
 
         def copied(answer: dict[str, Any]) -> None:
             if answer.get("text"):
-                self.notify.emit(f"{answer['text']} copié", "info")
+                self.notify.emit(tr("{text} copied", text=answer["text"]), "info")
 
         match kind:
             case "clip":
@@ -702,14 +740,14 @@ class Backend(QObject):
     def insertSnippet(self, snippet_id: int, copy: bool = False) -> None:
         def done(answer: dict[str, Any]) -> None:
             if copy or answer.get("copied"):
-                self.notify.emit(f"{answer.get('text', '')} copié", "info")
+                self.notify.emit(tr("{text} copied", text=answer.get("text", "")), "info")
 
         self.client.call_action("snippets", "copy" if copy else "insert", {"id": snippet_id}, done, self._report)
 
     @Slot(str)
     def copyAddress(self, what: str) -> None:
         self.client.call_action("network", "copy", {"what": what},
-                                lambda result: self.notify.emit(f"{result['text']} copié", "info"), self._report)
+                                lambda result: self.notify.emit(tr("{text} copied", text=result["text"]), "info"), self._report)
 
     @Slot(str)
     def openIsland(self, page: str) -> None:
@@ -883,12 +921,12 @@ class Backend(QObject):
         """Sélecteur de fichiers du bureau (Qt Widgets : QtQuick.Dialogs n'est pas toujours installé)."""
         from PySide6.QtWidgets import QFileDialog
 
-        filters = ("Images (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.tif *.tiff)" if pictures
-                   else "Vidéos (*.mkv *.webm *.mp4 *.mov *.avi *.ogv)")
+        filters = (tr("Images ({patterns})", patterns="*.png *.jpg *.jpeg *.webp *.bmp *.gif *.tif *.tiff") if pictures
+                   else tr("Videos ({patterns})", patterns="*.mkv *.webm *.mp4 *.mov *.avi *.ogv"))
         if pictures:
-            chosen, _ = QFileDialog.getOpenFileNames(None, "Choisir des images", str(Path.home()), filters)
+            chosen, _ = QFileDialog.getOpenFileNames(None, tr("Choose images"), str(Path.home()), filters)
             return list(chosen)
-        chosen, _ = QFileDialog.getOpenFileName(None, "Choisir une vidéo", str(Path.home()), filters)
+        chosen, _ = QFileDialog.getOpenFileName(None, tr("Choose a video"), str(Path.home()), filters)
         return [chosen] if chosen else []
 
     @Slot(bool, result=str)
@@ -897,8 +935,8 @@ class Backend(QObject):
         from PySide6.QtWidgets import QFileDialog
 
         if folder:
-            return QFileDialog.getExistingDirectory(None, "Choisir un dossier", str(Path.home()))
-        chosen, _ = QFileDialog.getOpenFileName(None, "Choisir un fichier", str(Path.home()))
+            return QFileDialog.getExistingDirectory(None, tr("Choose a folder"), str(Path.home()))
+        chosen, _ = QFileDialog.getOpenFileName(None, tr("Choose a file"), str(Path.home()))
         return chosen
 
     @Slot(str)
@@ -967,7 +1005,7 @@ class Backend(QObject):
     def exportNote(self, note_id: int) -> None:
         def exported(result: dict[str, Any]) -> None:
             self.noteExported.emit(str(result["path"]))
-            self.notify.emit(f"Exportée dans {result['path']}", "info")
+            self.notify.emit(tr("Exported to {path}", path=result["path"]), "info")
 
         self.client.call_action("scratchpad", "export", {"id": note_id}, exported, self._report)
 
@@ -1098,12 +1136,12 @@ class Backend(QObject):
     @Slot(str)
     def copyColor(self, hex_value: str) -> None:
         def done(result: dict[str, Any]) -> None:
-            self.notify.emit(f"{result['text']} copié", "info")
+            self.notify.emit(tr("{text} copied", text=result["text"]), "info")
 
         def failed(_error: CallError) -> None:
             # Sans relais du démon (GNOME sans l'extension), la fenêtre au premier plan peut copier.
             QGuiApplication.clipboard().setText(hex_value)
-            self.notify.emit(f"{hex_value} copié", "info")
+            self.notify.emit(tr("{text} copied", text=hex_value), "info")
 
         self.client.call_action("color_picker", "copy", {"hex": hex_value}, done, failed)
 
@@ -1117,10 +1155,10 @@ class Backend(QObject):
         self.panelShowRequested.emit()
         text = str(data.get("text") or data.get("hex"))
         if data.get("copied"):
-            self.notify.emit(f"{text} copié", "info")
+            self.notify.emit(tr("{text} copied", text=text), "info")
         else:
             QTimer.singleShot(250, lambda: QGuiApplication.clipboard().setText(text))
-            self.notify.emit(f"{text} copié", "info")
+            self.notify.emit(tr("{text} copied", text=text), "info")
 
     # -- capture et pipette sous X11 (sans portail) -----------------------------------------
 
@@ -1147,7 +1185,7 @@ class Backend(QObject):
                 try:
                     grabber.write_png(target, value)
                 except OSError as exc:
-                    status, value = "error", f"Image non enregistrée : {exc}"
+                    status, value = "error", tr("Image not saved: {error}", error=exc)
             reply({"token": token, "status": status, **({"message": str(value)} if status == "error" else {})})
 
         if self._start_grab(mode, done):
@@ -1264,7 +1302,7 @@ class Backend(QObject):
         try:
             log_path = launch_daemon()
         except OSError as exc:
-            self.notify.emit(f"Impossible de lancer saturnd : {exc}", "error")
+            self.notify.emit(tr("Could not start saturnd: {error}", error=exc), "error")
             return
         log.info("saturnd lancé, journal : %s", log_path)
         self._set_starting(True)
@@ -1324,6 +1362,7 @@ class Backend(QObject):
         if available:
             self._start_timer.stop()
             self._set_starting(False)
+            self._load_language()
             self.refresh()
             self.refreshShortcuts()
             if self._current_id:
@@ -1375,7 +1414,7 @@ class Backend(QObject):
             self._set_awake(data)
             message = AWAKE_STOP_MESSAGES.get(str(data.get("reason", "")))
             if message:
-                self.notify.emit(message, "error" if data.get("reason") == "error" else "info")
+                self.notify.emit(translated(message), "error" if data.get("reason") == "error" else "info")
 
     def _on_modules_changed(self, *_args: Any) -> None:
         self.currentModuleChanged.emit()
@@ -1412,7 +1451,7 @@ class Backend(QObject):
         if not self._connected:
             self._set_starting(False)
             log_path = paths.state_dir() / "saturnd.log"
-            self.notify.emit(f"saturnd n'a pas démarré. Journal : {log_path}", "error")
+            self.notify.emit(tr("saturnd did not start. Log: {path}", path=log_path), "error")
 
     # -- interne ---------------------------------------------------------------------
 
@@ -1486,7 +1525,7 @@ class Backend(QObject):
         def done(result: dict[str, Any]) -> None:
             self.cancelProfile()
             self.refresh()
-            self.notify.emit(f"{result['changes']} changement(s) appliqué(s)", "info")
+            self.notify.emit(trn("{n} change applied|{n} changes applied", int(result["changes"])), "info")
 
         if preview.get("kind") == "import":
             self.client.call("ImportSettings", GLib.Variant("(sb)", (self._import_text, True)), done, self._report)
@@ -1497,8 +1536,8 @@ class Backend(QObject):
     def exportSettings(self) -> None:
         from PySide6.QtWidgets import QFileDialog
 
-        target, _ = QFileDialog.getSaveFileName(None, "Exporter les réglages", str(Path.home() / "saturn-reglages.json"),
-                                                "Réglages Saturn (*.json)")
+        target, _ = QFileDialog.getSaveFileName(None, tr("Export settings"), str(Path.home() / "saturn-settings.json"),
+                                                tr("Saturn settings ({patterns})", patterns="*.json"))
         if not target:
             return
 
@@ -1506,9 +1545,9 @@ class Backend(QObject):
             try:
                 Path(target).write_text(text, encoding="utf-8")
             except OSError as exc:
-                self.notify.emit(f"Export impossible : {exc.strerror}", "error")
+                self.notify.emit(tr("Export failed: {error}", error=exc.strerror), "error")
                 return
-            self.notify.emit(f"Réglages exportés dans {Path(target).name}", "info")
+            self.notify.emit(tr("Settings exported to {file}", file=Path(target).name), "info")
 
         self.client.call("ExportSettings", None, done, self._report)
 
@@ -1516,8 +1555,8 @@ class Backend(QObject):
     def importSettings(self) -> None:
         from PySide6.QtWidgets import QFileDialog
 
-        source, _ = QFileDialog.getOpenFileName(None, "Importer des réglages", str(Path.home()),
-                                                "Réglages Saturn (*.json)")
+        source, _ = QFileDialog.getOpenFileName(None, tr("Import settings"), str(Path.home()),
+                                                tr("Saturn settings ({patterns})", patterns="*.json"))
         if source:
             self.previewImport(source)
 
@@ -1528,7 +1567,7 @@ class Backend(QObject):
                 raw = handle.read(1_000_001)
             text = raw.decode("utf-8")
         except (OSError, UnicodeDecodeError):
-            self.notify.emit("Fichier illisible", "error")
+            self.notify.emit(tr("Unreadable file"), "error")
             return
         self._import_text = text
         self.client.call("ImportSettings", GLib.Variant("(sb)", (text, False)),
@@ -1538,7 +1577,7 @@ class Backend(QObject):
     @Slot(str)
     def copyText(self, text: str) -> None:
         QGuiApplication.clipboard().setText(text)
-        self.notify.emit("Commande copiée", "info")
+        self.notify.emit(tr("Command copied"), "info")
 
     def _report(self, error: CallError) -> None:
         self.notify.emit(error.message, "error")

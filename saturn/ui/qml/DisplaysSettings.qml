@@ -9,11 +9,11 @@ ColumnLayout {
     readonly property var screens: info.monitors || []
     readonly property string screenKey: screens.map(m => m.id).join("\n")
     readonly property var methods: ({
-        backlight: "Rétroéclairage de l'écran intégré",
-        ddc: "DDC/CI : le rétroéclairage de l'écran lui-même",
-        software: "Atténuation logicielle : un voile sombre, l'écran garde sa luminosité",
-        gamma: "Gamma X11 (xrandr) : couleurs assombries, l'écran garde sa luminosité",
-        none: "Non réglable ici : installez ddcutil, ou utilisez les réglages du bureau" })
+        backlight: qsTr("Backlight of the built-in screen"),
+        ddc: qsTr("DDC/CI: the screen's own backlight"),
+        software: qsTr("Software dimming: a dark veil, the screen keeps its brightness"),
+        gamma: qsTr("X11 gamma (xrandr): darker colors, the screen keeps its brightness"),
+        none: qsTr("Not adjustable here: install ddcutil, or use the desktop settings") })
     spacing: 14
 
     Component.onCompleted: Saturn.loadState("displays")
@@ -21,17 +21,17 @@ ColumnLayout {
     RowLayout {
         Text {
             Layout.fillWidth: true
-            text: page.screens.length === 1 ? "1 écran" : page.screens.length + " écrans"
+            text: qsTr("%n screen|%n screens", "", page.screens.length)
             color: Theme.text; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 600 }); font.pixelSize: 15
         }
-        ActionButton { compact: true; icon: "refresh-cw"; text: page.info.detecting ? "Recherche…" : "Relire"; enabled: !page.info.detecting
+        ActionButton { compact: true; icon: "refresh-cw"; text: page.info.detecting ? qsTr("Searching…") : qsTr("Reload"); enabled: !page.info.detecting
                        onClicked: Saturn.act("displays", "refresh", {}) }
     }
     Text {
         Layout.fillWidth: true
         visible: !page.info.ddcutil || !!page.info.ddc_error
         text: page.info.ddc_error ? page.info.ddc_error
-              : "Pour régler le rétroéclairage des écrans externes, installez ddcutil (sudo apt install ddcutil) et ajoutez-vous au groupe i2c. Sans lui, Saturn assombrit l'image."
+              : qsTr("To adjust the backlight of external screens, install ddcutil (sudo apt install ddcutil) and add yourself to the i2c group. Without it, Saturn darkens the image.")
         color: page.info.ddc_error ? Theme.danger : Theme.textMuted
         font.family: Theme.displayFont; font.pixelSize: 11; wrapMode: Text.WordWrap
     }

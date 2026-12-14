@@ -6,6 +6,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+from saturn.i18n import tr
+
 FORMATS = {"png": ("PNG", ".png"), "jpeg": ("JPEG", ".jpg"), "webp": ("WEBP", ".webp")}
 POSITIONS = ("bottom-right", "bottom-left", "top-right", "top-left", "center")
 FONT_PATHS = ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf")
@@ -16,7 +18,7 @@ def free(folder: Path, stem: str, suffix: str) -> Path:
         target = folder / (f"{stem}{suffix}" if number == 1 else f"{stem} ({number}){suffix}")
         if not target.exists():
             return target
-    raise OSError("aucun nom libre")
+    raise OSError(tr("No free file name"))
 
 
 def _open(path: Path) -> Image.Image:
@@ -37,20 +39,20 @@ def _save(image: Image.Image, target: Path, kind: str, quality: int) -> Path:
 
 def convert(path: Path, kind: str, max_width: int = 0, quality: int = 85) -> Path:
     if kind not in FORMATS:
-        raise ValueError(f"format inconnu : {kind}")
+        raise ValueError(tr("Unknown format: {format}", format=kind))
     with _open(path) as image:
         if max_width and image.width > max_width:
             image = image.resize((max_width, round(image.height * max_width / image.width)), Image.Resampling.LANCZOS)
         same = path.suffix.lower() in {".jpg", ".jpeg"} if kind == "jpeg" else path.suffix.lower() == FORMATS[kind][1]
-        stem = f"{path.stem} réduite" if same or max_width else path.stem
+        stem = tr("{name} resized", name=path.stem) if same or max_width else path.stem
         return _save(image, free(path.parent, stem, FORMATS[kind][1]), kind, quality)
 
 
 def watermark(path: Path, text: str, position: str = "bottom-right", opacity: int = 160) -> Path:
     if not text.strip():
-        raise ValueError("texte du filigrane vide")
+        raise ValueError(tr("Empty watermark text"))
     if position not in POSITIONS:
-        raise ValueError(f"position inconnue : {position}")
+        raise ValueError(tr("Unknown position: {position}", position=position))
     with _open(path) as source:
         image = source.convert("RGBA")
     size = max(14, image.width // 28)
@@ -66,4 +68,4 @@ def watermark(path: Path, text: str, position: str = "bottom-right", opacity: in
               stroke_fill=(0, 0, 0, opacity // 2))
     result = Image.alpha_composite(image, layer)
     kind = "jpeg" if path.suffix.lower() in {".jpg", ".jpeg"} else "webp" if path.suffix.lower() == ".webp" else "png"
-    return _save(result, free(path.parent, f"{path.stem} filigrane", FORMATS[kind][1]), kind, 92)
+    return _save(result, free(path.parent, tr("{name} watermark", name=path.stem), FORMATS[kind][1]), kind, 92)

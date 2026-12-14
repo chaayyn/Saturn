@@ -5,6 +5,7 @@ import uuid
 from typing import Any
 
 from saturn.errors import ActionError
+from saturn.i18n import tr, translated
 from saturn.module import Module, action
 from saturn.modules.color_picker.colors import (
     format_color,
@@ -50,11 +51,21 @@ class ColorPickerModule(Module):
         self._token = ""
         self._ack = asyncio.Event()
         self._answer: asyncio.Future[dict[str, Any]] | None = None
+        self._notice = ""
 
     async def stop(self) -> None:
         if self._task is not None:
             self._task.cancel()
             self._task = None
+
+    def _set_notice(self, text: str) -> None:
+        """``text`` is an English key (see pickers.PickUnavailable), translated when shown."""
+        self._notice = text
+        self.ctx.set_notice(translated(text) if text else "")
+
+    def on_language_changed(self) -> None:
+        if self._notice:
+            self._set_notice(self._notice)
 
     def on_setting_changed(self, key: str, value: Any) -> None:
         if key == "history_size":
@@ -84,7 +95,7 @@ class ColorPickerModule(Module):
         text = format_color(parse_hex(hex_value), fmt)
         copied = await self.copier(self.ctx, text)
         if not copied:
-            raise ActionError("Impossible d'écrire le presse-papiers sur ce bureau")
+            raise ActionError(tr("Can't write to the clipboard on this desktop"))
         return {"text": text, "copied": True}
 
     @action()
@@ -133,7 +144,7 @@ class ColorPickerModule(Module):
         if answer.get("status") == "cancelled":
             raise PickCancelled
         if answer.get("status") != "ok":
-            raise RuntimeError(str(answer.get("message") or "Prélèvement impossible"))
+            raise RuntimeError(str(answer.get("message") or tr("Could not pick a color")))
         return parse_hex(str(answer.get("hex", "")))
 
     async def _pick(self) -> None:
@@ -148,17 +159,17 @@ class ColorPickerModule(Module):
             self.ctx.emit("picked", {"status": "cancelled"})
             return
         except PickUnavailable as exc:
-            self.ctx.set_notice(str(exc))
-            self.ctx.emit("picked", {"status": "error", "message": str(exc)})
+            self._set_notice(str(exc))
+            self.ctx.emit("picked", {"status": "error", "message": translated(str(exc))})
             return
         except asyncio.CancelledError:
             raise
         except Exception as exc:
-            self.ctx.log.warning("Prélèvement impossible : %s", exc)
-            self.ctx.emit("picked", {"status": "error", "message": f"Prélèvement impossible : {exc}"})
+            self.ctx.log.warning("Color pick failed: %s", exc)
+            self.ctx.emit("picked", {"status": "error", "message": tr("Could not pick a color: {error}", error=exc)})
             return
 
-        self.ctx.set_notice("")
+        self._set_notice("")
         hex_value = to_hex(rgb)
         self.store.add(hex_value, int(self.ctx.setting("history_size")))
         fmt = str(self.ctx.setting("copy_format"))

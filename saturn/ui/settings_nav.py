@@ -6,16 +6,22 @@ import unicodedata
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from saturn.i18n import N_, translated
 from saturn.ui.models import CATEGORIES
 
 #: Pages propres à l'application : (id, groupe, libellé, icône, mots cherchés en plus).
+#: Les mots cherchés sont en anglais et en français : la recherche marche dans les deux langues.
 APP_PAGES = (
-    ("app:general", "essential", "Général", "settings", "démon version bureau session données"),
-    ("app:features", "essential", "Fonctions", "grid", "modules activer désactiver"),
-    ("app:shortcuts", "app", "Raccourcis clavier", "command", "touches super"),
-    ("app:about", "app", "À propos", "info", "version licence police icônes"),
+    ("app:general", "essential", N_("General"), "settings",
+     "daemon version desktop session data language général démon bureau données langue"),  # i18n: input
+    ("app:features", "essential", N_("Features"), "grid",
+     "modules enable disable fonctions activer désactiver"),  # i18n: input
+    ("app:shortcuts", "app", N_("Keyboard shortcuts"), "command",
+     "keys super raccourcis clavier touches"),  # i18n: input
+    ("app:about", "app", N_("About"), "info",
+     "version license font icons à propos licence police icônes"),  # i18n: input
 )
-APP_LABEL = "App"
+APP_LABEL = N_("App")
 
 
 def fold(text: str) -> str:
@@ -41,7 +47,7 @@ def build_nav(
             groups.setdefault(group, []).append({"page": page, "label": label, "icon": icon, "enabled": enabled})
 
     for page, group, label, icon, extra in APP_PAGES:
-        add(group, page, label, icon, True, extra)
+        add(group, page, translated(label), icon, True, extra)
     for module in modules:
         if not module["available"]:
             continue
@@ -54,6 +60,6 @@ def build_nav(
 
     labels = {**CATEGORIES, "app": APP_LABEL}
     return [
-        {"group": key, "label": labels.get(key, key.capitalize()), "items": items}
+        {"group": key, "label": translated(labels.get(key, key.capitalize())), "items": items}
         for key, items in groups.items() if items
     ]

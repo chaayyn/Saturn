@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "Format.js" as Format
 
 // Agents IA : sessions, jetons et limites.
 ColumnLayout {
@@ -15,20 +16,15 @@ ColumnLayout {
     spacing: 12
 
     // « 456 M », « 1,6 Md » : quatre chiffres au plus, comme dans l'extension GNOME.
-    function tokens(value) {
-        const short = (n, unit) => Number(n).toLocaleString(Qt.locale("fr_FR"), "f", n >= 100 ? 0 : 1) + " " + unit
-        if (value >= 1e9) return short(value / 1e9, "Md")
-        if (value >= 1e6) return short(value / 1e6, "M")
-        return value >= 1000 ? Math.round(value / 1000) + " k" : String(value || 0)
-    }
+    function tokens(value) { return Format.compact(value) }
     function elapsed(seconds) {
-        const m = Math.floor(Math.max(0, seconds) / 60), h = Math.floor(m / 60)
-        return m < 1 ? Math.max(0, Math.floor(seconds)) + " s" : m < 60 ? m + " min" : h < 24 ? h + " h " + String(m % 60).padStart(2, "0") : Math.floor(h / 24) + " j"
+        const h = Math.floor(Math.max(0, seconds) / 3600)
+        return h < 24 ? Format.duration(Math.floor(Math.max(0, seconds))) : qsTr("%1 d").arg(Math.floor(h / 24))
     }
     Component.onCompleted: Saturn.loadState("agents")
     Timer { interval: 1000; repeat: true; running: card.visible; onTriggered: { card.now = Date.now() / 1000; if (++card.beats % 10 === 0) Saturn.loadState("agents") } }
 
-    Text { visible: card.tools.length === 0; text: "Aucune activité récente"; color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
+    Text { visible: card.tools.length === 0; text: qsTr("No recent activity"); color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
     Repeater {
         model: card.tools
         delegate: ColumnLayout {
@@ -38,7 +34,7 @@ ColumnLayout {
             spacing: 5
             RowLayout {
                 Text { Layout.fillWidth: true; text: tool.modelData.name; elide: Text.ElideRight; color: "#FFFFFF"; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 700 }); font.pixelSize: 14 }
-                Text { text: tool.modelData.busy > 0 ? tool.modelData.busy + " en cours" : "Au repos"; color: tool.modelData.busy > 0 ? "#7FB0FF" : Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 11 }
+                Text { text: tool.modelData.busy > 0 ? qsTr("%1 running").arg(tool.modelData.busy) : qsTr("Idle"); color: tool.modelData.busy > 0 ? "#7FB0FF" : Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 11 }
             }
             Repeater {
                 model: tool.modelData.sessions.slice(0, card.maxSessions)
@@ -52,7 +48,7 @@ ColumnLayout {
                     Text { text: parent.modelData.since > 0 ? card.elapsed(card.now - parent.modelData.since) : ""; color: Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 11 }
                 }
             }
-            Text { visible: tool.modelData.sessions.length > card.maxSessions; text: "et " + (tool.modelData.sessions.length - card.maxSessions) + " de plus"; color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
+            Text { visible: tool.modelData.sessions.length > card.maxSessions; text: qsTr("and %1 more").arg(tool.modelData.sessions.length - card.maxSessions); color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
             Repeater {
                 model: tool.modelData.limits
                 delegate: ColumnLayout {
@@ -61,7 +57,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
                     RowLayout {
-                        Text { Layout.fillWidth: true; text: limit.modelData.label + (limit.modelData.resets > card.now ? "  ·  remise à zéro " + Qt.formatDateTime(new Date(limit.modelData.resets * 1000), limit.modelData.resets - card.now < 86400 ? "'à' HH:mm" : "'le' d/MM") : ""); color: Theme.textMuted; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 11 }
+                        Text { Layout.fillWidth: true; text: limit.modelData.label + (limit.modelData.resets > card.now ? "  ·  " + (limit.modelData.resets - card.now < 86400 ? qsTr("resets at %1").arg(Format.time(limit.modelData.resets * 1000)) : qsTr("resets on %1").arg(Format.date(limit.modelData.resets * 1000, qsTr("M/d")))) : ""); color: Theme.textMuted; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 11 }
                         Text { text: Math.round(limit.modelData.percent) + "%"; color: Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 11 }
                     }
                     Rectangle {
@@ -78,7 +74,7 @@ ColumnLayout {
                 spacing: 8
                 uniformCellSizes: true
                 Repeater {
-                    model: [["5 heures", tool.modelData.five_hours], ["Aujourd'hui", tool.modelData.today], ["7 jours", tool.modelData.week]]
+                    model: [[qsTr("5 hours"), tool.modelData.five_hours], [qsTr("Today"), tool.modelData.today], [qsTr("7 days"), tool.modelData.week]]
                     delegate: Rectangle {
                         id: stat
                         required property var modelData
@@ -93,7 +89,7 @@ ColumnLayout {
                             spacing: 1
                             Text { width: parent.width; elide: Text.ElideRight; text: stat.modelData[0]; color: Theme.textMuted; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 500 }); font.pixelSize: 11 }
                             Text { width: parent.width; elide: Text.ElideRight; text: card.tokens(stat.modelData[1].input + stat.modelData[1].output); color: "#FFFFFF"; font.family: Theme.monoFont; font.weight: Font.DemiBold; font.pixelSize: 14 }
-                            Text { width: parent.width; elide: Text.ElideRight; text: "cache " + card.tokens(stat.modelData[1].cache); color: Theme.textFaint; font.family: Theme.monoFont; font.pixelSize: 10 }
+                            Text { width: parent.width; elide: Text.ElideRight; text: qsTr("cache %1").arg(card.tokens(stat.modelData[1].cache)); color: Theme.textFaint; font.family: Theme.monoFont; font.pixelSize: 10 }
                         }
                     }
                 }

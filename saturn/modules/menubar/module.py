@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from saturn.i18n import tr
 from saturn.module import Module, action
 
 #: Ce que la barre sait montrer, et le module qui le donne.
@@ -15,8 +16,11 @@ class MenubarModule(Module):
     """Choix des valeurs ; l'extension GNOME les affiche et les mesure."""
 
     async def start(self) -> None:
+        self.on_language_changed()
+
+    def on_language_changed(self) -> None:
         if str(self.ctx.env.family) != "gnome":
-            self.ctx.set_notice("Visible seulement sous GNOME : ce bureau n'a pas de barre que Saturn puisse remplir.")
+            self.ctx.set_notice(tr("Only shown on GNOME: this desktop has no bar that Saturn can fill."))
 
     def on_setting_changed(self, key: str, value: Any) -> None:
         self.ctx.emit("changed", {})

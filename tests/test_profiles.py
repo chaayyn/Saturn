@@ -33,7 +33,7 @@ def test_presets_never_touch_opt_in_features(env, monkeypatch: pytest.MonkeyPatc
 
         preview = await profiles.apply_preset(manager, "essential", apply=False)
         assert preview["applied"] is False and started == []
-        assert "Agents IA" in preview["disable"] and preview["enable"] == []
+        assert "AI agents" in preview["disable"] and preview["enable"] == []
         assert all("Bluetooth" not in name for name in preview["disable"])
         summary = await profiles.apply_preset(manager, "essential", apply=True)
         assert summary["changes"] == len(started) > 0
@@ -75,7 +75,7 @@ def test_export_then_import_round_trip(env, monkeypatch: pytest.MonkeyPatch) -> 
         data["modules"]["timer"]["settings"] = {}
         text = json.dumps(data)
         preview = await profiles.import_settings(other, text, apply=False)
-        assert preview["disable"] == ["Minuteur"] and preview["settings"] == 2  # délai + raccourci
+        assert preview["disable"] == ["Timer"] and preview["settings"] == 2  # délai + raccourci
         assert other.is_enabled("timer")  # rien n'est appliqué pendant l'aperçu
         assert any("ghost" in s for s in preview["skipped"]) and any("unknown" in s for s in preview["skipped"])
         await profiles.import_settings(other, text, apply=True)
@@ -107,7 +107,7 @@ def test_daemon_and_command_line(bus, tmp_path) -> None:
         presets = call_daemon(connection, "ListPresets", None, None)[0]
         assert [p["id"] for p in presets] == ["essential", "developer", "creative", "everything"]
         preview = call_daemon(connection, "ApplyPreset", ("essential", False), "(sb)")[0]
-        assert preview["applied"] is False and "Minuteur" not in preview["disable"]
+        assert preview["applied"] is False and "Timer" not in preview["disable"]
 
         target = tmp_path / "saturn.json"
         out = io.StringIO()
@@ -118,11 +118,11 @@ def test_daemon_and_command_line(bus, tmp_path) -> None:
 
         out = io.StringIO()
         assert settings_cli.import_settings(connection, str(target), yes=False, out=out, interactive=False) == 2
-        assert "Minuteur" in out.getvalue() and "sans --yes" in out.getvalue()
+        assert "Timer" in out.getvalue() and "without --yes" in out.getvalue()
         assert call_daemon(connection, "GetModule", ("timer",), "(s)")[0]["enabled"] is True
         out = io.StringIO()
         assert settings_cli.import_settings(connection, str(target), yes=False, out=out, interactive=True,
-                                            ask=lambda _q: "o") == 0
+                                            ask=lambda _q: "y") == 0
         assert call_daemon(connection, "GetModule", ("timer",), "(s)")[0]["enabled"] is False
 
         target.write_text("{}")

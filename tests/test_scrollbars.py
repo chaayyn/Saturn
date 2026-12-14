@@ -46,6 +46,7 @@ from PySide6.QtQml import QQmlComponent, QQmlEngine  # noqa: E402
 
 import saturn.ui.camera_view  # noqa: E402,F401  (type Saturn.Camera de l'îlot)
 from saturn.modules.island.catalog import CATALOG, PANEL  # noqa: E402
+from saturn.ui.language import Language  # noqa: E402
 from saturn.ui.theme import Theme  # noqa: E402
 from tests.test_qml_widths import QML, STATES, FakeSaturn  # noqa: E402
 
@@ -91,6 +92,9 @@ def island():
     saturn = FakeSaturn(island_states())
     engine.rootContext().setContextProperty("Theme", theme)
     engine.rootContext().setContextProperty("Saturn", saturn)
+    words = Language()
+    words.attach(engine)
+    engine.rootContext().setContextProperty("Language", words)
     component = QQmlComponent(engine)
     component.setData(f'import QtQuick\nimport QtQuick.Window\nimport "file:{QML}"\n'
                       f'Window {{ width: 720; height: 640; visible: true\n'
@@ -101,7 +105,7 @@ def island():
     yield app, window, window.findChild(object, "island")
     window.close()
     pump(app, 0.05)
-    del window, component, engine, theme, saturn
+    del window, component, engine, theme, saturn, words
 
 
 def gutter_bar(window):

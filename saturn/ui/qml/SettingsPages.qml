@@ -31,7 +31,7 @@ ColumnLayout {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             anchors.margins: 14
-            text: "Saturn a été mis à jour. Fermez la session et reconnectez-vous : GNOME garde l'ancienne extension jusque-là."
+            text: qsTr("Saturn was updated. Log out and back in: GNOME keeps the old extension until then.")
             color: Theme.text
             font.family: Theme.displayFont
             font.variableAxes: ({ "wght": 500 })
@@ -43,21 +43,48 @@ ColumnLayout {
     // -- Général ------------------------------------------------------------------------
     PageHeader {
         visible: pages.page === "app:general"
-        title: "Général"
-        description: "Saturn tourne en arrière-plan. Chaque fonction se règle dans sa page et ne consomme rien tant qu'elle est désactivée."
+        title: qsTr("General")
+        description: qsTr("Saturn runs in the background. Each feature is set up on its own page and uses nothing while it is off.")
     }
     Card {
         visible: pages.page === "app:general"
-        InfoRow { first: true; icon: "cpu"; label: "Démon"; value: "saturnd " + Saturn.version }
-        InfoRow { icon: "display"; label: "Bureau"; value: Saturn.desktop + "  ·  " + Saturn.session }
-        InfoRow { icon: "grid"; label: "Fonctions actives"; value: Saturn.modules.activeCount + " / " + Saturn.modules.count }
-        InfoRow { icon: "disk"; label: "Données"; value: Saturn.dataFolder }
+        InfoRow { first: true; icon: "cpu"; label: qsTr("Daemon"); value: "saturnd " + Saturn.version }
+        InfoRow { icon: "display"; label: qsTr("Desktop"); value: Saturn.desktop + "  ·  " + Saturn.session }
+        InfoRow { icon: "grid"; label: qsTr("Active features"); value: Saturn.modules.activeCount + " / " + Saturn.modules.count }
+        InfoRow { icon: "disk"; label: qsTr("Data"); value: Saturn.dataFolder }
+        // Langue de l'interface : chaque nom est écrit dans sa propre langue, appliquée sans redémarrer.
+        Item {
+            Layout.fillWidth: true
+            implicitHeight: Math.max(42, languageRow.implicitHeight + 16)
+            Rectangle { x: 16; width: parent.width - 32; height: 1; color: Theme.border }
+            RowLayout {
+                id: languageRow
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 12
+                Icon { name: "globe"; tint: Theme.accent }
+                Text { Layout.fillWidth: true; text: qsTr("Language"); color: Theme.text; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 13 }
+                Repeater {
+                    model: Language ? Language.languages : []
+                    delegate: ActionButton {
+                        required property var modelData
+                        text: modelData.name
+                        compact: true
+                        variant: Language && Language.code === modelData.id ? "primary" : "ghost"
+                        onClicked: if (Language.code !== modelData.id) Saturn.setLanguage(modelData.id)
+                    }
+                }
+            }
+        }
     }
     RowLayout {
         visible: pages.page === "app:general"
         spacing: 8
-        ActionButton { text: "Ouvrir les données"; compact: true; onClicked: Saturn.openDataFolder() }
-        ActionButton { text: "Choisir les fonctions"; compact: true; onClicked: Saturn.openPage("app:features") }
+        ActionButton { text: qsTr("Open data folder"); compact: true; onClicked: Saturn.openDataFolder() }
+        ActionButton { text: qsTr("Choose features"); compact: true; onClicked: Saturn.openPage("app:features") }
     }
 
     // -- Fonctions ----------------------------------------------------------------------
@@ -86,8 +113,8 @@ ColumnLayout {
 
     PageHeader {
         visible: pages.onFeatures
-        title: "Fonctions"
-        description: "Activer une fonction l'installe : elle se charge, apparaît dans le menu et l'îlot. La désactiver la décharge complètement ; ses réglages sont gardés."
+        title: qsTr("Features")
+        description: qsTr("Turning a feature on installs it: it loads and shows up in the menu and the island. Turning it off unloads it completely; its settings are kept.")
     }
     Card {
         padding: 16
@@ -95,12 +122,12 @@ ColumnLayout {
         visible: pages.onFeatures
         Text {
             Layout.fillWidth: true
-            text: "Profils de départ"
+            text: qsTr("Starting profiles")
             color: Theme.text; font.family: Theme.displayFont; font.pixelSize: 13; font.variableAxes: ({ "wght": 600 })
         }
         Text {
             Layout.fillWidth: true
-            text: "Un profil choisit les fonctions actives. Celles qui changent un comportement (vidage du presse-papiers, Bluetooth en veille…) restent comme vous les avez laissées."
+            text: qsTr("A profile picks the active features. Those that change a behavior (clipboard clearing, Bluetooth on sleep…) stay as you left them.")
             color: Theme.textMuted; font.family: Theme.displayFont; font.pixelSize: 11; wrapMode: Text.WordWrap
         }
         Flow {
@@ -129,18 +156,18 @@ ColumnLayout {
         visible: pages.onFeatures
         Text {
             Layout.fillWidth: true
-            text: "Sauvegarde des réglages"
+            text: qsTr("Settings backup")
             color: Theme.text; font.family: Theme.displayFont; font.pixelSize: 13; font.variableAxes: ({ "wght": 600 })
         }
         Text {
             Layout.fillWidth: true
-            text: "Un fichier JSON avec les fonctions actives et les réglages modifiés, à garder avec vos dotfiles. Il ne contient ni historique, ni notes, ni données. En ligne de commande : saturn --export-settings FICHIER."
+            text: qsTr("A JSON file with the active features and changed settings, to keep with your dotfiles. It holds no history, notes or data. From the command line: saturn --export-settings FILE.")
             color: Theme.textMuted; font.family: Theme.displayFont; font.pixelSize: 11; wrapMode: Text.WordWrap
         }
         RowLayout {
             spacing: 8
-            ActionButton { compact: true; icon: "download"; text: "Exporter…"; onClicked: Saturn.exportSettings() }
-            ActionButton { compact: true; icon: "folder"; text: "Importer…"; onClicked: Saturn.importSettings() }
+            ActionButton { compact: true; icon: "download"; text: qsTr("Export…"); onClicked: Saturn.exportSettings() }
+            ActionButton { compact: true; icon: "folder"; text: qsTr("Import…"); onClicked: Saturn.importSettings() }
         }
     }
     // Aperçu d'un profil ou d'un import : rien ne change avant « Appliquer ».
@@ -154,45 +181,49 @@ ColumnLayout {
         readonly property var skipped: pages.preview.skipped || []
         Text {
             Layout.fillWidth: true
-            text: (pages.preview.kind === "import" ? "Importer " : "Profil ") + (pages.preview.name || "")
-                  + (pages.preview.changes ? " : " + pages.preview.changes + " changement(s)" : " : rien ne change")
+            text: {
+                const name = pages.preview.name || "", changes = pages.preview.changes || 0
+                if (pages.preview.kind === "import")
+                    return changes ? qsTr("Import %1: %n change|Import %1: %n changes", "", changes).arg(name) : qsTr("Import %1: nothing changes").arg(name)
+                return changes ? qsTr("Profile %1: %n change|Profile %1: %n changes", "", changes).arg(name) : qsTr("Profile %1: nothing changes").arg(name)
+            }
             color: Theme.text; font.family: Theme.displayFont; font.pixelSize: 13; font.variableAxes: ({ "wght": 600 })
             elide: Text.ElideRight
         }
         Text {
             Layout.fillWidth: true
             visible: previewCard.enable.length > 0
-            text: "Activées : " + previewCard.enable.join(", ")
+            text: qsTr("Enabled: %1").arg(previewCard.enable.join(", "))
             color: Theme.text; font.family: Theme.displayFont; font.pixelSize: 11; wrapMode: Text.WordWrap
         }
         Text {
             Layout.fillWidth: true
             visible: previewCard.disable.length > 0
-            text: "Désactivées : " + previewCard.disable.join(", ")
+            text: qsTr("Disabled: %1").arg(previewCard.disable.join(", "))
             color: Theme.text; font.family: Theme.displayFont; font.pixelSize: 11; wrapMode: Text.WordWrap
         }
         Text {
             Layout.fillWidth: true
             visible: (pages.preview.settings || 0) > 0
-            text: pages.preview.settings + " réglage(s) modifié(s)"
+            text: qsTr("%n setting changed|%n settings changed", "", pages.preview.settings || 0)
             color: Theme.text; font.family: Theme.displayFont; font.pixelSize: 11
         }
         Text {
             Layout.fillWidth: true
             visible: previewCard.skipped.length > 0
-            text: "Ignoré : " + previewCard.skipped.slice(0, 6).join(" · ") + (previewCard.skipped.length > 6 ? " · …" : "")
+            text: qsTr("Skipped: %1").arg(previewCard.skipped.slice(0, 6).join(" · ") + (previewCard.skipped.length > 6 ? " · …" : ""))
             color: Theme.textMuted; font.family: Theme.displayFont; font.pixelSize: 11; wrapMode: Text.WordWrap
         }
         RowLayout {
             spacing: 8
-            ConfirmButton { label: "Appliquer"; ask: "Confirmer"; enabled: (pages.preview.changes || 0) > 0; onConfirmed: Saturn.confirmProfile() }
-            ActionButton { compact: true; text: "Annuler"; onClicked: Saturn.cancelProfile() }
+            ConfirmButton { label: qsTr("Apply"); ask: qsTr("Confirm"); enabled: (pages.preview.changes || 0) > 0; onConfirmed: Saturn.confirmProfile() }
+            ActionButton { compact: true; text: qsTr("Cancel"); onClicked: Saturn.cancelProfile() }
         }
     }
     TextInputField {
         visible: pages.onFeatures
         Layout.fillWidth: true
-        placeholderText: "Chercher une fonction"
+        placeholderText: qsTr("Search features")
         font.family: Theme.displayFont
         text: pages.featureQuery
         onTextEdited: pages.featureQuery = text
@@ -251,7 +282,7 @@ ColumnLayout {
                                 Layout.fillWidth: true
                                 text: feature.modelData.available
                                       ? (feature.modelData.error || feature.modelData.notice || feature.modelData.description)
-                                      : "Il manque : " + feature.modelData.missing.join(", ")
+                                      : qsTr("Missing: %1").arg(feature.modelData.missing.join(", "))
                                 color: feature.modelData.error || feature.modelData.notice ? Theme.danger : Theme.textMuted
                                 font.family: Theme.displayFont
                                 font.variableAxes: ({ "wght": 450 })
@@ -263,13 +294,13 @@ ColumnLayout {
                             visible: feature.command !== ""
                             compact: true
                             icon: "copy"
-                            text: "Commande"
+                            text: qsTr("Command")
                             onClicked: Saturn.copyText(feature.command)
                         }
                         IconButton {
                             visible: feature.modelData.available
                             icon: "chevron-right"
-                            label: "Réglages de " + feature.modelData.name
+                            label: qsTr("%1 settings").arg(feature.modelData.name)
                             onClicked: Saturn.openPage(feature.modelData.moduleId)
                         }
                         Toggle {
@@ -286,7 +317,7 @@ ColumnLayout {
     }
     Text {
         visible: pages.onFeatures && pages.shownFeatures.length === 0
-        text: "Aucune fonction ne correspond."
+        text: qsTr("No feature matches.")
         color: Theme.textMuted; font.family: Theme.displayFont; font.pixelSize: 12
     }
 
@@ -303,16 +334,16 @@ ColumnLayout {
     }
     PageHeader {
         visible: pages.page === "app:shortcuts"
-        title: "Raccourcis clavier"
+        title: qsTr("Keyboard shortcuts")
         description: Saturn.desktop === "gnome"
-                     ? "Actifs partout sous GNOME, grâce à l'extension. Cliquez une combinaison pour en taper une autre : elle s'applique tout de suite."
-                     : "Saturn ne peut pas poser de raccourci global sur ce bureau : liez ces commandes dans ses réglages clavier."
+                     ? qsTr("Active everywhere on GNOME, thanks to the extension. Click a combination to type another one: it applies right away.")
+                     : qsTr("Saturn can't set global shortcuts on this desktop: bind these commands in its keyboard settings.")
     }
     TextInputField {
         visible: pages.page === "app:shortcuts"
         Layout.fillWidth: true
         objectName: "shortcutSearch"
-        placeholderText: "Chercher un raccourci, une fonction, une touche…"
+        placeholderText: qsTr("Search a shortcut, a feature, a key…")
         text: pages.shortcutQuery
         onTextChanged: pages.shortcutQuery = text
     }
@@ -341,7 +372,7 @@ ColumnLayout {
                         spacing: 8
                         Icon { name: shortcutRow.modelData.icon; size: 14; tint: Theme.textMuted }
                         Text {
-                            text: shortcutRow.modelData.moduleName + (shortcutRow.modelData.enabled ? "" : " · désactivé")
+                            text: shortcutRow.modelData.moduleName + (shortcutRow.modelData.enabled ? "" : " · " + qsTr("disabled"))
                             color: Theme.textMuted
                             font.family: Theme.monoFont
                             font.pixelSize: 10
@@ -373,7 +404,7 @@ ColumnLayout {
     }
     Text {
         visible: pages.page === "app:shortcuts" && pages.shownShortcuts.length === 0
-        text: "Aucun raccourci ne correspond."
+        text: qsTr("No shortcut matches.")
         color: Theme.textMuted; font.family: Theme.displayFont; font.pixelSize: 12
     }
 
@@ -385,13 +416,13 @@ ColumnLayout {
         spacing: 8
         Image { Layout.alignment: Qt.AlignHCenter; Layout.fillWidth: false; source: SaturnIcon; sourceSize.width: 144; sourceSize.height: 144; Layout.preferredWidth: 72; Layout.preferredHeight: 72 }
         Text { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 8; text: "Saturn"; color: Theme.text; font.family: Theme.displayFont; font.pixelSize: 26; font.weight: Font.DemiBold; font.variableAxes: ({ "wght": 650 }); font.letterSpacing: -0.8 }
-        Text { Layout.alignment: Qt.AlignHCenter; text: "Version " + Saturn.version; color: Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 11 }
+        Text { Layout.alignment: Qt.AlignHCenter; text: qsTr("Version %1").arg(Saturn.version); color: Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 11 }
     }
     Card {
         visible: pages.page === "app:about"
-        InfoRow { first: true; label: "Licence"; value: "GPL-3.0-or-later" }
-        InfoRow { label: "Icônes"; value: "Lucide (ISC)" }
-        InfoRow { label: "Polices"; value: "Space Grotesk, JetBrains Mono (OFL)" }
+        InfoRow { first: true; label: qsTr("License"); value: "GPL-3.0-or-later" }
+        InfoRow { label: qsTr("Icons"); value: "Lucide (ISC)" }
+        InfoRow { label: qsTr("Fonts"); value: "Space Grotesk, JetBrains Mono (OFL)" }
     }
 
     // -- Page d'un module -----------------------------------------------------------------

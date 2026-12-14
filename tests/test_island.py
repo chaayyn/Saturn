@@ -68,7 +68,7 @@ def test_layout_follows_modules_and_placement(env, isolated_xdg: Path) -> None:
         for bad in ({"id": "home", "zone": "left"}, {"id": "x", "zone": "left"}, {"id": "lock", "zone": "nord"}):
             with pytest.raises(ActionError):
                 await call("place", **bad)
-        with pytest.raises(ActionError, match="Plus de place"):
+        with pytest.raises(ActionError, match="No more room"):
             for item in ("dnd", "night_light", "mic_mute", "lock", "settings"):
                 await call("place", id=item, zone="left")
 

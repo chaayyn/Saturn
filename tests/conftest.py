@@ -26,6 +26,16 @@ from saturn.registry import Registry
 
 
 @pytest.fixture(autouse=True)
+def english_by_default():
+    """Each test starts in English (the default language) and leaves it in English."""
+    from saturn import i18n
+
+    i18n.set_language("en")
+    yield
+    i18n.set_language("en")
+
+
+@pytest.fixture(autouse=True)
 def isolated_xdg(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Chaque test écrit dans un dossier temporaire, jamais dans le vrai ~/.config."""
     for variable, name in (

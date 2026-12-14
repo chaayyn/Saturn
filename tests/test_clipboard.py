@@ -56,12 +56,12 @@ def test_from_bytes_rejects_empty_and_builds_previews() -> None:
 @pytest.mark.parametrize(
     ("text", "mimes", "reason"),
     [
-        ("mot de passe", ["text/plain", "x-kde-passwordManagerHint"], "gestionnaire de mots de passe"),
-        ("-----BEGIN OPENSSH PRIVATE KEY-----\nabc", [], "clé privée"),
-        ("-----BEGIN RSA PRIVATE KEY-----", [], "clé privée"),
-        ("AKIAIOSFODNN7EXAMPLE", [], "clé AWS"),
-        ("ghp_" + "a" * 36, [], "jeton GitHub"),
-        ("sk-ant-api03-" + "x" * 30, [], "clé d'API"),
+        ("mot de passe", ["text/plain", "x-kde-passwordManagerHint"], "password manager"),
+        ("-----BEGIN OPENSSH PRIVATE KEY-----\nabc", [], "private key"),
+        ("-----BEGIN RSA PRIVATE KEY-----", [], "private key"),
+        ("AKIAIOSFODNN7EXAMPLE", [], "AWS key"),
+        ("ghp_" + "a" * 36, [], "GitHub token"),
+        ("sk-ant-api03-" + "x" * 30, [], "API key"),
         ("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U", [], "JWT"),
     ],
 )

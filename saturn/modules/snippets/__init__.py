@@ -1,10 +1,11 @@
+from saturn.i18n import N_
 from saturn.module import Category, ModuleInfo
 
 MANIFEST = ModuleInfo(
     id="snippets",
-    name="Extraits de texte",
-    description="Vos textes fréquents, à insérer depuis la barre de commande ou le menu. "
-    "{date}, {heure} et {jour} sont remplacés.",
+    name=N_("Text snippets"),
+    description=N_("Your frequent texts, to insert from the command bar or the menu. "
+    "{date}, {time} and {day} are replaced."),
     category=Category.CLIPBOARD,
     entrypoint=".module:SnippetsModule",
     default_enabled=True,

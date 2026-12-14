@@ -10,7 +10,7 @@ Window {
                                          (Screen.desktopAvailableHeight * 0.45) / Math.max(1, image.sourceSize.height))
     width: Math.max(80, image.sourceSize.width * fit) + 2
     height: Math.max(60, image.sourceSize.height * fit) + 2
-    title: "Saturn — Épingle"
+    title: qsTr("Saturn — Pin")
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.Window | Qt.WindowStaysOnTopHint
     visible: true

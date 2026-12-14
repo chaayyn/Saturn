@@ -5,23 +5,24 @@ from typing import Any
 
 from saturn import paths
 from saturn.errors import ActionError
+from saturn.i18n import N_, tr, translated
 from saturn.module import Module, action
 from saturn.modules.scratchpad.store import NotesStore, note_title, safe_filename
 
-WELCOME = """# Bienvenue dans le bloc-notes
+WELCOME = N_("""# Welcome to the notepad
 
-Tout ce que vous tapez est enregistré au fil de la frappe, sur cet ordinateur.
+Everything you type is saved as you type, on this computer.
 
-- Une note par onglet, `+` pour en ouvrir une autre
-- **Aperçu** affiche le Markdown mis en forme
-- **Exporter** écrit la note en `.md`
-"""
+- One note per tab, `+` to open another one
+- **Preview** shows the formatted Markdown
+- **Export** writes the note as `.md`
+""")
 
 
 def _note_id(params: dict[str, Any]) -> int:
     value = params.get("id")
     if isinstance(value, bool) or not isinstance(value, int):
-        raise ActionError("Paramètre « id » (entier) requis")
+        raise ActionError(tr("Parameter \"id\" (integer) required"))
     return value
 
 
@@ -31,7 +32,7 @@ class ScratchpadModule(Module):
     async def start(self) -> None:
         self.store = NotesStore(self.ctx.database().connection)
         if self.store.count() == 0:
-            self.store.create(WELCOME)
+            self.store.create(translated(WELCOME))
 
     def _changed(self, note_id: int | None = None, origin: str = "") -> None:
         # « origin » permet à la fenêtre qui a enregistré d'ignorer son propre écho.
@@ -45,7 +46,7 @@ class ScratchpadModule(Module):
     def get(self, params: dict[str, Any]) -> dict[str, Any]:
         note = self.store.get(_note_id(params))
         if note is None:
-            raise ActionError("Note introuvable")
+            raise ActionError(tr("Note not found"))
         return {"note": note}
 
     @action()
@@ -59,13 +60,13 @@ class ScratchpadModule(Module):
         note_id = _note_id(params)
         body = params.get("body")
         if not isinstance(body, str):
-            raise ActionError("Paramètre « body » (texte) requis")
+            raise ActionError(tr("Parameter \"body\" (text) required"))
         if self.store.get(note_id) is None:
-            raise ActionError("Note introuvable")
+            raise ActionError(tr("Note not found"))
         try:
             changed = self.store.save(note_id, body)
         except ValueError as exc:
-            raise ActionError(str(exc)) from exc
+            raise ActionError(translated(str(exc))) from exc
         if changed:
             self._changed(note_id, str(params.get("origin", "")))
         return {"saved": changed, "title": note_title(body)}
@@ -91,10 +92,10 @@ class ScratchpadModule(Module):
         """Écrit la note en Markdown dans le dossier d'export (sans jamais écraser un fichier)."""
         note = self.store.get(_note_id(params))
         if note is None:
-            raise ActionError("Note introuvable")
+            raise ActionError(tr("Note not found"))
         directory = Path(self.ctx.setting("export_dir")).expanduser()
         if not directory.is_absolute():
-            raise ActionError("Le dossier d'export doit être un chemin absolu (ou commencer par ~)")
+            raise ActionError(tr("The export folder must be an absolute path (or start with ~)"))
         paths.ensure_dir(directory)
         base = safe_filename(note["title"])
         target = directory / f"{base}.md"

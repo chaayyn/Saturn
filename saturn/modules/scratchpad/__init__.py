@@ -1,10 +1,11 @@
+from saturn.i18n import N_
 from saturn.module import Category, ModuleInfo
 from saturn.settings import Setting, SettingType
 
 MANIFEST = ModuleInfo(
     id="scratchpad",
-    name="Bloc-notes",
-    description="Notes rapides en onglets, enregistrées au fil de la frappe, avec aperçu Markdown.",
+    name=N_("Notepad"),
+    description=N_("Quick notes in tabs, saved as you type, with a Markdown preview."),
     category=Category.TOOLS,
     entrypoint=".module:ScratchpadModule",
     default_enabled=True,
@@ -14,15 +15,15 @@ MANIFEST = ModuleInfo(
             "export_dir",
             SettingType.STRING,
             "~/Documents/Saturn",
-            "Dossier d'export",
-            "Où « Exporter » écrit les notes en Markdown (.md).",
+            N_("Export folder"),
+            N_("Where \"Export\" writes notes as Markdown (.md)."),
         ),
         Setting(
             "font_size",
             SettingType.INT,
             14,
-            "Taille du texte",
-            "Dans l'éditeur, en pixels.",
+            N_("Text size"),
+            N_("In the editor, in pixels."),
             minimum=10,
             maximum=24,
         ),

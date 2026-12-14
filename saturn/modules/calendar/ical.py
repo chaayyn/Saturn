@@ -12,6 +12,8 @@ from zoneinfo import ZoneInfo
 
 from dateutil.rrule import rruleset, rrulestr
 
+from saturn.i18n import tr
+
 log = logging.getLogger(__name__)
 
 #: Garde-fou : occurrences lues par évènement avant d'abandonner.
@@ -88,7 +90,7 @@ def parse_time(value: str, params: dict[str, str]) -> datetime | date:
 def parse_duration(value: str) -> timedelta:
     match = DURATION.match(value.strip())
     if not match:
-        raise ValueError(f"Durée illisible : {value!r}")
+        raise ValueError(f"Unreadable duration: {value!r}")
     weeks, days, hours, minutes, seconds = (int(part or 0) for part in match.groups()[1:])
     length = timedelta(weeks=weeks, days=days, hours=hours, minutes=minutes, seconds=seconds)
     return -length if match[1] == "-" else length
@@ -247,7 +249,7 @@ def occurrences(events: list[Event], since: datetime, until: datetime) -> list[d
             if event.replaces is None and (event.uid, _key(start)) in replaced:
                 continue
             result.append({
-                "title": event.title or "Sans titre",
+                "title": event.title or tr("Untitled"),
                 "location": event.location,
                 "start": local(start).timestamp(),
                 "end": _end(start, event.length).timestamp(),

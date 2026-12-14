@@ -14,12 +14,14 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
+from saturn.i18n import N_, tr, translated
+
 log = logging.getLogger(__name__)
 
 BUS_NAME = "org.saturn.Shell"
 OBJECT_PATH = "/org/saturn/Shell"
 INTERFACE = "org.saturn.Shell1"
-MESSAGE = "Saturn a été mis à jour : fermez la session et reconnectez-vous pour charger la nouvelle extension."
+MESSAGE = N_("Saturn was updated: log out and back in to load the new extension.")
 
 
 def build_id(folder: Path) -> str:
@@ -112,7 +114,7 @@ class UpdateNotice:
             log.debug("%s", exc)
         self._connection.call(
             "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "Notify",
-            GLib.Variant("(susssasa{sv}i)", ("Saturn", 0, "system-reboot-symbolic", "Reconnexion nécessaire", MESSAGE, [], {}, -1)),
+            GLib.Variant("(susssasa{sv}i)", ("Saturn", 0, "system-reboot-symbolic", tr("Log in again"), translated(MESSAGE), [], {}, -1)),
             None, Gio.DBusCallFlags.NO_AUTO_START, 5000, None, None)
 
     def _shell_owner(self) -> str:

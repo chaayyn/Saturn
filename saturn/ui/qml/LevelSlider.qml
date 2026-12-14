@@ -42,7 +42,7 @@ RowLayout {
         implicitWidth: 24
         implicitHeight: 24
         Accessible.role: Accessible.Button
-        Accessible.name: level.kind === "mic" ? "Couper le micro" : level.sound ? "Couper le son" : "Luminosité"
+        Accessible.name: level.kind === "mic" ? qsTr("Mute microphone") : level.sound ? qsTr("Mute sound") : qsTr("Brightness")
         Rectangle { anchors.fill: parent; radius: 8; color: iconHover.hovered && level.sound ? Theme.surfaceHover : "transparent" }
         Icon {
             anchors.centerIn: parent
@@ -60,7 +60,7 @@ RowLayout {
         activeFocusOnTab: true
         opacity: level.muted ? 0.45 : 1
         Accessible.role: Accessible.Slider
-        Accessible.name: level.kind === "volume" ? "Volume" : level.kind === "display" ? "Luminosité" : level.monitor ? "Luminosité de " + (level.screen ? level.screen.name : "l'écran") : "Éclairage du clavier"
+        Accessible.name: level.kind === "volume" ? qsTr("Volume") : level.kind === "display" ? qsTr("Brightness") : level.monitor ? (level.screen ? qsTr("%1 brightness").arg(level.screen.name) : qsTr("Screen brightness")) : qsTr("Keyboard backlight")
         Keys.onLeftPressed: { level.send(level.value - 0.05); release.restart() }
         Keys.onRightPressed: { level.send(level.value + 0.05); release.restart() }
         Timer { id: release; interval: 600; onTriggered: level.dragged = -1 }

@@ -51,8 +51,8 @@ ColumnLayout {
             Behavior on border.color { ColorAnimation { duration: Theme.durationFast; easing.type: Easing.OutExpo } }
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
-            Accessible.name: field.recording ? "Appuyez sur la nouvelle combinaison"
-                             : "Raccourci : " + (field.value ? Saturn.shortcutDisplay(field.value) : "aucun") + ". Changer"
+            Accessible.name: field.recording ? qsTr("Press the new combination")
+                             : qsTr("Shortcut: %1. Change").arg(field.value ? Saturn.shortcutDisplay(field.value) : qsTr("none"))
 
             onActiveFocusChanged: if (!activeFocus) field.stop()
             Keys.onShortcutOverride: (event) => { event.accepted = field.recording }
@@ -67,8 +67,8 @@ ColumnLayout {
                 const accel = Saturn.shortcutFromKey(event.key, event.modifiers)
                 if (accel === "")
                     return  // Super, Ctrl… seuls : on attend la touche
-                if (accel === "?") { field.hint = "Touche que Saturn ne sait pas nommer."; return }
-                if (accel === "!") { field.hint = "Ajoutez Super, Ctrl ou Alt : sinon la touche ne marcherait plus dans les applis."; return }
+                if (accel === "?") { field.hint = qsTr("Saturn can't name this key."); return }
+                if (accel === "!") { field.hint = qsTr("Add Super, Ctrl or Alt: otherwise the key would stop working in apps."); return }
                 field.stop()
                 field.picked(accel)
             }
@@ -107,7 +107,7 @@ ColumnLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 x: 12
                 visible: field.recording || field.value === ""
-                text: field.recording ? "Appuyez sur la combinaison…" : "Aucun"
+                text: field.recording ? qsTr("Press the combination…") : qsTr("None")
                 color: field.recording ? Theme.accent : Theme.textFaint
                 font.family: Theme.displayFont
                 font.pixelSize: 12
@@ -118,13 +118,13 @@ ColumnLayout {
         ActionButton {
             visible: field.value !== "" && !field.recording
             compact: true
-            text: "Effacer"
+            text: qsTr("Clear")
             onClicked: field.picked("")
         }
         ActionButton {
             visible: field.value !== field.defaultValue && !field.recording
             compact: true
-            text: field.defaultValue ? "Par défaut (" + Saturn.shortcutDisplay(field.defaultValue) + ")" : "Par défaut (aucun)"
+            text: field.defaultValue ? qsTr("Default (%1)").arg(Saturn.shortcutDisplay(field.defaultValue)) : qsTr("Default (none)")
             onClicked: field.resetRequested()
         }
         Item { Layout.fillWidth: true }
@@ -133,7 +133,7 @@ ColumnLayout {
     Text {
         visible: field.gnome && field.recording
         Layout.fillWidth: true
-        text: field.hint || "Échap : annuler · Retour arrière : aucun raccourci"
+        text: field.hint || qsTr("Esc: cancel · Backspace: no shortcut")
         color: field.hint ? Theme.danger : Theme.textMuted
         font.family: Theme.displayFont
         font.pixelSize: 11
@@ -143,7 +143,7 @@ ColumnLayout {
     Text {
         visible: field.gnome && !field.recording && field.conflicts.length > 0
         Layout.fillWidth: true
-        text: "Déjà utilisé par " + field.conflicts.join(", ") + ". Les deux ne peuvent pas marcher : changez l'un des deux."
+        text: qsTr("Already used by %1. Both can't work: change one of them.").arg(field.conflicts.join(", "))
         color: Theme.danger
         font.family: Theme.displayFont
         font.pixelSize: 11
@@ -155,8 +155,8 @@ ColumnLayout {
     Text {
         visible: !field.gnome
         Layout.fillWidth: true
-        text: field.command ? "Saturn ne peut pas poser de raccourci global sur ce bureau. Liez cette commande dans ses réglages clavier :"
-                            : "Sous GNOME seulement."
+        text: field.command ? qsTr("Saturn can't set global shortcuts on this desktop. Bind this command in its keyboard settings:")
+                            : qsTr("GNOME only.")
         color: Theme.textMuted
         font.family: Theme.displayFont
         font.pixelSize: 11
@@ -174,7 +174,7 @@ ColumnLayout {
         }
         ActionButton {
             compact: true
-            text: "Copier"
+            text: qsTr("Copy")
             onClicked: Saturn.copyText(field.command)
         }
     }

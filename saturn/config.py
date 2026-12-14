@@ -26,6 +26,8 @@ class Config:
     def __init__(self, path: Path) -> None:
         self.path = path
         self._modules: dict[str, dict[str, Any]] = {}
+        #: Interface language. Absent from older files: they get English, the default.
+        self.language = ""
 
     # -- chargement / sauvegarde ------------------------------------------------
 
@@ -38,7 +40,7 @@ class Config:
         try:
             raw = json.loads(config.path.read_text(encoding="utf-8"))
             if not isinstance(raw, dict):
-                raise ValueError("la racine doit être un objet JSON")
+                raise ValueError("the root must be a JSON object")
         except (OSError, ValueError) as exc:
             backup = config.path.with_name(f"{config.path.name}.corrupt-{int(time.time())}")
             log.warning("Configuration illisible (%s), copie conservée dans %s", exc, backup)
@@ -48,6 +50,9 @@ class Config:
                 log.exception("Impossible de mettre de côté %s", config.path)
             return config
 
+        language = raw.get("language")
+        if isinstance(language, str):
+            config.language = language
         modules = raw.get("modules", {})
         if isinstance(modules, dict):
             for module_id, entry in modules.items():
@@ -59,7 +64,8 @@ class Config:
         """Écriture atomique : fichier temporaire puis renommage."""
         paths.ensure_dir(self.path.parent)
         payload = json.dumps(
-            {"version": CONFIG_VERSION, "modules": self._modules},
+            {"version": CONFIG_VERSION, "modules": self._modules}
+            | ({"language": self.language} if self.language else {}),
             indent=2,
             ensure_ascii=False,
             sort_keys=True,

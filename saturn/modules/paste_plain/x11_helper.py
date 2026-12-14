@@ -27,6 +27,8 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
+from saturn.i18n import N_  # noqa: E402
+
 #: Cibles gérées par le protocole lui-même : elles n'ont pas de contenu à garder.
 PROTOCOL_TARGETS = {"TARGETS", "TIMESTAMP", "MULTIPLE", "SAVE_TARGETS", "DELETE", "INSERT_SELECTION", "INSERT_PROPERTY"}
 TEXT_TARGETS = ("UTF8_STRING", "text/plain;charset=utf-8", "text/plain", "STRING", "TEXT")
@@ -34,7 +36,7 @@ MAX_BYTES = 25 * 1024 * 1024
 
 
 def report(**result) -> None:
-    """Une seule ligne, puis on rend la main à l'appelant (le processus reste en vie)."""
+    """Une seule ligne (``message`` en anglais, traduit par le démon), puis on rend la main à l'appelant (le processus reste en vie)."""
     print(json.dumps(result), flush=True)
     devnull = os.open(os.devnull, os.O_WRONLY)
     os.dup2(devnull, 1)
@@ -102,7 +104,7 @@ def mode_own() -> int:
     data = {name: base64.b64decode(value) for name, value in json.load(sys.stdin).items()}
     owner = Owner()
     if not owner.own(data):
-        report(status="error", message="Sélection X11 refusée")
+        report(status="error", message=N_("X11 selection refused"))
         return 1
     pump(0.05)
     report(status="ok")
@@ -125,7 +127,7 @@ def mode_paste(delay: float, terminals: list[str], text: str | None = None) -> i
     if not given:
         text = clipboard.wait_for_text()
     if not text:
-        report(status="empty", message="Aucun texte à coller")
+        report(status="empty", message=N_("No text to paste"))
         return 0
     original = read_all(clipboard)
     payload = text.encode()
@@ -141,12 +143,12 @@ def mode_paste(delay: float, terminals: list[str], text: str | None = None) -> i
         return 0
     if given and not original:
         # Le presse-papiers était vide : rien à remettre, l'extrait y reste.
-        report(status="ok" if sent else "error", restored=True, message="" if sent else "xdotool a échoué")
+        report(status="ok" if sent else "error", restored=True, message="" if sent else N_("xdotool failed"))
         serve_until_lost(owner)
         return 0
     restored = owner.own(original)
     pump(0.05)
-    report(status="ok" if sent else "error", restored=restored, message="" if sent else "xdotool a échoué")
+    report(status="ok" if sent else "error", restored=restored, message="" if sent else N_("xdotool failed"))
     serve_until_lost(owner)
     return 0
 
@@ -156,10 +158,10 @@ def main() -> int:
     parser.add_argument("mode", choices=("own", "paste"))
     parser.add_argument("--delay", type=float, default=0.5)
     parser.add_argument("--terminal", action="append", default=[])
-    parser.add_argument("--stdin", action="store_true", help="coller le texte lu sur l'entrée standard")
+    parser.add_argument("--stdin", action="store_true", help="paste the text read from standard input")
     args = parser.parse_args()
     if not Gtk.init_check(None)[0]:
-        report(status="error", message="Aucun affichage X11")
+        report(status="error", message=N_("No X11 display"))
         return 1
     if args.mode == "own":
         return mode_own()

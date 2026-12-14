@@ -10,6 +10,7 @@ from typing import Any
 from gi.repository import Gio, GLib
 
 from saturn import dbus_async
+from saturn.i18n import N_, number, tr, translated
 from saturn.module import Module, action
 from saturn.modules.monitor.module import parse_cpu, parse_meminfo
 from saturn.modules.sensors import readings
@@ -38,12 +39,12 @@ class Rule:
 
 
 RULES = {
-    "cpu": Rule("cpu", "Processeur très sollicité", 60.0, 15.0),
-    "temperature": Rule("temperature", "Température élevée", 20.0, 8.0),
-    "memory": Rule("memory", "Mémoire presque pleine", 20.0, 5.0),
-    "disk": Rule("disk", "Disque presque plein", 0.0, 2.0),
-    "battery": Rule("battery", "Batterie faible", 0.0, 5.0, "battery-caution-symbolic"),
-    "battery_full": Rule("battery_full", "Batterie chargée", 0.0, 5.0, "battery-full-charged-symbolic"),
+    "cpu": Rule("cpu", N_("Processor under heavy load"), 60.0, 15.0),
+    "temperature": Rule("temperature", N_("High temperature"), 20.0, 8.0),
+    "memory": Rule("memory", N_("Memory almost full"), 20.0, 5.0),
+    "disk": Rule("disk", N_("Disk almost full"), 0.0, 2.0),
+    "battery": Rule("battery", N_("Low battery"), 0.0, 5.0, "battery-caution-symbolic"),
+    "battery_full": Rule("battery_full", N_("Battery charged"), 0.0, 5.0, "battery-full-charged-symbolic"),
 }
 
 
@@ -99,7 +100,7 @@ class AlertsModule(Module):
     @action()
     async def test(self, _params: dict[str, Any]) -> dict[str, Any]:
         """Envoie une notification d'essai."""
-        await self._notify("Alerte d'essai", "Les alertes de Saturn arrivent bien ici.", "dialog-information-symbolic")
+        await self._notify(tr("Test alert"), tr("Saturn alerts arrive here."), "dialog-information-symbolic")
         return {}
 
     async def _watch(self) -> None:
@@ -107,7 +108,7 @@ class AlertsModule(Module):
             values = await asyncio.to_thread(self._measure)
             for rule_id, text in self._evaluate(values, time.monotonic()):
                 self.ctx.emit("alert", {"id": rule_id, "text": text})
-                await self._notify(RULES[rule_id].title, text, RULES[rule_id].icon)
+                await self._notify(translated(RULES[rule_id].title), text, RULES[rule_id].icon)
             await asyncio.sleep(PERIOD)
 
     def _measure(self) -> dict[str, float]:
@@ -163,11 +164,11 @@ class AlertsModule(Module):
             if settings["battery_full"] and "battery" in values and plugged else None,
         }
         texts = {
-            "cpu": "{:.0f} % depuis une minute", "temperature": "{:.0f} °C", "memory": "{:.0f} % utilisés",
-            "disk": "Il reste {:.0f} %", "battery": "Il reste {:.0f} %", "battery_full": "{:.0f} %",
+            "cpu": N_("{value}% for a minute"), "temperature": N_("{value} °C"), "memory": N_("{value}% used"),
+            "disk": N_("{value}% left"), "battery": N_("{value}% left"), "battery_full": N_("{value}%"),
         }
         return [
-            (key, texts[key].format(values["battery" if key == "battery_full" else key]))
+            (key, translated(texts[key]).format(value=number(values["battery" if key == "battery_full" else key], 0)))
             for key, trigger in self._triggers.items() if trigger.update(excess[key], now)
         ]
 
@@ -178,4 +179,4 @@ class AlertsModule(Module):
                 bus, "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications",
                 "Notify", GLib.Variant("(susssasa{sv}i)", ("Saturn", 0, icon, title, body, [], {}, -1)), auto_start=True)
         except GLib.Error as exc:
-            self.ctx.log.warning("Notification impossible : %s", exc.message)
+            self.ctx.log.warning("Notification failed: %s", exc.message)

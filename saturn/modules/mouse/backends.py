@@ -61,11 +61,11 @@ class SwayMouse:
     async def _libinput(self) -> dict[str, Any]:
         code, out = await run("swaymsg", "-t", "get_inputs", "-r")
         if code:
-            raise RuntimeError("swaymsg ne répond pas")
+            raise RuntimeError("swaymsg is not responding")
         for device in json.loads(out):
             if device.get("type") == "pointer" and isinstance(device.get("libinput"), dict):
                 return device["libinput"]
-        raise RuntimeError("aucune souris dans swaymsg")
+        raise RuntimeError("no mouse in swaymsg")
 
     async def read(self, name: str) -> Any:
         info = await self._libinput()
@@ -96,7 +96,7 @@ class SwayMouse:
         for command in commands:
             code, out = await run("swaymsg", "input", "type:pointer", *command)
             if code:
-                raise RuntimeError(out.strip() or "swaymsg a refusé le réglage")
+                raise RuntimeError(out.strip() or "swaymsg refused the setting")
 
 
 class HyprlandMouse:
@@ -111,7 +111,7 @@ class HyprlandMouse:
     async def read(self, name: str) -> Any:
         code, out = await run("hyprctl", "getoption", self.OPTIONS[name], "-j")
         if code:
-            raise RuntimeError("hyprctl ne répond pas")
+            raise RuntimeError("hyprctl is not responding")
         option = json.loads(out)
         if name == "natural_scroll":
             return bool(option.get("int", 0))
@@ -128,7 +128,7 @@ class HyprlandMouse:
             text = str(value) or "[[EMPTY]]"
         code, out = await run("hyprctl", "keyword", self.OPTIONS[name], text)
         if code or "error" in out.lower():
-            raise RuntimeError(out.strip() or "hyprctl a refusé le réglage")
+            raise RuntimeError(out.strip() or "hyprctl refused the setting")
 
 
 class NoMouse:

@@ -102,7 +102,7 @@ def test_codex(tmp_path: Path) -> None:
     tool = T.Codex(tmp_path)
     tool.scan(now)
     assert T.totals(tool.usage(), now - 60) == {"input": 40, "output": 8, "cache": 60, "messages": 1}
-    assert [(x.label, x.percent) for x in tool.limits(now)] == [("5 heures", 42.5), ("Semaine", 0.0)]
+    assert [(x.label, x.percent) for x in tool.limits(now)] == [("5 hours", 42.5), ("Week", 0.0)]
     assert [(s.id, s.folder) for s in tool.sessions(now)] == [("c1", "/home/x/api")]
     assert tool.sessions(now + T.QUIET + 5) == []
     with log.open("a") as file:
@@ -151,7 +151,7 @@ def test_module_reports_long_tasks(env, isolated_xdg: Path, tmp_path: Path, monk
         assert state["tools"][0]["sessions"][0]["label"] == "Refonte"
         session_file(home, 10, "1", "idle", name="Refonte")  # 300 s de travail
         await asyncio.sleep(0.3)
-        assert notified == [("Claude Code a terminé", "Refonte  ·  5 min")]
+        assert notified == [("Claude Code has finished", "Refonte  ·  5 min")]
         # Tâche courte : évènement, mais pas de notification.
         session_file(home, 10, "1", "busy", statusUpdatedAt=time.time() * 1000)
         await asyncio.sleep(0.2)

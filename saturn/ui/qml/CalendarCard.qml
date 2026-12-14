@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "Format.js" as Format
 
 // Prochains évènements, regroupés par jour.
 ColumnLayout {
@@ -16,20 +17,20 @@ ColumnLayout {
         const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate())
         const day = new Date(unix * 1000)
         const days = Math.round((midnight(day) - midnight(new Date())) / 86400000)
-        if (days <= 0) return "Aujourd'hui"
-        if (days === 1) return "Demain"
-        const text = day.toLocaleDateString(Qt.locale("fr_FR"), "dddd d MMMM")
+        if (days <= 0) return qsTr("Today")
+        if (days === 1) return qsTr("Tomorrow")
+        const text = Format.date(day, qsTr("dddd, MMMM d"))
         return text.charAt(0).toUpperCase() + text.slice(1)
     }
-    function clock(unix) { return Qt.formatTime(new Date(unix * 1000), "HH:mm") }
-    function when(event) { return event.all_day ? "Journée" : event.start <= now ? "→ " + clock(event.end) : clock(event.start) }
+    function clock(unix) { return Format.time(unix * 1000) }
+    function when(event) { return event.all_day ? qsTr("All day") : event.start <= now ? "→ " + clock(event.end) : clock(event.start) }
 
     Component.onCompleted: Saturn.loadState("calendar")
     Timer { interval: 30000; repeat: true; running: card.visible; onTriggered: card.now = Date.now() / 1000 }
 
     Text {
         visible: card.events.length === 0
-        text: card.info.calendars ? "Rien de prévu dans les " + card.info.days + " jours" : "Aucun agenda trouvé"
+        text: card.info.calendars ? qsTr("Nothing planned in the next %1 days").arg(card.info.days) : qsTr("No calendar found")
         color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12
     }
     Repeater {
@@ -60,5 +61,5 @@ ColumnLayout {
             }
         }
     }
-    Text { visible: card.events.length > card.maxShown; text: card.events.length - card.maxShown > 1 ? "et " + (card.events.length - card.maxShown) + " autres" : "et 1 autre"; color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
+    Text { visible: card.events.length > card.maxShown; text: qsTr("and %n other|and %n others", "", card.events.length - card.maxShown); color: Theme.textFaint; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 12 }
 }

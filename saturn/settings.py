@@ -8,6 +8,7 @@ from enum import StrEnum
 from typing import Any
 
 from saturn.errors import InvalidSettingError
+from saturn.i18n import N_, tr, translated
 
 
 class SettingType(StrEnum):
@@ -57,13 +58,13 @@ class Setting:
 
     def __post_init__(self) -> None:
         if not self.key.isidentifier():
-            raise ValueError(f"Clé de réglage invalide : {self.key!r}")
+            raise ValueError(f"Invalid setting key: {self.key!r}")
         if self.type is SettingType.CHOICE and not self.choices:
-            raise ValueError(f"Le réglage {self.key!r} de type choice n'a aucun choix")
+            raise ValueError(f"Setting {self.key!r} of type choice has no choices")
         try:
             normalized = self.validate(self.default)
         except InvalidSettingError as exc:
-            raise ValueError(f"Valeur par défaut invalide pour {self.key!r} : {exc}") from exc
+            raise ValueError(f"Invalid default value for {self.key!r}: {exc}") from exc
         object.__setattr__(self, "_normalized_default", normalized)
 
     @property
@@ -80,57 +81,57 @@ class Setting:
         match self.type:
             case SettingType.BOOL:
                 if not isinstance(value, bool):
-                    raise self._error(value, "un booléen")
+                    raise self._error(value, N_("a boolean"))
                 return value
             case SettingType.INT:
                 if isinstance(value, bool) or not isinstance(value, int):
-                    raise self._error(value, "un entier")
+                    raise self._error(value, N_("an integer"))
                 self._check_range(value)
                 return value
             case SettingType.FLOAT:
                 if isinstance(value, bool) or not isinstance(value, (int, float)):
-                    raise self._error(value, "un nombre")
+                    raise self._error(value, N_("a number"))
                 value = float(value)
                 if not math.isfinite(value):
-                    raise self._error(value, "un nombre fini")
+                    raise self._error(value, N_("a finite number"))
                 self._check_range(value)
                 return value
             case SettingType.STRING:
                 if not isinstance(value, str):
-                    raise self._error(value, "du texte")
+                    raise self._error(value, N_("text value"))
                 return value
             case SettingType.CHOICE:
                 if value not in self.choices:
-                    raise self._error(value, "l'une des valeurs " + ", ".join(self.choices))
+                    raise self._error(value, tr("one of {values}", values=", ".join(self.choices)))
                 return value
             case SettingType.STRING_LIST:
                 if not isinstance(value, (list, tuple)) or not all(
                     isinstance(item, str) for item in value
                 ):
-                    raise self._error(value, "une liste de textes")
+                    raise self._error(value, N_("a list of texts"))
                 return list(value)
             case SettingType.SHORTCUT:
                 from saturn import shortcuts  # noqa: PLC0415 - shortcuts importe ce module
 
                 if not isinstance(value, str) or not shortcuts.is_valid(value) or not shortcuts.usable(value):
-                    raise self._error(value, "une combinaison avec Super, Ctrl ou Alt (« <Super><Shift>r »), ou rien")
+                    raise self._error(value, N_("a combination with Super, Ctrl or Alt (“<Super><Shift>r”), or nothing"))
                 return value
-        raise AssertionError(f"Type de réglage non géré : {self.type}")  # pragma: no cover
+        raise AssertionError(f"Unhandled setting type: {self.type}")  # pragma: no cover
 
     def describe(self) -> dict[str, Any]:
         """Description sérialisable (pour l'interface)."""
         info: dict[str, Any] = {
             "key": self.key,
             "type": str(self.type),
-            "label": self.label,
-            "description": self.description,
+            "label": translated(self.label),
+            "description": translated(self.description) if self.description else "",
             "default": self.default_value(),
         }
         if self.hidden:
             info["hidden"] = True
         if self.choices:
             info["choices"] = list(self.choices)
-            info["choice_labels"] = list(self.choice_labels or self.choices)
+            info["choice_labels"] = [translated(label) for label in self.choice_labels or self.choices]
         if self.minimum is not None:
             info["minimum"] = float(self.minimum)
         if self.maximum is not None:
@@ -139,9 +140,11 @@ class Setting:
 
     def _check_range(self, value: float) -> None:
         if self.minimum is not None and value < self.minimum:
-            raise InvalidSettingError(f"{self.key} : {value} est inférieur au minimum {self.minimum}")
+            raise InvalidSettingError(tr("{key}: {value} is below the minimum {minimum}", key=self.key, value=value, minimum=self.minimum))
         if self.maximum is not None and value > self.maximum:
-            raise InvalidSettingError(f"{self.key} : {value} dépasse le maximum {self.maximum}")
+            raise InvalidSettingError(tr("{key}: {value} is above the maximum {maximum}", key=self.key, value=value, maximum=self.maximum))
 
     def _error(self, value: Any, expected: str) -> InvalidSettingError:
-        return InvalidSettingError(f"{self.key} : {value!r} invalide, attendu {expected}")
+        return InvalidSettingError(
+            tr("{key}: {value} is invalid, expected {expected}", key=self.key, value=repr(value), expected=translated(expected))
+        )

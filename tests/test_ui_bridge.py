@@ -19,6 +19,7 @@ from gi.repository import GLib  # noqa: E402
 from PySide6.QtCore import QCoreApplication, Qt  # noqa: E402
 from PySide6.QtGui import QGuiApplication  # noqa: E402
 
+from saturn import i18n  # noqa: E402
 from saturn.ui.backend import Backend, coerce_setting  # noqa: E402
 from saturn.ui.client import DaemonClient  # noqa: E402
 from saturn.ui.models import ModuleListModel, SettingsModel, module_status  # noqa: E402
@@ -80,7 +81,7 @@ def test_module_model_sorts_by_category_and_updates(qt_app) -> None:
     model.reset([module("zeta", "tools"), module("clean", "clipboard"), module("alpha", "tools")])
 
     assert [row["moduleId"] for row in model.rows()] == ["alpha", "zeta", "clean"]
-    assert model.rows()[2]["categoryLabel"] == "Fichiers"
+    assert model.rows()[2]["categoryLabel"] == "Files"
     assert model.activeCount == 3
 
     changes = []
@@ -182,10 +183,10 @@ def test_backend_follows_the_daemon(qt_app, bus) -> None:
 
         # Valeur invalide : refusée avant l'envoi…
         backend.setSetting("extra_params", "pas une liste")
-        assert notes[-1] == ("'pas une liste' n'est pas une liste", "error")
+        assert notes[-1] == ("'pas une liste' is not a list", "error")
         # … ou par le démon, et l'erreur remonte à l'interface.
         client.set_setting("clean_url", "extra_params", "s", "x", None, backend._report)
-        pump(lambda: any("liste de textes" in message for message, _ in notes))
+        pump(lambda: any("a list of texts" in message for message, _ in notes))
         assert backend.settings.value("extra_params") == []
     finally:
         assert stop_process(process) == 0, process.stderr.read()
@@ -281,13 +282,13 @@ def test_clipboard_model_labels(qt_app) -> None:
     from saturn.ui.models import ClipboardModel, human_size, relative_time
 
     now = 1_000_000.0
-    assert relative_time(now - 5, now) == "à l'instant"
-    assert relative_time(now - 600, now) == "il y a 10 min"
-    assert relative_time(now - 7200, now) == "il y a 2 h"
-    assert relative_time(now - 90000, now) == "hier"
-    assert human_size("text", 512) == "512 o"
-    assert human_size("image", 2048) == "2,0 Ko"
-    assert human_size("files", 1) == "1 fichier"
+    assert relative_time(now - 5, now) == "just now"
+    assert relative_time(now - 600, now) == "10 min ago"
+    assert relative_time(now - 7200, now) == "2 h ago"
+    assert relative_time(now - 90000, now) == "yesterday"
+    assert human_size("text", 512) == "512\u00a0B"
+    assert human_size("image", 2048) == "2.0\u00a0kB"
+    assert human_size("files", 1) == "1 file" and human_size("files", 3) == "3 files"
 
     model = ClipboardModel()
     revision = model.revision
@@ -297,7 +298,16 @@ def test_clipboard_model_labels(qt_app) -> None:
     ], now=now)
     assert model.revision == revision + 1
     assert model.get(0)["imageUrl"] == "file:///tmp/a.png"
-    assert model.get(1)["timeLabel"] == "il y a 10 min" and model.get(1)["pinned"] is True
+    assert model.get(1)["timeLabel"] == "10 min ago" and model.get(1)["pinned"] is True
+
+    # En français : virgule décimale, unités et pluriels français.
+    i18n.set_language("fr")
+    assert relative_time(now - 5, now) == "à l'instant"
+    assert relative_time(now - 600, now) == "il y a 10 min"
+    assert relative_time(now - 90000, now) == "hier"
+    assert human_size("text", 512) == "512\u00a0o"
+    assert human_size("image", 2048) == "2,0\u00a0ko"
+    assert human_size("files", 1) == "1 fichier" and human_size("files", 3) == "3 fichiers"
 
 
 @needs_dbus
@@ -326,7 +336,7 @@ def test_backend_clipboard_flow(qt_app, bus, monkeypatch) -> None:
         backend.setModuleEnabled("clipboard", True)
         pump(lambda: backend.clipboardActive)
         # Bureau GNOME simulé sans l'extension : le module le signale.
-        pump(lambda: "extension GNOME" in backend.clipboardNotice)
+        pump(lambda: "GNOME extension" in backend.clipboardNotice)
 
         push = G.Variant("(ssa{sv})", ("clipboard", "push", {"text": G.Variant("s", "Copié ailleurs")}))
         connection.call_sync("org.saturn.Daemon", "/org/saturn/Daemon", "org.saturn.Daemon1",
@@ -379,7 +389,7 @@ def test_backend_scratchpad_flow(qt_app, bus, isolated_xdg) -> None:
         backend.openScratchpad()
         pump(lambda: loaded and backend.notes.count == 1)
         welcome = backend.currentNoteId
-        assert loaded[-1][0] == welcome and loaded[-1][1].startswith("# Bienvenue")
+        assert loaded[-1][0] == welcome and loaded[-1][1].startswith("# Welcome")
         assert backend.noteFontSize == 14
 
         # Enregistrement depuis l'éditeur : le titre de l'onglet suit, sans recharger le texte.
@@ -444,11 +454,11 @@ def test_backend_keep_awake_flow(qt_app, bus, monkeypatch) -> None:
         connection.call_sync("org.saturn.Test", "/org/saturn/Test", "org.saturn.Test1", "SetBattery",
                              GLib.Variant("(bd)", (True, 3.0)), None, 0, 5000, None)
         pump(lambda: not backend.awakeActive and messages)
-        assert "Batterie" in messages[-1][0] and messages[-1][1] == "info"
+        assert "Low battery" in messages[-1][0] and messages[-1][1] == "info"
 
         backend.startAwake(0)
         pump(lambda: len(messages) == 2)
-        assert messages[-1][1] == "error" and "Batterie trop faible" in messages[-1][0]
+        assert messages[-1][1] == "error" and "Battery too low" in messages[-1][0]
     finally:
         if process is not None:
             assert stop_process(process) == 0, process.stderr.read()
@@ -516,7 +526,7 @@ def test_backend_color_picker_flow(qt_app, bus, monkeypatch) -> None:
 
         backend.pickColor()
         pump(lambda: backend.pickerColors == ["#3366CC"] and messages)
-        assert shown and messages[-1] == "#3366CC copié"
+        assert shown and messages[-1] == "#3366CC copied"
         # Pas d'extension GNOME sur ce bus : c'est l'interface qui copie.
         pump(lambda: QGuiApplication.clipboard().text() == "#3366CC")
 

@@ -11,6 +11,7 @@ from gi.repository import Gio, GLib
 
 from saturn import dbus_async
 from saturn.errors import ActionError
+from saturn.i18n import tr
 from saturn.module import Module, action
 from saturn.modules.color_picker.copier import copy_text
 
@@ -133,12 +134,12 @@ class NetworkModule(Module):
         """Copie une adresse affichée (``what`` : ipv4, ipv6 ou gateway)."""
         what = str(params.get("what") or "ipv4")
         if what not in {"ipv4", "ipv6", "gateway"}:
-            raise ActionError("« what » : ipv4, ipv6 ou gateway")
+            raise ActionError(tr("\"what\": ipv4, ipv6 or gateway"))
         text = (await self.status({}))[what]
         if not text:
-            raise ActionError("Pas d'adresse à copier")
+            raise ActionError(tr("No address to copy"))
         if not await copy_text(self.ctx, text):
-            raise ActionError("Rien ne permet d'écrire le presse-papiers ici")
+            raise ActionError(tr("Nothing can write to the clipboard here"))
         return {"text": text}
 
     def _rate(self, name: str, now: float, rx: int, tx: int) -> tuple[float, float]:

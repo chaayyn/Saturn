@@ -76,7 +76,7 @@ def test_wlroots_types_a_single_line_without_touching_the_clipboard(wl: Path) ->
 def test_wlroots_multiline_admits_formatting_is_lost(wl: Path) -> None:
     (wl / "text").write_text("une\ndeux")
     result = _paste(SWAY)
-    assert result["status"] == "ok" and result["restored"] is False and "non remise" in result["message"]
+    assert result["status"] == "ok" and result["restored"] is False and "not restored" in result["message"]
     assert (wl / "log").read_text().splitlines()[-1] == "wtype -M ctrl v -m ctrl"
 
 
@@ -111,7 +111,7 @@ def test_a_silent_extension_is_reported(env, monkeypatch) -> None:
     monkeypatch.setattr(module, "SHELL_TIMEOUT", 0.1)
     monkeypatch.setattr(module.PastePlainModule, "_shell_present", present)
     result = _paste(env)
-    assert result["status"] == "error" and "reconnectez-vous" in result["message"]
+    assert result["status"] == "error" and "log in again" in result["message"]
 
 
 @needs_dbus
@@ -129,7 +129,7 @@ def test_gnome_delegates_to_the_extension(bus) -> None:
     daemon = spawn_daemon(address)
     try:
         wait_for_owner(connection)
-        with pytest.raises(GLib.Error, match="extension GNOME"):
+        with pytest.raises(GLib.Error, match="GNOME extension is needed"):
             call("paste")
         connection.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
                              "RequestName", GLib.Variant("(su)", ("org.saturn.Shell", 4)), None, 0, -1, None)

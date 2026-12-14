@@ -35,7 +35,7 @@ ColumnLayout {
                 compact: true
                 danger: armed
                 enabled: !counted || modelData.count > 0
-                text: armed ? "Supprimer " + modelData.count + " ?" : modelData.label + (counted && modelData.count > 0 ? "  " + modelData.count : "")
+                text: armed ? qsTr("Delete %1?").arg(modelData.count) : modelData.label + (counted && modelData.count > 0 ? "  " + modelData.count : "")
                 onClicked: {
                     if (modelData.kind === "danger" && !armed) { armed = true; disarm.restart(); return }
                     Saturn.runQuick(modelData.id, armed)

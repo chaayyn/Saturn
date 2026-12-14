@@ -54,11 +54,11 @@ ColumnLayout {
                         Text { Layout.fillWidth: true; text: entry.modelData.body.replace(/\s+/g, " "); textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: Theme.textMuted; font.family: Theme.displayFont; font.variableAxes: ({ "wght": 450 }); font.pixelSize: 11 }
                     }
                     Text { text: entry.modelData.trigger; textFormat: Text.PlainText; color: Theme.textMuted; font.family: Theme.monoFont; font.pixelSize: 11 }
-                    ActionButton { compact: true; text: "Modifier"; onClicked: page.edit(entry.modelData) }
+                    ActionButton { compact: true; text: qsTr("Edit"); onClicked: page.edit(entry.modelData) }
                     ActionButton {
                         compact: true
                         danger: page.armed === entry.modelData.id
-                        text: danger ? "Confirmer" : "Supprimer"
+                        text: danger ? qsTr("Confirm") : qsTr("Delete")
                         onClicked: {
                             if (danger) { Saturn.act("snippets", "delete", { id: entry.modelData.id }); page.armed = -1 }
                             else { page.armed = entry.modelData.id; disarm.restart() }
@@ -76,15 +76,15 @@ ColumnLayout {
             spacing: 8
             RowLayout {
                 spacing: 8
-                TextInputField { id: title; Layout.fillWidth: true; placeholderText: "Titre"; font.family: Theme.displayFont; maximumLength: 80 }
-                TextInputField { id: trigger; Layout.preferredWidth: 150; placeholderText: "Abréviation"; maximumLength: 32 }
+                TextInputField { id: title; Layout.fillWidth: true; placeholderText: qsTr("Title"); font.family: Theme.displayFont; maximumLength: 80 }
+                TextInputField { id: trigger; Layout.preferredWidth: 150; placeholderText: qsTr("Abbreviation"); maximumLength: 32 }
             }
             C.ScrollView {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 130
                 C.TextArea {
                     id: body
-                    placeholderText: "Texte. {date}, {heure} et {jour} sont remplacés."
+                    placeholderText: qsTr("Text. {date}, {time} and {day} are replaced.")
                     placeholderTextColor: Theme.textFaint
                     color: Theme.text
                     selectionColor: Theme.accent
@@ -99,10 +99,10 @@ ColumnLayout {
             }
             RowLayout {
                 spacing: 8
-                ActionButton { compact: true; variant: "primary"; text: "Enregistrer"; enabled: body.text.trim().length > 0; onClicked: page.save() }
-                ActionButton { compact: true; text: "Annuler"; onClicked: page.editing = -1 }
+                ActionButton { compact: true; variant: "primary"; text: qsTr("Save"); enabled: body.text.trim().length > 0; onClicked: page.save() }
+                ActionButton { compact: true; text: qsTr("Cancel"); onClicked: page.editing = -1 }
             }
         }
     }
-    ActionButton { visible: page.editing < 0; compact: true; icon: "plus"; text: "Nouvel extrait"; onClicked: page.edit(null) }
+    ActionButton { visible: page.editing < 0; compact: true; icon: "plus"; text: qsTr("New snippet"); onClicked: page.edit(null) }
 }

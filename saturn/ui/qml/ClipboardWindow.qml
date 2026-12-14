@@ -16,7 +16,7 @@ Window {
 
     width: 820
     height: 540
-    title: "Saturn — Presse-papiers"
+    title: qsTr("Saturn — Clipboard")
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.Tool | Qt.WindowStaysOnTopHint
 
@@ -107,7 +107,7 @@ Window {
                 C.TextField {
                     id: search
                     Layout.fillWidth: true
-                    placeholderText: "Rechercher dans l'historique"
+                    placeholderText: qsTr("Search history")
                     placeholderTextColor: Theme.textFaint
                     color: Theme.text
                     selectionColor: Theme.accent
@@ -130,7 +130,7 @@ Window {
                     }
                 }
                 Text {
-                    text: Saturn.clipboardActive ? Saturn.clipboardTotal + " éléments" : ""
+                    text: Saturn.clipboardActive ? qsTr("%n item|%n items", "", Saturn.clipboardTotal) : ""
                     color: Theme.textFaint
                     font.family: Theme.monoFont
                     font.pixelSize: 10
@@ -174,7 +174,7 @@ Window {
                     width: Math.min(parent.width - 96, 440)
                     spacing: 14
                     Text {
-                        text: Saturn.connected ? "Module désactivé" : "Hors ligne"
+                        text: Saturn.connected ? qsTr("Module disabled") : qsTr("Offline")
                         color: Theme.danger
                         font.family: Theme.monoFont
                         font.pixelSize: 11
@@ -183,7 +183,7 @@ Window {
                     }
                     Text {
                         width: parent.width
-                        text: Saturn.connected ? "L'historique du presse-papiers est éteint." : "Le démon n'est pas lancé."
+                        text: Saturn.connected ? qsTr("Clipboard history is off.") : qsTr("The daemon isn't running.")
                         color: Theme.text
                         font.family: Theme.displayFont
                         font.pixelSize: 28
@@ -194,7 +194,7 @@ Window {
                     }
                     Text {
                         width: parent.width
-                        text: "Tout reste sur cet ordinateur. Les mots de passe des gestionnaires et les clés sont ignorés."
+                        text: qsTr("Everything stays on this computer. Password manager secrets and keys are ignored.")
                         color: Theme.textMuted
                         font.family: Theme.displayFont
                         font.variableAxes: ({ "wght": 450 })
@@ -202,7 +202,7 @@ Window {
                         wrapMode: Text.WordWrap
                     }
                     ActionButton {
-                        text: Saturn.connected ? "Activer le presse-papiers" : "Démarrer saturnd"
+                        text: Saturn.connected ? qsTr("Turn on clipboard") : qsTr("Start saturnd")
                         variant: "primary"
                         busy: Saturn.starting
                         enabled: !Saturn.connected || Saturn.clipboardInstalled
@@ -239,7 +239,7 @@ Window {
                         Text {
                             anchors.centerIn: parent
                             visible: list.count === 0
-                            text: search.text.length ? "Aucun résultat." : "Rien de copié pour l'instant."
+                            text: search.text.length ? qsTr("No results.") : qsTr("Nothing copied yet.")
                             color: Theme.textMuted
                             font.family: Theme.displayFont
                             font.variableAxes: ({ "wght": 450 })
@@ -261,7 +261,7 @@ Window {
                             Layout.fillWidth: true
                             spacing: 10
                             Text {
-                                text: ({ "text": "Texte", "image": "Image", "files": "Fichiers" })[win.current.kind] || ""
+                                text: ({ "text": qsTr("Text"), "image": qsTr("Image"), "files": qsTr("Files") })[win.current.kind] || ""
                                 color: Theme.accent
                                 font.family: Theme.monoFont
                                 font.pixelSize: 10
@@ -278,7 +278,7 @@ Window {
                             }
                             Text {
                                 visible: win.current.pinned === true
-                                text: "★ Favori"
+                                text: qsTr("★ Favorite")
                                 color: Theme.accent
                                 font.family: Theme.monoFont
                                 font.pixelSize: 10
@@ -350,17 +350,17 @@ Window {
                             Layout.fillWidth: true
                             spacing: 8
                             ActionButton {
-                                text: "Copier ↵"
+                                text: qsTr("Copy ↵")
                                 variant: "primary"
                                 onClicked: win.copyCurrent()
                             }
                             ActionButton {
-                                text: win.current.pinned ? "Retirer des favoris" : "Épingler"
+                                text: win.current.pinned ? qsTr("Unpin") : qsTr("Pin")
                                 onClicked: Saturn.pinEntry(win.current.entryId, !win.current.pinned)
                             }
                             Item { Layout.fillWidth: true }
                             ActionButton {
-                                text: "Supprimer"
+                                text: qsTr("Delete")
                                 compact: true
                                 onClicked: Saturn.deleteEntry(win.current.entryId)
                             }
@@ -379,7 +379,7 @@ Window {
                 Layout.rightMargin: 16
                 Text {
                     Layout.fillWidth: true
-                    text: "↑↓ naviguer    ↵ copier    ctrl+p épingler    ctrl+suppr supprimer    échap fermer"
+                    text: qsTr("↑↓ navigate    ↵ copy    ctrl+p pin    ctrl+del delete    esc close")
                     color: Theme.textFaint
                     font.family: Theme.monoFont
                     font.pixelSize: 10
@@ -389,7 +389,7 @@ Window {
                 }
                 Text {
                     visible: Saturn.clipboardActive && list.count > 0
-                    text: "Tout effacer"
+                    text: qsTr("Clear all")
                     color: clearHover.hovered ? Theme.danger : Theme.textMuted
                     font.family: Theme.monoFont
                     font.pixelSize: 10
@@ -397,7 +397,7 @@ Window {
                     font.capitalization: Font.AllUppercase
                     font.underline: clearHover.hovered
                     Accessible.role: Accessible.Button
-                    Accessible.name: "Tout effacer sauf les favoris"
+                    Accessible.name: qsTr("Clear all except favorites")
                     HoverHandler { id: clearHover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: Saturn.clearClipboard() }
                 }

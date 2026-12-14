@@ -1,21 +1,22 @@
+from saturn.i18n import N_
 from saturn.module import Category, ModuleInfo
 from saturn.settings import Setting, SettingType
 
 MANIFEST = ModuleInfo(
     id="menubar",
-    name="Barre des menus",
-    description="Des valeurs à côté de l'icône de Saturn, dans la barre du haut de GNOME.",
+    name=N_("Menu bar"),
+    description=N_("Values next to the Saturn icon, in the GNOME top bar."),
     category=Category.ESSENTIAL,
     entrypoint=".module:MenubarModule",
     default_enabled=True,
     icon="menubar",
     settings=(
-        Setting("cpu", SettingType.BOOL, True, "Processeur"),
-        Setting("memory", SettingType.BOOL, True, "Mémoire"),
-        Setting("network", SettingType.BOOL, False, "Réseau", "Débits descendant et montant."),
-        Setting("battery", SettingType.BOOL, False, "Batterie"),
-        Setting("timer", SettingType.BOOL, True, "Minuteur", "Le temps restant, pendant qu'il tourne."),
-        Setting("agents", SettingType.BOOL, True, "Agents IA", "Le nombre de sessions au travail."),
-        Setting("interval", SettingType.INT, 3, "Actualisation", "En secondes.", minimum=1, maximum=60),
+        Setting("cpu", SettingType.BOOL, True, N_("CPU")),
+        Setting("memory", SettingType.BOOL, True, N_("Memory")),
+        Setting("network", SettingType.BOOL, False, N_("Network"), N_("Download and upload speeds.")),
+        Setting("battery", SettingType.BOOL, False, N_("Battery")),
+        Setting("timer", SettingType.BOOL, True, N_("Timer"), N_("The time left, while it runs.")),
+        Setting("agents", SettingType.BOOL, True, N_("AI agents"), N_("The number of sessions at work.")),
+        Setting("interval", SettingType.INT, 3, N_("Refresh"), N_("In seconds."), minimum=1, maximum=60),
     ),
 )
