@@ -8,7 +8,6 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
-import Pango from 'gi://Pango';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
@@ -24,7 +23,7 @@ import {WindowsCard} from './windows.js';
 import {QuitAppsCard} from './quitapps.js';
 import {TimerCard} from './timer.js';
 import {compactShortcut} from './shortcuts.js';
-import {COLORS, EASE, KeyedChildren, SCROLLBAR_WIDTH, button, column, icon, label, row, scrollView} from './ui.js';
+import {COLORS, EASE, SCROLLBAR_WIDTH, button, column, icon, keepWordsWhole, label, row, scrollView} from './ui.js';
 import {tr} from './i18n.js';
 
 const DWELL_MS = 140;
@@ -43,6 +42,10 @@ const PANEL_COLUMNS = 5;
 /** Texte agrandi (facteur de GNOME) au-delà duquel le panneau rapide perd une colonne, puis deux :
  * les noms et les raccourcis tiennent dans les tuiles. */
 const PANEL_LARGE_TEXT = [1.2, 1.4];
+// Tuiles de l'accueil : jusqu'à 5 côte à côte, 4 au-delà de ce grossissement du texte, puis 3.
+// Ainsi, aucun mot d'une tuile n'est coupé (voir tests/test_tile_words.py).
+const TILE_COLUMNS = 5;
+const TILE_LARGE_TEXT = [1.1, 1.4];
 const TOOL_COLUMNS = 5;
 
 /** Répartit des acteurs en rangées d'au plus `size`. */
@@ -88,13 +91,8 @@ class HomePage {
             this._levels.add_child(level.actor);
         }
         this._media = new MediaCard(core, {art: 56});
-        this._tiles = row('saturn-island-tiles');
-        this._tiles.layout_manager.homogeneous = true;
-        this._tools = new KeyedChildren(this._tiles, {
-            key: item => `${item.id} ${item.label}`,
-            create: item => roundTool(island.iconOf(item), item.label, () => island.run(item), {size: 20}),
-            sync: (actor, item) => actor.setState(island.iconOf(item), island.isActive(item)),
-        });
+        this._tiles = new St.Bin({x_expand: true});
+        this._interface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         this.actor = column('saturn-island-page', this._levels, this._media.actor, this._tiles);
         core.reload('audio');
         core.reload('brightness');
@@ -109,7 +107,20 @@ class HomePage {
         this._media.actor.visible = Boolean(core.state('island').media);
         const tiles = this._island.zone('tiles');
         this._tiles.visible = tiles.length > 0;
-        this._tools.update(tiles);
+        const scale = this._interface.get_double('text-scaling-factor');
+        const columns = Math.max(1, Math.min(tiles.length,
+            TILE_COLUMNS - TILE_LARGE_TEXT.filter(limit => scale > limit).length));
+        // Rebuilt only when the tiles or their columns change, never for a state change.
+        const key = `${columns} ${tiles.map(item => `${item.id} ${item.label}`).join()}`;
+        if (key !== this._tilesKey) {
+            this._tilesKey = key;
+            const {_island: island} = this;
+            this._tools = tiles.map(item => roundTool(island.iconOf(item), item.label, () => island.run(item), {size: 20}));
+            const previous = this._tiles.get_child();
+            this._tiles.set_child(rowsOf(this._tools, columns, 'saturn-island-tiles', true));
+            previous?.destroy();
+        }
+        tiles.forEach((item, k) => this._tools[k].setState(this._island.iconOf(item), this._island.isActive(item)));
     }
 
 }
@@ -327,10 +338,9 @@ class PanelPage {
 
     _tile(item) {
         const caption = label(item.label, 'saturn-panel-label', {x_align: Clutter.ActorAlign.CENTER});
-        // Passe à la ligne et la tuile grandit (NaturalBin) ; un mot plus large qu'elle se coupe
-        // plutôt que de finir en « … ».
-        caption.clutter_text.line_wrap = true;
-        caption.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
+        // Passe à la ligne entre deux mots et la tuile grandit (NaturalBin) ; un mot plus large
+        // qu'elle fait rapetisser le libellé au lieu d'être coupé.
+        keepWordsWhole(caption);
         caption.clutter_text.line_alignment = 1;
         const image = icon(this._island.iconOf(item), 22, '#d4d5d9');
         image.x_align = Clutter.ActorAlign.CENTER;

@@ -4,12 +4,14 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
+import Meta from 'gi://Meta';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import * as Slider from 'resource:///org/gnome/shell/ui/slider.js';
 
 import {time} from './i18n.js';
+import {SHRINK, splitsAWord} from './wrap.js';
 
 export const COLORS = {
     text: '#ededef', muted: '#9c9da3', faint: '#6b6c72', accent: '#3478f6', white: '#ffffff', danger: '#ff5f52',
@@ -62,6 +64,70 @@ export function label(text, styleClass = '', params = {}) {
     const actor = new St.Label({text, style_class: styleClass, y_align: Clutter.ActorAlign.CENTER, ...params});
     actor.clutter_text.ellipsize = params.x_expand ? Pango.EllipsizeMode.END : Pango.EllipsizeMode.NONE;
     return actor;
+}
+
+/** `font` (a Pango.FontDescription copy) at `ratio` of its size, in whatever unit it uses. */
+function scaledFont(font, ratio) {
+    const value = Math.round(font.get_size() * ratio);
+    if (font.get_size_is_absolute())
+        font.set_absolute_size(value);
+    else
+        font.set_size(value);
+    return font;
+}
+
+/**
+ * A caption that goes to the next line between words only (or after a hyphen). If a word is
+ * wider than the caption, the caption takes the largest of the SHRINK sizes at which no word
+ * is cut. Worked out on a copy of the layout when the caption's width changes; the size stays
+ * through later restyles (hover, focus).
+ *
+ * @param {St.Label} caption - the caption
+ */
+export function keepWordsWhole(caption) {
+    const text = caption.clutter_text;
+    text.line_wrap = true;
+    // WORD_CHAR: a word too long is cut (and seen) rather than spilling out of the tile.
+    text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
+    text.ellipsize = Pango.EllipsizeMode.NONE;
+    const laters = global.compositor.get_laters();
+    let later = 0;
+    let width = -1;
+    let ratio = 1;
+    const apply = () => {
+        if (ratio !== 1)
+            text.set_font_description(scaledFont(caption.get_theme_node().get_font().copy(), ratio));
+    };
+    const check = () => {
+        later = 0;
+        const layout = text.get_layout();
+        if (!caption.get_stage() || !layout || !splitsAWord(layout, text.text))
+            return GLib.SOURCE_REMOVE;
+        const font = caption.get_theme_node().get_font();
+        const fits = SHRINK.filter(step => step < ratio).find(step => {
+            const trial = layout.copy();
+            trial.set_font_description(scaledFont(font.copy(), step));
+            return !splitsAWord(trial, text.text);
+        });
+        ratio = fits ?? SHRINK[SHRINK.length - 1];
+        apply();
+        return GLib.SOURCE_REMOVE;
+    };
+    // St sets the theme's font again on each restyle: keep the smaller size after it.
+    caption.connect_after('style-changed', apply);
+    text.connect('notify::allocation', () => {
+        const now = Math.round(text.allocation.get_width());
+        if (later || now === width)
+            return;
+        width = now;
+        later = laters.add(Meta.LaterType.BEFORE_REDRAW, check);
+    });
+    caption.connect('destroy', () => {
+        if (later)
+            laters.remove(later);
+        later = 0;
+    });
+    return caption;
 }
 
 export function wrapped(text, styleClass) {

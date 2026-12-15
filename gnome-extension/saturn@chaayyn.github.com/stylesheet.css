@@ -664,6 +664,10 @@
   spacing: 5px;
 }
 
+.saturn-island-tiles-rows {
+  spacing: 10px;
+}
+
 .saturn-island-tiles .saturn-disc {
   width: 40px;
   height: 40px;

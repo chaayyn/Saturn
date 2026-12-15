@@ -12,7 +12,7 @@ import {CalendarSection} from './calendar.js';
 import {SystemSection} from './system.js';
 import {WindowsSection} from './windows.js';
 import {TimerSection} from './timer.js';
-import {COLORS, EASE, KeyedChildren, Toggle, button, column, duration, icon, label, row, wrapped} from './ui.js';
+import {COLORS, EASE, KeyedChildren, Toggle, button, column, duration, icon, keepWordsWhole, label, row, wrapped} from './ui.js';
 import {N_, duration as spell, time, tr} from './i18n.js';
 
 const separator = () => new St.Widget({style_class: 'saturn-separator', x_expand: true});
@@ -30,8 +30,7 @@ export function settingRow(title, subtitle, control) {
 export function roundTool(iconName, text, onClicked, {active = false, size = 18} = {}) {
     const disc = new St.Bin({style_class: 'saturn-disc', x_align: Clutter.ActorAlign.CENTER,
         child: icon(iconName, size, active ? COLORS.white : '#c9cacf')});
-    const caption = label(text, 'saturn-tool-label', {x_align: Clutter.ActorAlign.CENTER});
-    caption.clutter_text.line_wrap = true;
+    const caption = keepWordsWhole(label(text, 'saturn-tool-label', {x_align: Clutter.ActorAlign.CENTER}));
     caption.clutter_text.line_alignment = Pango.Alignment.CENTER;
     const actor = new St.Button({child: column('saturn-tool-box', disc, caption), style_class: 'saturn-tool',
         can_focus: true, track_hover: true, x_expand: true, y_align: Clutter.ActorAlign.START, accessible_name: text});
