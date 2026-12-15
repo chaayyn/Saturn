@@ -181,6 +181,9 @@ class SaturnIndicator extends PanelMenu.Button {
 
     /** Hauteur de la section : ce qui reste de l'écran une fois le logo, les onglets et le bas placés. */
     _fitHeight() {
+        // Not in the top bar yet (first build, at enable): measuring it would warn. Done again on opening.
+        if (!this.get_stage())
+            return;
         const monitor = Main.layoutManager.findMonitorForActor(this) ?? Main.layoutManager.primaryMonitor;
         if (!monitor)
             return;
